@@ -95,7 +95,7 @@
         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
         color: #fff; font-size: 16px; line-height: 1;
       }
-      #sheet .price { font-size: 30px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      #sheet .price { font-size: 30px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; transition: color .45s ease; }
       #sheet .pct { font-size: 16px; font-weight: 800; margin-left: 8px; font-variant-numeric: tabular-nums; }
       #sheet .meta { font-size: 12px; color: #b9b2e8; margin-top: 4px; line-height: 1.6; }
       #sheet .badge {
@@ -347,22 +347,30 @@
       var d = new Date();
       return d.toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
+    var lastQuoteAt = 0;
+    function fmtClock(ts) {
+      return new Date(ts).toLocaleTimeString("zh-TW",
+        { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
     function applyQuote(it, price, pct, high, low, source) {
       if (price == null || pct == null || !isFinite(price) || !isFinite(pct)) return false;
+      it.tickDir = (it.price != null && price !== it.price) ? (price > it.price ? 1 : -1) : 0;
       it.price = price; it.pct = pct;
       if (high != null) it.high = high;
       if (low != null) it.low = low;
       it.source = source; it.live = true; it.asOf = nowTime();
+      it.lastOk = Date.now();
+      lastQuoteAt = it.lastOk;
       return true;
     }
 
-    // CNBC：一批抓股票+指數+金屬+外匯（37 個代號一次請求）
-    function fetchCNBC() {
-      var list = items.filter(function (it) { return it.cnbc; });
+    // CNBC：股票+指數+金屬+外匯（全城批次 37 檔，或詳情單檔）
+    function fetchCNBC(listOpt) {
+      var list = listOpt || items.filter(function (it) { return it.cnbc; });
       var syms = list.map(function (it) { return it.cnbc; }).join("|");
       var url = "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=" +
         encodeURIComponent(syms) + "&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json";
-      return fetchJSON(url).then(function (d) {
+      return fetchJSON(url, 5000).then(function (d) {
         var quotes = (d && d.FormattedQuoteResult && d.FormattedQuoteResult.FormattedQuote) || [];
         var bySym = {};
         quotes.forEach(function (q) { if (q && q.symbol) bySym[q.symbol] = q; });
@@ -377,12 +385,12 @@
         return got;
       });
     }
-    // Binance 公開行情：加密 12 幣一次請求（24 小時漲跌）
-    function fetchBinance() {
-      var list = items.filter(function (it) { return it.binance; });
+    // Binance 公開行情：加密（全城批次 12 幣，或詳情單幣；24 小時漲跌）
+    function fetchBinance(listOpt) {
+      var list = listOpt || items.filter(function (it) { return it.binance; });
       var syms = JSON.stringify(list.map(function (it) { return it.binance; }));
       var url = "https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(syms);
-      return fetchJSON(url).then(function (arr) {
+      return fetchJSON(url, 4000).then(function (arr) {
         var bySym = {};
         (arr || []).forEach(function (t) { bySym[t.symbol] = t; });
         var got = {};
@@ -394,11 +402,11 @@
         return got;
       });
     }
-    // Kraken 公開行情：外匯 7 對（漲跌以當日開盤價計）
-    function fetchKraken() {
-      var list = items.filter(function (it) { return it.kraken; });
+    // Kraken 公開行情：外匯（全城批次 7 對，或詳情單對；漲跌以當日開盤價計）
+    function fetchKraken(listOpt) {
+      var list = listOpt || items.filter(function (it) { return it.kraken; });
       var pairs = list.map(function (it) { return it.kraken; }).join(",");
-      return fetchJSON("https://api.kraken.com/0/public/Ticker?pair=" + pairs).then(function (d) {
+      return fetchJSON("https://api.kraken.com/0/public/Ticker?pair=" + pairs, 4000).then(function (d) {
         if (!d || !d.result) throw new Error("kraken empty");
         var result = d.result;
         var got = {};
@@ -483,100 +491,247 @@
       });
     }
 
-    var refreshing = false;
-    function refreshQuotes() {
-      if (refreshing) return Promise.resolve();
-      refreshing = true;
-      var btn = document.getElementById("refreshBtn");
-      btn.textContent = "↻ 更新中…";
-      // 三個主力來源並行；任一失敗不影響其他街區
-      var pCNBC = fetchCNBC().catch(function () { return null; });
-      var pBinance = fetchBinance().catch(function () { return null; });
-      var pKraken = fetchKraken().catch(function () { return null; });
-      return Promise.all([pCNBC, pBinance, pKraken]).then(function (res) {
-        var cnbc = res[0], binance = res[1], kraken = res[2];
-        var needGecko = [], needFrank = [], needGold = [];
-        items.forEach(function (it) {
-          var applied = false;
-          if (it.cat === "crypto") {
-            if (binance && binance[it.key]) applied = applyQuote(it, binance[it.key].price, binance[it.key].pct, binance[it.key].high, binance[it.key].low, "Binance");
-            if (!applied) needGecko.push(it);
-          } else if (it.cat === "forex") {
-            if (kraken && kraken[it.key]) applied = applyQuote(it, kraken[it.key].price, kraken[it.key].pct, kraken[it.key].high, kraken[it.key].low, "Kraken");
-            if (!applied && cnbc && cnbc[it.key]) applied = applyQuote(it, cnbc[it.key].price, cnbc[it.key].pct, cnbc[it.key].high, cnbc[it.key].low, "CNBC");
-            if (!applied) needFrank.push(it);
-          } else {
-            if (cnbc && cnbc[it.key]) applied = applyQuote(it, cnbc[it.key].price, cnbc[it.key].pct, cnbc[it.key].high, cnbc[it.key].low, "CNBC");
-            if (!applied && it.gold) needGold.push(it);
-          }
-          if (!applied && it.cat !== "crypto" && it.cat !== "forex" && !it.gold) {
-            it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME;
-          }
-        });
-        var fallbacks = [];
-        if (needGecko.length) fallbacks.push(fetchGecko().then(function (got) {
-          needGecko.forEach(function (it) {
-            var q = got[it.key];
-            if (!q || !applyQuote(it, q.price, q.pct, q.high, q.low, "CoinGecko")) {
-              it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME;
-            }
-          });
-        }).catch(function () {
-          needGecko.forEach(function (it) { it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME; });
-        }));
-        if (needFrank.length) fallbacks.push(fetchFrankfurter().then(function (got) {
-          needFrank.forEach(function (it) {
-            var q = got[it.key];
-            if (!q || !applyQuote(it, q.price, q.pct, q.high, q.low, "Frankfurter 央行匯率（每日）")) {
-              it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME;
-            }
-          });
-        }).catch(function () {
-          needFrank.forEach(function (it) { it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME; });
-        }));
-        if (needGold.length) fallbacks.push(fetchGoldApi().then(function (got) {
-          needGold.forEach(function (it) {
-            var q = got[it.key];
-            if (!q || !applyQuote(it, q.price, q.pct, q.high, q.low, "gold-api（漲跌為估算）")) {
-              it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME;
-            }
-          });
-        }).catch(function () {
-          needGold.forEach(function (it) { it.live = false; it.source = "快照"; it.asOf = SNAPSHOT_TIME; });
-        }));
-        return Promise.all(fallbacks);
-      }).then(function () {
-        refreshing = false;
-        btn.textContent = "↻ 更新";
+    /* ================= 更新頻率 =================
+       全城 49 棟：三個主力來源每 30 秒各抓一批（CNBC 37 檔、Binance 12 幣、
+       Kraken 7 對），避免免費來源限流。
+       開啟詳情的那一檔：單檔每秒抓一次，大價格、漲跌幅與最後一根 K 線跟著跳。
+       同一來源同一秒只發一個請求：全城批次到期時批次本身就含詳情那檔，
+       那一秒由批次兼任詳情更新，不另外再抓單檔。
+       來源失敗時指數退避（2→4→8…最多 30 秒），期間保留最後報價不退回快照；
+       備援來源只在主力超過 45 秒沒更新時上場，最多每 60 秒一次。 */
+    var CITY_POLL_MS = 30000;
+    var DETAIL_POLL_MS = 1000;
+    var uiQueued = false;
+    function afterQuotes() {
+      if (uiQueued) return;
+      uiQueued = true;
+      setTimeout(function () {
+        uiQueued = false;
         updateStatus();
         updateMovers();
         if (window.__city) window.__city.applyData();
         if (selectedKey) renderSheet(byKey[selectedKey]);
-      }).catch(function () {
-        refreshing = false;
-        btn.textContent = "↻ 更新";
-        updateStatus();
+      }, 120);
+    }
+    function applyCNBC(got) {
+      items.forEach(function (it) {
+        var q = got[it.key];
+        if (!q || it.cat === "crypto") return;
+        // 外匯以 Kraken 為主；Kraken 還新鮮時不讓 CNBC 批次插隊造成價格跳源
+        // （詳情已改走 CNBC 單檔時例外）
+        if (it.cat === "forex" && it.live && it.source === "Kraken" &&
+            it.detailFallback !== "cnbc" && Date.now() - (it.lastOk || 0) < 45000) return;
+        applyQuote(it, q.price, q.pct, q.high, q.low, "CNBC");
       });
+    }
+    function applyBinance(got) {
+      items.forEach(function (it) {
+        var q = got[it.key];
+        if (q && it.cat === "crypto") applyQuote(it, q.price, q.pct, q.high, q.low, "Binance");
+      });
+    }
+    function applyKraken(got) {
+      items.forEach(function (it) {
+        var q = got[it.key];
+        if (!q || it.cat !== "forex") return;
+        // 詳情已改走 CNBC 單檔時，全城 Kraken 批次不要覆蓋它造成跳源
+        if (it.detailFallback === "cnbc" && typeof selectedKey !== "undefined" &&
+            it.key === selectedKey) return;
+        applyQuote(it, q.price, q.pct, q.high, q.low, "Kraken");
+      });
+    }
+    function detailSourceFor(it) {
+      if (!it) return null;
+      if (it.cat === "crypto") return "binance";
+      if (it.cat === "forex" && it.kraken && it.detailFallback !== "cnbc") return "kraken";
+      return "cnbc";
+    }
+    function currentDetail() {
+      return (typeof selectedKey !== "undefined" && selectedKey) ? byKey[selectedKey] : null;
+    }
+    var sourceLoops = {
+      cnbc:    { inFlight: false, backoff: 0, backoffUntil: 0, nextCityAt: 0, nextDetailAt: Infinity, lastStartedAt: 0, timer: null },
+      binance: { inFlight: false, backoff: 0, backoffUntil: 0, nextCityAt: 0, nextDetailAt: Infinity, lastStartedAt: 0, timer: null },
+      kraken:  { inFlight: false, backoff: 0, backoffUntil: 0, nextCityAt: 0, nextDetailAt: Infinity, lastStartedAt: 0, timer: null }
+    };
+    function fetchCity(name) {
+      if (name === "binance") return fetchBinance().then(applyBinance);
+      if (name === "kraken") return fetchKraken().then(applyKraken);
+      return fetchCNBC().then(applyCNBC);
+    }
+    function fetchDetail(it) {
+      var name = detailSourceFor(it);
+      if (name === "binance") return fetchBinance([it]).then(applyBinance);
+      if (name === "kraken") return fetchKraken([it]).then(applyKraken);
+      return fetchCNBC([it]).then(applyCNBC);
+    }
+    function wakeSource(name) {
+      var loop = sourceLoops[name];
+      if (loop.timer) { clearTimeout(loop.timer); loop.timer = null; }
+      if (loop.inFlight) return;
+      var it = currentDetail();
+      var wake = loop.nextCityAt;
+      if (it && detailSourceFor(it) === name) wake = Math.min(wake, loop.nextDetailAt);
+      if (!isFinite(wake)) return;
+      wake = Math.max(wake, loop.backoffUntil || 0);
+      if (loop.lastStartedAt) wake = Math.max(wake, loop.lastStartedAt + DETAIL_POLL_MS);
+      var delay = Math.max(0, wake - Date.now());
+      if (document.hidden) delay = Math.max(delay, 1000);
+      loop.timer = setTimeout(function () { loop.timer = null; runSource(name); }, delay);
+    }
+    function runSource(name) {
+      var loop = sourceLoops[name];
+      if (loop.inFlight) return;
+      var now = Date.now();
+      var it = currentDetail();
+      var detailDue = !!(it && detailSourceFor(it) === name && now >= loop.nextDetailAt);
+      var cityDue = now >= loop.nextCityAt;
+      if (document.hidden || (!detailDue && !cityDue) || now < (loop.backoffUntil || 0) ||
+          (loop.lastStartedAt && now < loop.lastStartedAt + DETAIL_POLL_MS)) {
+        wakeSource(name);
+        return;
+      }
+      // 全城批次到期優先：批次含詳情那檔，那一秒兼任詳情更新
+      var mode = cityDue ? "city" : "detail";
+      var detailIt = it;
+      loop.inFlight = true;
+      loop.lastStartedAt = now;
+      var started = now;
+      var job = (mode === "city") ? fetchCity(name) : fetchDetail(detailIt);
+      job.then(function () {
+        loop.backoff = 0; loop.backoffUntil = 0;
+        if (mode === "city") loop.nextCityAt = started + CITY_POLL_MS;
+        var cur = currentDetail();
+        if (cur && detailSourceFor(cur) === name && (mode === "city" || cur === detailIt)) {
+          loop.nextDetailAt = started + DETAIL_POLL_MS;
+        }
+      }).catch(function () {
+        loop.backoff = loop.backoff ? Math.min(loop.backoff * 2, 30000) : 2000;
+        loop.backoffUntil = Date.now() + loop.backoff;
+        var cur = currentDetail();
+        var detailHere = !!(cur && detailSourceFor(cur) === name);
+        if (mode === "detail" && name === "kraken" && detailIt && detailIt.cat === "forex" &&
+            detailIt.cnbc && cur === detailIt) {
+          // Kraken 單檔每秒若被限流，詳情改走 CNBC 單檔每秒；全城 Kraken 批次照常
+          detailIt.detailFallback = "cnbc";
+          loop.backoff = 0; loop.backoffUntil = 0; loop.nextDetailAt = Infinity;
+          var cl = sourceLoops.cnbc;
+          cl.nextDetailAt = Math.max(Date.now() + DETAIL_POLL_MS,
+            (cl.lastStartedAt || 0) + DETAIL_POLL_MS);
+          wakeSource("cnbc");
+        } else {
+          if (mode === "city") {
+            // 有詳情在這個來源時，全城批次退到下個 30 秒週期，
+            // 先讓詳情單檔在退避後重試；沒詳情時批次退避後直接重試
+            loop.nextCityAt = detailHere ? started + CITY_POLL_MS : loop.backoffUntil;
+          }
+          if (detailHere) loop.nextDetailAt = loop.backoffUntil;
+        }
+        maybeFallbacks(false);
+      }).then(function () {
+        loop.inFlight = false;
+        afterQuotes();
+        wakeSource(name);
+      });
+    }
+    function startDetailPolling(it) {
+      if (it) delete it.detailFallback;
+      Object.keys(sourceLoops).forEach(function (name) {
+        sourceLoops[name].nextDetailAt = Infinity;
+      });
+      if (!it) return;
+      var name = detailSourceFor(it), loop = sourceLoops[name];
+      // 稍等 300ms，讓 K 線先抓，避免同一來源同一秒兩個請求
+      loop.nextDetailAt = Math.max(Date.now() + 300,
+        (loop.lastStartedAt || 0) + DETAIL_POLL_MS);
+      wakeSource(name);
+    }
+    function stopDetailPolling() {
+      Object.keys(sourceLoops).forEach(function (name) {
+        sourceLoops[name].nextDetailAt = Infinity;
+      });
+    }
+    var lastFallbackAt = 0, fallbackInFlight = false;
+    function maybeFallbacks(force) {
+      var now = Date.now();
+      if (fallbackInFlight) return;
+      if (!force && now - lastFallbackAt < 60000) return;
+      var needGecko = [], needFrank = [], needGold = [];
+      items.forEach(function (it) {
+        if (it.live && now - (it.lastOk || 0) < 45000) return;
+        if (it.cat === "crypto") needGecko.push(it);
+        else if (it.cat === "forex") needFrank.push(it);
+        else if (it.gold) needGold.push(it);
+      });
+      if (!needGecko.length && !needFrank.length && !needGold.length) return;
+      lastFallbackAt = now;
+      fallbackInFlight = true;
+      function applyFallback(list, got, source) {
+        list.forEach(function (it) {
+          var q = got && got[it.key];
+          if (!q) return;
+          if (it.live && Date.now() - (it.lastOk || 0) < 45000) return;
+          applyQuote(it, q.price, q.pct, q.high, q.low, source);
+        });
+      }
+      var jobs = [];
+      if (needGecko.length) jobs.push(fetchGecko().then(function (got) {
+        applyFallback(needGecko, got, "CoinGecko");
+      }).catch(function () {}));
+      if (needFrank.length) jobs.push(fetchFrankfurter().then(function (got) {
+        applyFallback(needFrank, got, "Frankfurter 央行匯率（每日）");
+      }).catch(function () {}));
+      if (needGold.length) jobs.push(fetchGoldApi().then(function (got) {
+        applyFallback(needGold, got, "gold-api（漲跌為估算）");
+      }).catch(function () {}));
+      Promise.all(jobs).then(function () {
+        fallbackInFlight = false;
+        afterQuotes();
+      });
+    }
+    function refreshQuotes(manual) {
+      var it = currentDetail();
+      Object.keys(sourceLoops).forEach(function (name) {
+        var loop = sourceLoops[name];
+        if (manual) {
+          loop.backoff = 0; loop.backoffUntil = 0;
+          loop.nextCityAt = Date.now();
+          if (it && detailSourceFor(it) === name) loop.nextDetailAt = Date.now();
+        }
+        wakeSource(name);
+      });
+      maybeFallbacks(!!manual);
     }
 
     function updateStatus() {
-      var liveCount = items.filter(function (it) { return it.live; }).length;
+      var now = Date.now();
+      var liveCount = 0, staleCount = 0;
       var bySource = {};
-      items.forEach(function (it) { if (it.live) bySource[it.source] = (bySource[it.source] || 0) + 1; });
+      items.forEach(function (it) {
+        if (!it.live) return;
+        liveCount++;
+        if (now - (it.lastOk || 0) > 45000) staleCount++;
+        bySource[it.source] = (bySource[it.source] || 0) + 1;
+      });
       var parts = Object.keys(bySource).map(function (s) { return s + " " + bySource[s] + " 棟"; });
       var el = document.getElementById("status");
-      if (liveCount === items.length) {
+      var clock = lastQuoteAt ? fmtClock(lastQuoteAt) : "—";
+      if (liveCount === items.length && staleCount === 0) {
         el.innerHTML = "<span class=\"live\">● 即時</span> 49 棟全數連上免費行情（" + parts.join("、") +
-          "）· 更新於 <b>" + nowTime() + "</b> · 每 60 秒自動更新";
+          "）· 全城每 30 秒更新，開啟的大樓每秒更新 · 更新於 <b>" + clock + "</b>";
       } else if (liveCount > 0) {
-        el.innerHTML = "<span class=\"live\">● 即時</span> " + liveCount + "/49 棟（" + parts.join("、") +
-          "）· <span class=\"snap\">快照</span> " + (items.length - liveCount) + " 棟（" + SNAPSHOT_TIME +
-          "）· 更新於 <b>" + nowTime() + "</b>";
+        var tail = "";
+        if (liveCount < items.length) tail += " · <span class=\"snap\">快照</span> " +
+          (items.length - liveCount) + " 棟（" + SNAPSHOT_TIME + "）";
+        if (staleCount > 0) tail += " · " + staleCount + " 棟為最後報價";
+        el.innerHTML = "<span class=\"live\">● 即時</span> " + liveCount + "/49 棟（" +
+          parts.join("、") + "）" + tail +
+          " · 全城每 30 秒、詳情每秒更新 · 更新於 <b>" + clock + "</b>";
       } else {
         el.innerHTML = "<span class=\"snap\">● 快照模式</span> 免費行情來源暫時連不上，顯示 " +
-          SNAPSHOT_TIME + " 的快照數字，連上後會自動切回即時。";
+          SNAPSHOT_TIME + " 的快照數字，持續重試連接，連上後全城每 30 秒、開啟的大樓每秒更新。";
       }
-      el.innerHTML += "<br><span class=\"src-line\">來源：股票／指數／金屬 CNBC · 加密貨幣 Binance（備援 CoinGecko）· 外匯 Kraken（備援 CNBC、Frankfurter 央行匯率）· K 線同來源真實 OHLC</span>";
+      el.innerHTML += "<br><span class=\"src-line\">來源：股票／指數／金屬 CNBC · 加密貨幣 Binance（備援 CoinGecko）· 外匯 Kraken（備援 CNBC、Frankfurter 央行匯率）· 全城每 30 秒更新，開啟詳情的標的每秒更新，K 線最後一根跟著跳</span>";
     }
     </script>
     <script>
@@ -1206,9 +1361,12 @@
         b.tgtH = targetHeight(it.pct);
         var symEl = b.labelEl.querySelector(".sym");
         var pctEl = b.labelEl.querySelector(".pct");
-        symEl.textContent = it.sym;
-        pctEl.textContent = fmtPct(it.pct);
-        pctEl.style.color = pctColor(it.pct);
+        if (symEl.textContent !== it.sym) symEl.textContent = it.sym;
+        var pctText = fmtPct(it.pct);
+        if (pctEl.textContent !== pctText) {
+          pctEl.textContent = pctText;
+          pctEl.style.color = pctColor(it.pct);
+        }
         b.crownMat.color.set(pctColor(it.pct)).multiplyScalar(1.9);
         b.rubble.visible = it.pct <= -0.8;
         var rep = Math.max(0.4, b.tgtH / NOMINAL);
@@ -1311,6 +1469,7 @@
     });
     function selectItem(key, fly) {
       selectedKey = key;
+      chartHover = -1;
       var it = byKey[key], b = buildings[key];
       if (b) {
         selRing.visible = true;
@@ -1319,10 +1478,12 @@
       }
       renderSheet(it);
       document.getElementById("sheet").classList.add("open");
+      startDetailPolling(it);
       if (fly) focusItem(it);
     }
     function deselect() {
       selectedKey = null;
+      stopDetailPolling();
       selRing.visible = false;
       document.getElementById("sheet").classList.remove("open");
     }
@@ -1332,12 +1493,26 @@
       if (!it) return;
       document.getElementById("shName").textContent = it.name;
       document.getElementById("shSym").textContent = it.sym + " · " + DISTRICTS[it.cat].label;
-      document.getElementById("shPrice").textContent = fmtPrice(it.price);
+      var priceEl = document.getElementById("shPrice");
+      priceEl.textContent = fmtPrice(it.price);
+      if (!reducedMotion && it.tickDir && Date.now() - (it.lastOk || 0) < 1500 &&
+          it._flashedAt !== it.lastOk) {
+        it._flashedAt = it.lastOk;
+        priceEl.style.transition = "none";
+        priceEl.style.color = it.tickDir > 0 ? upColor() : downColor();
+        void priceEl.offsetWidth;
+        priceEl.style.transition = "";
+        clearTimeout(priceEl._flashTimer);
+        priceEl._flashTimer = setTimeout(function () { priceEl.style.color = ""; }, 420);
+      }
       var pctEl = document.getElementById("shPct");
       pctEl.textContent = fmtPct(it.pct);
       pctEl.style.color = pctColor(it.pct);
       var badge = it.live
-        ? "<span class=\"badge\" style=\"color:#2ee6c3\">即時 · " + it.source + "</span> 更新於 " + it.asOf
+        ? "<span class=\"badge\" style=\"color:#2ee6c3\">即時 · " + it.source + "</span> " +
+          (Date.now() - (it.lastOk || 0) < 3000
+            ? "每秒更新 · 更新於 " + it.asOf
+            : "最後報價 " + it.asOf + " · 重試連接中")
         : "<span class=\"badge\" style=\"color:#ffc14d\">快照</span> " + SNAPSHOT_TIME + " 的數字（來源暫時連不上）";
       var hl = (it.high != null && it.low != null)
         ? "高 " + fmtPrice(it.high) + " · 低 " + fmtPrice(it.low) + "<br>" : "";
@@ -1361,6 +1536,7 @@
     var chartPeriod = "1d", chartType = "candle";
     var chartCache = {};   // key:period -> {at, view}
     var chartPending = {}; // key:period -> Promise
+    var chartFailAt = {};  // key:period -> 下次可重試時間
     var chartView = null;  // 目前畫面上的 {key, period, bars, source, snapshot, geom}
     var chartHover = -1;
     var MA_DEFS = [
@@ -1453,7 +1629,7 @@
     function fetchCNBCRaw(it, range) {
       var cacheKey = it.cnbc + ":" + range;
       var hit = cnbcRawCache[cacheKey];
-      if (hit && Date.now() - hit.at < 60000) return Promise.resolve(hit.bars);
+      if (hit && Date.now() - hit.at < 30000) return Promise.resolve(hit.bars);
       var url = "https://ts-api.cnbc.com/harmony/app/charts/" + range +
         ".json?symbol=" + encodeURIComponent(it.cnbc);
       return fetchJSON(url, 15000).then(function (d) {
@@ -1504,22 +1680,31 @@
       var cacheKey = it.key + ":" + chartPeriod;
       var hit = chartCache[cacheKey];
       if (hit) {
-        chartView = hit.view; chartHover = -1; drawChart();
-        if (Date.now() - hit.at < 60000) return;
-        // 過期先秀舊圖，背景更新，不閃爍
+        if (chartView !== hit.view) chartView = hit.view;
+        drawChart();
+        if (Date.now() - hit.at < 30000) return;
+        if (hit.retryAt && Date.now() < hit.retryAt) return;
+        // 過期先秀舊圖，背景更新，不閃爍；每秒報價會先 tick 最後一根
       } else if (!chartPending[cacheKey]) {
-        chartView = null; chartHover = -1; drawChartLoading(it);
+        if (chartFailAt[cacheKey] && Date.now() < chartFailAt[cacheKey]) {
+          chartView = snapshotView(it, chartPeriod);
+          drawChart();
+          return;
+        }
+        chartView = null; drawChartLoading(it);
       }
       if (chartPending[cacheKey]) return;
       var period = chartPeriod;
       chartPending[cacheKey] = fetchChart(it, period).then(function (view) {
         chartCache[cacheKey] = { at: Date.now(), view: view };
         if (selectedKey === it.key && chartPeriod === period) {
-          chartView = view; chartHover = -1; drawChart();
+          chartView = view; drawChart();
         }
       }).catch(function () {
+        if (chartCache[cacheKey]) chartCache[cacheKey].retryAt = Date.now() + 30000;
+        else chartFailAt[cacheKey] = Date.now() + 30000;
         if (selectedKey === it.key && chartPeriod === period && !chartCache[cacheKey]) {
-          chartView = snapshotView(it, period); chartHover = -1; drawChart();
+          chartView = snapshotView(it, period); drawChart();
         }
       }).then(function () { delete chartPending[cacheKey]; });
     }
@@ -1534,6 +1719,7 @@
     document.querySelectorAll("[data-period]").forEach(function (b) {
       b.addEventListener("click", function () {
         chartPeriod = b.getAttribute("data-period");
+        chartHover = -1;
         if (selectedKey) ensureChart(byKey[selectedKey]);
       });
     });
@@ -1605,6 +1791,26 @@
         " <span style=\"color:" + pctColor(chg) + ";font-weight:800\">" + fmtPct(chg) + "</span>" +
         (b.v ? " 量 " + fmtVol(b.v) : "") + maHtml;
     }
+    // 最後一根 K 隨每秒報價跳動：用即時價更新收盤與高低（真實報價，非模擬）。
+    // 只 tick 還在進行中的那根；已收盤的舊根（休市、週末）不動。
+    function applyLiveTick(view) {
+      if (view.snapshot || !view.bars.length) return;
+      var it = byKey[view.key];
+      if (!it || !it.live || it.price == null) return;
+      var b = view.bars[view.bars.length - 1];
+      if (b.t == null) return;
+      var maxAge = { "intra": 12 * 60000, "15m": 35 * 60000, "1h": 130 * 60000,
+                     "1d": 26 * 3600000, "1w": 6.5 * 86400000 }[view.period];
+      if (Date.now() - b.t > maxAge) return;
+      if (b.c === it.price) return;
+      var delta = it.price - b.c;
+      b.c = it.price;
+      if (it.price > b.h) b.h = it.price;
+      if (it.price < b.l) b.l = it.price;
+      MA_DEFS.forEach(function (ma) {
+        if (b["ma" + ma.n] != null) b["ma" + ma.n] += delta / ma.n;
+      });
+    }
     function drawChart() {
       var view = chartView;
       var note = document.getElementById("shSparkNote");
@@ -1618,6 +1824,7 @@
         note.textContent = "連上免費行情來源後，重新點開大樓即可載入真 K 線。";
         return;
       }
+      applyLiveTick(view);
       var bars = view.bars, n = bars.length;
       var isLine = chartType === "line" || view.snapshot;
       var hasVol = bars.some(function (b) { return b.v > 0; });
@@ -1745,6 +1952,7 @@
         : view.source + " 真實 OHLC · " + PERIODS[view.period].label + " " + n +
           " 根 · 最後一根 " + fmtBarTime(lastBar.t, view.period, true) +
           (hasVol ? " · 下方為成交量" : " · 此來源無成交量欄位") +
+          (byKey[view.key] && byKey[view.key].live ? " · 最後一根每秒隨報價跳動" : "") +
           " · 拖曳圖表查每根開高低收";
     }
     (function bindChartPointer() {
@@ -1770,9 +1978,14 @@
     })();
 
     /* ---------- 漲跌榜 ---------- */
+    var moversSig = "";
     function updateMovers() {
       var sorted = items.slice().sort(function (a, b) { return b.pct - a.pct; });
       var top = sorted[0], bottom = sorted[sorted.length - 1];
+      // 每秒更新時只在名次/數字真的變了才重建按鈕，避免手指點到被換掉的元素
+      var sig = top.key + fmtPct(top.pct) + "|" + bottom.key + fmtPct(bottom.pct) + "|" + convention;
+      if (sig === moversSig) return;
+      moversSig = sig;
       var el = document.getElementById("movers");
       el.innerHTML = "";
       [[top, "漲最多"], [bottom, "跌最多"]].forEach(function (pair) {
@@ -1800,7 +2013,18 @@
       applyData(); updateMovers();
       if (selectedKey) renderSheet(byKey[selectedKey]);
     });
-    document.getElementById("refreshBtn").addEventListener("click", function () { refreshQuotes(); });
+    document.getElementById("refreshBtn").addEventListener("click", function () {
+      var btn = this;
+      btn.textContent = "↻ 更新中…";
+      setTimeout(function () { btn.textContent = "↻ 更新"; }, 900);
+      refreshQuotes(true);
+      if (selectedKey) {
+        var ck = selectedKey + ":" + chartPeriod;
+        if (chartCache[ck]) { chartCache[ck].at = 0; chartCache[ck].retryAt = 0; }
+        delete chartFailAt[ck];
+        ensureChart(byKey[selectedKey]);
+      }
+    });
 
     /* ---------- 主迴圈 ---------- */
     var clock = new THREE.Clock();
@@ -1917,12 +2141,16 @@
     applyData();
     updateMovers();
     animate();
-    refreshQuotes();
+    refreshQuotes(true);
+    // 報價由排程器驅動（全城 30 秒、詳情每秒）；這裡只負責備援檢查與狀態新鮮度
     setInterval(function () {
-      if (!document.hidden) refreshQuotes();
-    }, 60000);
+      if (document.hidden) return;
+      maybeFallbacks(false);
+      updateStatus();
+      if (selectedKey) renderSheet(byKey[selectedKey]);
+    }, 1000);
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) refreshQuotes();
+      if (!document.hidden) refreshQuotes(false);
     });
     </script>
   </body>
