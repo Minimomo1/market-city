@@ -78,7 +78,8 @@
       #sheet {
         position: fixed; left: 10px; right: 10px; z-index: 20;
         bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
-        max-width: 460px; margin: 0 auto; padding: 14px 16px 12px;
+        max-width: 580px; margin: 0 auto; padding: 14px 16px 12px;
+        max-height: calc(100dvh - 96px); overflow-y: auto;
         background: rgba(14, 8, 38, .92); border: 1px solid rgba(160,140,255,.45);
         border-radius: 16px; backdrop-filter: blur(10px);
         box-shadow: 0 12px 40px rgba(0,0,0,.6);
@@ -101,8 +102,32 @@
         display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
         border: 1px solid currentColor; vertical-align: 1px;
       }
-      #spark { width: 100%; height: 64px; margin-top: 8px; display: block; }
-      #sheet .spark-note { font-size: 10.5px; color: #8f88c4; margin-top: 2px; }
+      #sheet .spark-note { font-size: 10.5px; color: #8f88c4; margin-top: 5px; line-height: 1.5; }
+      .chart-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+      .seg {
+        display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+        background: rgba(255,255,255,.06); border: 1px solid rgba(150,130,255,.3);
+      }
+      .seg button {
+        min-height: 32px; padding: 5px 11px; border: 0; border-radius: 999px; cursor: pointer;
+        background: transparent; color: #b9b2e8; font: inherit; font-size: 13px; font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .seg button[aria-pressed="true"] {
+        background: #6d4dff; color: #fff; box-shadow: 0 0 12px -2px #8b6cff;
+      }
+      .ma-legend { margin-left: auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .ma-legend span { margin-left: 8px; }
+      #ohlcReadout {
+        margin-top: 7px; min-height: 19px; font-size: 12px; line-height: 1.55;
+        color: #cfc9ff; font-variant-numeric: tabular-nums;
+      }
+      #ohlcReadout b { color: #fff; }
+      #chartWrap {
+        margin-top: 4px; border-radius: 12px; overflow: hidden;
+        background: rgba(5, 2, 18, .6); border: 1px solid rgba(150,130,255,.28);
+      }
+      #kchart { width: 100%; height: 302px; display: block; touch-action: pan-y; cursor: crosshair; }
 
       #err {
         position: fixed; inset: auto 12px 90px 12px; z-index: 30; display: none;
@@ -125,6 +150,12 @@
         #bottom { padding-left: 8px; padding-right: 8px; }
         .mover { min-height: 32px; padding: 4px 10px; font-size: 12px; }
         #hint { font-size: 10.5px; }
+        #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 84px); }
+        #sheet .price { font-size: 26px; }
+        .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
+        .ma-legend { margin-left: 0; }
+        #kchart { height: 248px; }
+        #ohlcReadout { font-size: 11.5px; }
       }
       @media (prefers-reduced-motion: reduce) {
         #sheet { transition: none; }
@@ -150,7 +181,7 @@
 
     <div id="bottom">
       <div id="movers"></div>
-      <div id="hint">拖曳旋轉 · 雙指縮放 · 點大樓看價格走勢 · 樓高 = 漲跌幅（每層 0.5%）</div>
+      <div id="hint">拖曳旋轉 · 雙指縮放 · 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）</div>
     </div>
 
     <div id="sheet" role="dialog" aria-label="大樓詳情">
@@ -161,7 +192,24 @@
       </div>
       <div><span class="price" id="shPrice"></span><span class="pct" id="shPct"></span></div>
       <div class="meta" id="shMeta"></div>
-      <canvas id="spark" width="800" height="128"></canvas>
+      <div class="chart-controls">
+        <div class="seg" role="group" aria-label="K 線週期">
+          <button data-period="intra" aria-pressed="false">分時</button>
+          <button data-period="15m" aria-pressed="false">15分</button>
+          <button data-period="1h" aria-pressed="false">1小時</button>
+          <button data-period="1d" aria-pressed="true">日K</button>
+          <button data-period="1w" aria-pressed="false">週K</button>
+        </div>
+        <div class="seg" role="group" aria-label="圖表類型">
+          <button data-type="line" aria-pressed="false">走勢線</button>
+          <button data-type="candle" aria-pressed="true">K線</button>
+        </div>
+        <div class="ma-legend" aria-label="均線圖例">
+          <span style="color:#ffc14d">MA5</span><span style="color:#5cc8ff">MA10</span><span style="color:#c084fc">MA20</span>
+        </div>
+      </div>
+      <div id="ohlcReadout">載入 K 線中…</div>
+      <div id="chartWrap"><canvas id="kchart" aria-label="價格 K 線圖"></canvas></div>
       <div class="spark-note" id="shSparkNote"></div>
     </div>
 
@@ -528,7 +576,7 @@
         el.innerHTML = "<span class=\"snap\">● 快照模式</span> 免費行情來源暫時連不上，顯示 " +
           SNAPSHOT_TIME + " 的快照數字，連上後會自動切回即時。";
       }
-      el.innerHTML += "<br><span class=\"src-line\">來源：股票／指數／金屬 CNBC · 加密貨幣 Binance（備援 CoinGecko）· 外匯 Kraken（備援 CNBC、Frankfurter 央行匯率）</span>";
+      el.innerHTML += "<br><span class=\"src-line\">來源：股票／指數／金屬 CNBC · 加密貨幣 Binance（備援 CoinGecko）· 外匯 Kraken（備援 CNBC、Frankfurter 央行匯率）· K 線同來源真實 OHLC</span>";
     }
     </script>
     <script>
@@ -1294,41 +1342,432 @@
       var hl = (it.high != null && it.low != null)
         ? "高 " + fmtPrice(it.high) + " · 低 " + fmtPrice(it.low) + "<br>" : "";
       document.getElementById("shMeta").innerHTML = hl + badge;
-      drawSpark(it);
+      ensureChart(it);
     }
-    function drawSpark(it) {
-      var cv = document.getElementById("spark");
+
+    /* ================= 真 K 線 =================
+       加密 Binance klines、外匯 Kraken OHLC（備援 CNBC）、
+       股票／指數／金屬 CNBC 圖表 bars；全部是來源的真實 OHLC，
+       15分／1小時／週K 由較小週期真實 bars 聚合（開=首根開、高=最高、
+       低=最低、收=末根收、量=總和），不造假蠟燭。抓不到時只秀
+       標明快照的收盤走勢線，絕不把快照畫成 K 線。 */
+    var PERIODS = {
+      "intra": { label: "分時", count: 120 },
+      "15m":   { label: "15分K", count: 96 },
+      "1h":    { label: "1小時K", count: 96 },
+      "1d":    { label: "日K", count: 140 },
+      "1w":    { label: "週K", count: 104 }
+    };
+    var chartPeriod = "1d", chartType = "candle";
+    var chartCache = {};   // key:period -> {at, view}
+    var chartPending = {}; // key:period -> Promise
+    var chartView = null;  // 目前畫面上的 {key, period, bars, source, snapshot, geom}
+    var chartHover = -1;
+    var MA_DEFS = [
+      { n: 5, color: "#ffc14d" }, { n: 10, color: "#5cc8ff" }, { n: 20, color: "#c084fc" }
+    ];
+
+    function cleanBars(raw) {
+      var bars = [];
+      (raw || []).forEach(function (b) {
+        if (!b || !isFinite(b.t) || !isFinite(b.o) || !isFinite(b.h) ||
+            !isFinite(b.l) || !isFinite(b.c)) return;
+        bars.push({ t: b.t, o: b.o, h: Math.max(b.h, b.o, b.c),
+                    l: Math.min(b.l, b.o, b.c), c: b.c,
+                    v: isFinite(b.v) && b.v > 0 ? b.v : 0 });
+      });
+      bars.sort(function (a, b) { return a.t - b.t; });
+      return bars.filter(function (b, i) { return i === 0 || b.t !== bars[i - 1].t; });
+    }
+    function aggregateBars(bars, bucketMs) {
+      var out = [], cur = null, curKey = null;
+      bars.forEach(function (b) {
+        var k = Math.floor(b.t / bucketMs);
+        if (!cur || k !== curKey) {
+          cur = { t: k * bucketMs, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+          curKey = k; out.push(cur);
+        } else {
+          cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l);
+          cur.c = b.c; cur.v += b.v;
+        }
+      });
+      return out;
+    }
+    function aggregateWeekly(bars) {
+      var out = [], cur = null, curKey = null;
+      bars.forEach(function (b) {
+        var d = new Date(b.t);
+        var monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(),
+          d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+        if (!cur || monday !== curKey) {
+          cur = { t: monday, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+          curKey = monday; out.push(cur);
+        } else {
+          cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l);
+          cur.c = b.c; cur.v += b.v;
+        }
+      });
+      return out;
+    }
+    // 均線用完整序列算，再切顯示根數，避免開頭均線失真
+    function prepareView(it, period, rawBars, source) {
+      var bars = cleanBars(rawBars);
+      if (bars.length < 2) throw new Error("bars too few");
+      MA_DEFS.forEach(function (ma) {
+        var sum = 0;
+        bars.forEach(function (b, i) {
+          sum += b.c;
+          if (i >= ma.n) sum -= bars[i - ma.n].c;
+          b["ma" + ma.n] = i >= ma.n - 1 ? sum / ma.n : null;
+        });
+      });
+      var shown = bars.slice(-PERIODS[period].count);
+      return { key: it.key, period: period, bars: shown, source: source, snapshot: false };
+    }
+    function fetchBinanceBars(it, period) {
+      var interval = { "intra": "5m", "15m": "15m", "1h": "1h", "1d": "1d", "1w": "1w" }[period];
+      var limit = PERIODS[period].count + 30;
+      var url = "https://data-api.binance.vision/api/v3/klines?symbol=" +
+        encodeURIComponent(it.binance) + "&interval=" + interval + "&limit=" + limit;
+      return fetchJSON(url, 12000).then(function (arr) {
+        return prepareView(it, period, (arr || []).map(function (k) {
+          return { t: k[0], o: num(k[1]), h: num(k[2]), l: num(k[3]), c: num(k[4]), v: num(k[5]) };
+        }), "Binance");
+      });
+    }
+    function fetchKrakenBars(it, period) {
+      var interval = { "intra": 5, "15m": 15, "1h": 60, "1d": 1440, "1w": 10080 }[period];
+      var url = "https://api.kraken.com/0/public/OHLC?pair=" +
+        encodeURIComponent(it.kraken) + "&interval=" + interval;
+      return fetchJSON(url, 12000).then(function (d) {
+        if (!d || !d.result || (d.error && d.error.length)) throw new Error("kraken ohlc");
+        var pairKey = Object.keys(d.result).filter(function (k) { return k !== "last"; })[0];
+        var rows = pairKey ? d.result[pairKey] : null;
+        if (!rows || !rows.length) throw new Error("kraken empty");
+        return prepareView(it, period, rows.map(function (k) {
+          return { t: k[0] * 1000, o: num(k[1]), h: num(k[2]), l: num(k[3]), c: num(k[4]), v: num(k[6]) };
+        }), "Kraken");
+      });
+    }
+    var cnbcRawCache = {};
+    function fetchCNBCRaw(it, range) {
+      var cacheKey = it.cnbc + ":" + range;
+      var hit = cnbcRawCache[cacheKey];
+      if (hit && Date.now() - hit.at < 60000) return Promise.resolve(hit.bars);
+      var url = "https://ts-api.cnbc.com/harmony/app/charts/" + range +
+        ".json?symbol=" + encodeURIComponent(it.cnbc);
+      return fetchJSON(url, 15000).then(function (d) {
+        var rows = (d && d.barData && d.barData.priceBars) || [];
+        var bars = cleanBars(rows.map(function (b) {
+          return { t: b.tradeTimeinMills, o: num(b.open), h: num(b.high),
+                   l: num(b.low), c: num(b.close), v: num(b.volume) };
+        }));
+        if (bars.length < 2) throw new Error("cnbc bars empty");
+        cnbcRawCache[cacheKey] = { at: Date.now(), bars: bars };
+        return bars;
+      });
+    }
+    function fetchCNBCBars(it, period) {
+      if (period === "1d" || period === "1w") {
+        return fetchCNBCRaw(it, "1M").then(function (daily) {
+          return prepareView(it, period,
+            period === "1w" ? aggregateWeekly(daily) : daily, "CNBC");
+        });
+      }
+      return fetchCNBCRaw(it, "5D").then(function (fiveMin) {
+        var bars = period === "intra" ? fiveMin
+          : aggregateBars(fiveMin, period === "15m" ? 15 * 60000 : 60 * 60000);
+        return prepareView(it, period, bars, "CNBC");
+      });
+    }
+    function fetchChart(it, period) {
+      if (it.cat === "crypto" && it.binance) return fetchBinanceBars(it, period);
+      if (it.cat === "forex" && it.kraken) {
+        return fetchKrakenBars(it, period).catch(function () {
+          return fetchCNBCBars(it, period);
+        });
+      }
+      return fetchCNBCBars(it, period);
+    }
+    function snapshotView(it, period) {
+      var pts = (it.history || []).filter(function (v) { return isFinite(v); });
+      if (pts.length < 2) return null;
+      return {
+        key: it.key, period: period, source: "快照", snapshot: true,
+        bars: pts.map(function (v) {
+          return { t: null, o: v, h: v, l: v, c: v, v: 0, ma5: null, ma10: null, ma20: null };
+        })
+      };
+    }
+    function ensureChart(it) {
+      syncChartControls();
+      var cacheKey = it.key + ":" + chartPeriod;
+      var hit = chartCache[cacheKey];
+      if (hit) {
+        chartView = hit.view; chartHover = -1; drawChart();
+        if (Date.now() - hit.at < 60000) return;
+        // 過期先秀舊圖，背景更新，不閃爍
+      } else if (!chartPending[cacheKey]) {
+        chartView = null; chartHover = -1; drawChartLoading(it);
+      }
+      if (chartPending[cacheKey]) return;
+      var period = chartPeriod;
+      chartPending[cacheKey] = fetchChart(it, period).then(function (view) {
+        chartCache[cacheKey] = { at: Date.now(), view: view };
+        if (selectedKey === it.key && chartPeriod === period) {
+          chartView = view; chartHover = -1; drawChart();
+        }
+      }).catch(function () {
+        if (selectedKey === it.key && chartPeriod === period && !chartCache[cacheKey]) {
+          chartView = snapshotView(it, period); chartHover = -1; drawChart();
+        }
+      }).then(function () { delete chartPending[cacheKey]; });
+    }
+    function syncChartControls() {
+      document.querySelectorAll("[data-period]").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-period") === chartPeriod ? "true" : "false");
+      });
+      document.querySelectorAll("[data-type]").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-type") === chartType ? "true" : "false");
+      });
+    }
+    document.querySelectorAll("[data-period]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        chartPeriod = b.getAttribute("data-period");
+        if (selectedKey) ensureChart(byKey[selectedKey]);
+      });
+    });
+    document.querySelectorAll("[data-type]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        chartType = b.getAttribute("data-type");
+        syncChartControls();
+        if (chartView) drawChart();
+      });
+    });
+
+    function pad2(n) { return (n < 10 ? "0" : "") + n; }
+    function fmtBarTime(t, period, full) {
+      if (t == null) return "快照期間";
+      var d = new Date(t);
+      var date = d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
+      var time = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      if (full) return (period === "1d" || period === "1w") ? date : date + " " + time;
+      if (period === "intra" || period === "15m") return time;
+      if (period === "1h") return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
+      if (period === "1w") return d.getFullYear() + "/" + pad2(d.getMonth() + 1);
+      return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
+    }
+    function fmtVol(v) {
+      if (!v) return "—";
+      if (v >= 1e8) return (v / 1e8).toFixed(2) + "億";
+      if (v >= 1e4) return (v / 1e4).toFixed(1) + "萬";
+      return String(Math.round(v));
+    }
+    function chartCanvasCtx() {
+      var cv = document.getElementById("kchart");
+      var w = cv.clientWidth, h = cv.clientHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      }
       var g = cv.getContext("2d");
-      var W = cv.width, H = cv.height;
-      g.clearRect(0, 0, W, H);
-      var note = document.getElementById("shSparkNote");
-      var pts = it.history || [];
-      if (pts.length < 2) {
-        note.textContent = "此標的暫無走勢資料。";
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      return { cv: cv, g: g, w: w, h: h };
+    }
+    function drawChartLoading(it) {
+      var c = chartCanvasCtx();
+      c.g.fillStyle = "#8f88c4";
+      c.g.font = "700 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
+      c.g.textAlign = "center"; c.g.textBaseline = "middle";
+      c.g.fillText("載入 " + it.sym + " " + PERIODS[chartPeriod].label + " 真 K 線中…", c.w / 2, c.h / 2);
+      document.getElementById("ohlcReadout").textContent = "載入 K 線中…";
+      document.getElementById("shSparkNote").textContent = "";
+    }
+    function updateReadout(view, idx) {
+      var bars = view.bars, b = bars[idx];
+      var el = document.getElementById("ohlcReadout");
+      if (view.snapshot) {
+        el.innerHTML = "<b>快照收盤</b> " + fmtPrice(b.c) +
+          " <span style=\"color:#8f88c4\">（" + SNAPSHOT_TIME + " 前約 2.5 天，30 分鐘收盤）</span>";
         return;
       }
-      note.textContent = "走勢為快照期間（" + SNAPSHOT_TIME + " 前約 2.5 天，30 分鐘線）；上方價格與漲跌為最新抓取值。";
-      var min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
-      if (it.price != null) { min = Math.min(min, it.price); max = Math.max(max, it.price); }
-      var span = (max - min) || 1;
-      function X(i) { return 14 + (W - 28) * i / pts.length; }
-      function Y(v) { return H - 14 - (H - 28) * (v - min) / span; }
-      g.beginPath();
-      pts.forEach(function (v, i) { i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); });
-      g.strokeStyle = pctColor(it.pct); g.lineWidth = 3; g.lineJoin = "round";
-      g.shadowColor = pctColor(it.pct); g.shadowBlur = 8;
-      g.stroke();
-      g.shadowBlur = 0;
-      g.lineTo(X(pts.length - 1), H - 6); g.lineTo(X(0), H - 6); g.closePath();
-      g.fillStyle = pctColor(it.pct) + "2e";
-      g.fill();
-      if (it.price != null) {
-        g.beginPath();
-        g.arc(X(pts.length), Y(it.price), 6, 0, Math.PI * 2);
-        g.fillStyle = "#ffffff"; g.fill();
-        g.lineWidth = 3; g.strokeStyle = pctColor(it.pct); g.stroke();
-      }
+      var prev = idx > 0 ? bars[idx - 1].c : b.o;
+      var chg = prev ? (b.c / prev - 1) * 100 : 0;
+      var maHtml = MA_DEFS.map(function (ma) {
+        var v = b["ma" + ma.n];
+        return v == null ? "" : " <span style=\"color:" + ma.color + "\">MA" + ma.n +
+          " " + fmtPrice(v) + "</span>";
+      }).join("");
+      el.innerHTML = "<b>" + fmtBarTime(b.t, view.period, true) + "</b>" +
+        " 開 " + fmtPrice(b.o) + " 高 " + fmtPrice(b.h) +
+        " 低 " + fmtPrice(b.l) + " 收 <b>" + fmtPrice(b.c) + "</b>" +
+        " <span style=\"color:" + pctColor(chg) + ";font-weight:800\">" + fmtPct(chg) + "</span>" +
+        (b.v ? " 量 " + fmtVol(b.v) : "") + maHtml;
     }
+    function drawChart() {
+      var view = chartView;
+      var note = document.getElementById("shSparkNote");
+      var c = chartCanvasCtx(), g = c.g, W = c.w, H = c.h;
+      if (!view || !view.bars.length) {
+        g.fillStyle = "#8f88c4";
+        g.font = "700 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("暫無 K 線資料（免費來源暫時連不上）", W / 2, H / 2);
+        document.getElementById("ohlcReadout").textContent = "暫無 K 線資料";
+        note.textContent = "連上免費行情來源後，重新點開大樓即可載入真 K 線。";
+        return;
+      }
+      var bars = view.bars, n = bars.length;
+      var isLine = chartType === "line" || view.snapshot;
+      var hasVol = bars.some(function (b) { return b.v > 0; });
+      var padL = 6, padR = 62, padT = 12, axisH = 20;
+      var volH = hasVol ? 42 : 0, volGap = hasVol ? 8 : 0;
+      var plotW = W - padL - padR;
+      var priceH = H - padT - axisH - volH - volGap;
+      var min = Infinity, max = -Infinity, maxVol = 0;
+      bars.forEach(function (b) {
+        min = Math.min(min, isLine ? b.c : b.l);
+        max = Math.max(max, isLine ? b.c : b.h);
+        MA_DEFS.forEach(function (ma) {
+          var v = b["ma" + ma.n];
+          if (v != null) { min = Math.min(min, v); max = Math.max(max, v); }
+        });
+        maxVol = Math.max(maxVol, b.v);
+      });
+      var span = (max - min) || Math.abs(max) * 0.01 || 1;
+      min -= span * 0.07; max += span * 0.07; span = max - min;
+      var slot = plotW / n;
+      function X(i) { return padL + slot * (i + 0.5); }
+      function Y(v) { return padT + priceH * (1 - (v - min) / span); }
+      view.geom = { padL: padL, plotW: plotW, slot: slot, n: n };
+      var font = "10.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+
+      // 格線 + 右側價格軸
+      g.font = font; g.textBaseline = "middle";
+      for (var gi = 0; gi <= 4; gi++) {
+        var gv = min + span * gi / 4, gy = Y(gv);
+        g.strokeStyle = "rgba(150,130,255,.14)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(padL, gy); g.lineTo(padL + plotW, gy); g.stroke();
+        g.fillStyle = "#a49ce0"; g.textAlign = "left";
+        g.fillText(fmtPrice(gv), padL + plotW + 6, gy);
+      }
+      // 時間軸
+      g.fillStyle = "#8f88c4"; g.textAlign = "center"; g.textBaseline = "top";
+      var tickCount = Math.min(4, n);
+      for (var ti = 0; ti < tickCount; ti++) {
+        var idx = Math.round(ti * (n - 1) / Math.max(1, tickCount - 1));
+        var tx = Math.max(padL + 22, Math.min(padL + plotW - 22, X(idx)));
+        g.fillText(view.snapshot ? (ti === 0 ? "快照起" : ti === tickCount - 1 ? "快照訖" : "")
+          : fmtBarTime(bars[idx].t, view.period, false), tx, H - axisH + 5);
+      }
+      // 成交量
+      if (hasVol && maxVol > 0) {
+        var volTop = padT + priceH + volGap;
+        g.fillStyle = "#8f88c4"; g.textAlign = "left"; g.textBaseline = "top";
+        g.fillText("量", padL + 2, volTop);
+        bars.forEach(function (b, i) {
+          if (!b.v) return;
+          var vh = Math.max(1, volH * b.v / maxVol);
+          g.globalAlpha = 0.5;
+          g.fillStyle = b.c >= b.o ? upColor() : downColor();
+          g.fillRect(X(i) - Math.max(0.5, slot * 0.34), volTop + volH - vh,
+            Math.max(1, slot * 0.68), vh);
+          g.globalAlpha = 1;
+        });
+      }
+      // 主圖：K 線或走勢線
+      if (isLine) {
+        var first = bars[0].c, last = bars[n - 1].c;
+        var lineCol = last >= first ? upColor() : downColor();
+        g.beginPath();
+        bars.forEach(function (b, i) { i ? g.lineTo(X(i), Y(b.c)) : g.moveTo(X(i), Y(b.c)); });
+        g.strokeStyle = lineCol; g.lineWidth = 2; g.lineJoin = "round";
+        g.shadowColor = lineCol; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+        g.lineTo(X(n - 1), padT + priceH); g.lineTo(X(0), padT + priceH); g.closePath();
+        var grad = g.createLinearGradient(0, padT, 0, padT + priceH);
+        grad.addColorStop(0, lineCol + "45"); grad.addColorStop(1, lineCol + "05");
+        g.fillStyle = grad; g.fill();
+      } else {
+        var bodyW = Math.max(1, Math.min(14, slot * 0.68));
+        bars.forEach(function (b, i) {
+          var col = b.c >= b.o ? upColor() : downColor();
+          g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(X(i), Y(b.h)); g.lineTo(X(i), Y(b.l)); g.stroke();
+          var yO = Y(b.o), yC = Y(b.c);
+          g.fillRect(X(i) - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1, Math.abs(yC - yO)));
+        });
+      }
+      // 均線
+      if (!view.snapshot) MA_DEFS.forEach(function (ma) {
+        g.beginPath();
+        var started = false;
+        bars.forEach(function (b, i) {
+          var v = b["ma" + ma.n];
+          if (v == null) return;
+          if (!started) { g.moveTo(X(i), Y(v)); started = true; }
+          else g.lineTo(X(i), Y(v));
+        });
+        g.strokeStyle = ma.color; g.lineWidth = 1.3; g.globalAlpha = 0.9;
+        g.stroke(); g.globalAlpha = 1;
+      });
+      // 最後一根收盤虛線 + 價格標籤
+      var lastBar = bars[n - 1];
+      if (!view.snapshot) {
+        var ly = Y(lastBar.c);
+        var lcol = lastBar.c >= lastBar.o ? upColor() : downColor();
+        g.setLineDash([4, 4]); g.strokeStyle = lcol; g.globalAlpha = 0.65; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(padL, ly); g.lineTo(padL + plotW, ly); g.stroke();
+        g.setLineDash([]); g.globalAlpha = 1;
+        g.fillStyle = lcol;
+        var chipY = Math.max(padT, Math.min(padT + priceH - 16, ly - 8));
+        g.fillRect(padL + plotW + 2, chipY, padR - 4, 16);
+        g.fillStyle = "#fff"; g.font = "700 " + font;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(fmtPrice(lastBar.c), padL + plotW + padR / 2, chipY + 8.5);
+        g.font = font;
+      }
+      // 十字線查價
+      var hover = chartHover >= 0 && chartHover < n ? chartHover : n - 1;
+      if (chartHover >= 0) {
+        var hb = bars[hover];
+        g.setLineDash([3, 3]); g.strokeStyle = "rgba(232,230,255,.55)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(X(hover), padT); g.lineTo(X(hover), padT + priceH + volGap + volH); g.stroke();
+        g.beginPath(); g.moveTo(padL, Y(hb.c)); g.lineTo(padL + plotW, Y(hb.c)); g.stroke();
+        g.setLineDash([]);
+        g.beginPath(); g.arc(X(hover), Y(hb.c), 4, 0, Math.PI * 2);
+        g.fillStyle = "#fff"; g.fill();
+        g.lineWidth = 2; g.strokeStyle = hb.c >= hb.o ? upColor() : downColor(); g.stroke();
+      }
+      updateReadout(view, hover);
+      note.textContent = view.snapshot
+        ? "免費 K 線來源暫時連不上，先顯示 " + SNAPSHOT_TIME + " 的快照收盤走勢（非 K 線）；連上後切換週期即可載入真 K 線。"
+        : view.source + " 真實 OHLC · " + PERIODS[view.period].label + " " + n +
+          " 根 · 最後一根 " + fmtBarTime(lastBar.t, view.period, true) +
+          (hasVol ? " · 下方為成交量" : " · 此來源無成交量欄位") +
+          " · 拖曳圖表查每根開高低收";
+    }
+    (function bindChartPointer() {
+      var cv = document.getElementById("kchart");
+      function pick(e) {
+        if (!chartView || !chartView.geom) return;
+        var rect = cv.getBoundingClientRect();
+        var x = e.clientX - rect.left;
+        var idx = Math.floor((x - chartView.geom.padL) / chartView.geom.slot);
+        idx = Math.max(0, Math.min(chartView.geom.n - 1, idx));
+        if (idx !== chartHover) { chartHover = idx; drawChart(); }
+      }
+      cv.addEventListener("pointerdown", pick);
+      cv.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "mouse" || e.buttons) pick(e);
+      });
+      cv.addEventListener("pointerleave", function () {
+        if (chartHover !== -1) { chartHover = -1; if (chartView) drawChart(); }
+      });
+      window.addEventListener("resize", function () {
+        if (chartView && document.getElementById("sheet").classList.contains("open")) drawChart();
+      });
+    })();
 
     /* ---------- 漲跌榜 ---------- */
     function updateMovers() {
