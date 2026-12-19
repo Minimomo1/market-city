@@ -19,15 +19,23 @@
       /* building labels (pooled, screen-space decluttered) */
       #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
       .blabel {
-        position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap;
-        text-shadow: 0 1px 6px rgba(0,0,0,.95), 0 0 2px #000;
-        font-variant-numeric: tabular-nums; will-change: transform; display: none;
+        position: absolute; left: 0; top: 0; white-space: nowrap;
+        display: none; align-items: baseline; gap: 5px;
+        padding: 3px 8px 4px; border-radius: 999px;
+        background: rgba(8, 5, 26, .88); border: 1px solid rgba(190,175,255,.55);
+        box-shadow: 0 3px 10px rgba(0,0,0,.55);
+        font-variant-numeric: tabular-nums; will-change: transform;
       }
-      .blabel .sym { display: block; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: #f2f0ff; }
-      .blabel .pct { display: block; font-size: 11px; font-weight: 800; line-height: 1.15; }
-      .blabel.pctonly .sym { display: none; }
-      .blabel.sel .sym { color: #fff; font-size: 12px; }
-      .blabel.sel .pct { font-size: 13px; }
+      .blabel::after {
+        content: ""; position: absolute; left: 50%; top: 100%;
+        width: 1px; height: 7px; background: rgba(220,212,255,.75);
+      }
+      .blabel .sym { font-size: 12px; font-weight: 800; letter-spacing: .03em; color: #ffffff; }
+      .blabel .pct { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
+      .blabel.sel { background: rgba(38, 22, 92, .95); border-color: #fff; z-index: 2; }
+      .blabel.sel .sym { font-size: 13.5px; }
+      .blabel.sel .pct { font-size: 12.5px; }
+      .blabel.landmark { border-color: rgba(255,214,120,.8); }
 
       /* top HUD */
       #hud {
@@ -116,12 +124,26 @@
       #status .live { color: #2ee6c3; font-weight: 800; }
       #status .snap { color: #ffc14d; font-weight: 800; }
 
-      /* bottom bar: movers + hint */
+      /* bottom bar: movers + hint (sits above the big numbers-table button) */
       #bottom {
         position: fixed; left: 0; right: 0; z-index: 10;
-        bottom: 0; padding: 0 10px calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 72px);
+        padding: 0 10px;
         pointer-events: none;
       }
+      /* big obvious numbers-table toggle, always visible at bottom centre */
+      #listBtn {
+        position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+        width: min(94vw, 460px); min-height: 54px; padding: 12px 20px;
+        border-radius: 999px; cursor: pointer;
+        background: linear-gradient(135deg, #7c3aed, #db2777);
+        color: #fff; border: 2px solid rgba(255,255,255,.8);
+        font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em;
+        box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 22px -4px #db2777;
+        white-space: nowrap;
+      }
+      #listBtn:active { filter: brightness(1.15); }
       #movers { display: flex; gap: 6px; flex-wrap: wrap; }
       .mover {
         pointer-events: auto; min-height: 36px; padding: 6px 11px; border-radius: 10px; cursor: pointer;
@@ -131,12 +153,163 @@
       }
       #hint { margin-top: 6px; font-size: 11px; color: #8f88c4; text-shadow: 0 1px 4px #000; }
 
+      /* floating view controls: labels / list / zoom */
+      #viewCtl {
+        position: fixed; right: 10px; z-index: 12;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 140px);
+        display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+      }
+      #viewCtl button {
+        min-height: 38px; padding: 6px 11px; border-radius: 12px; cursor: pointer;
+        background: rgba(16, 10, 40, .85); color: #f0edff;
+        border: 1px solid rgba(170,150,255,.55);
+        font: inherit; font-size: 12.5px; font-weight: 800;
+        backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.45);
+      }
+      #viewCtl button[aria-pressed="true"] { background: #6d4dff; color: #fff; border-color: #b7a6ff; }
+      #viewCtl .zoomRow { display: flex; gap: 6px; }
+      #viewCtl .zoomRow button { flex: 1; font-size: 17px; padding: 4px 0; }
+
+      /* ticker list panel */
+      #listPanel {
+        position: fixed; z-index: 22; display: none;
+        left: 10px; right: 10px; max-width: 720px; margin: 0 auto;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 74px);
+        height: min(66dvh, 640px); flex-direction: column;
+        background: rgba(13, 8, 36, .97); border: 1.5px solid rgba(190,170,255,.7);
+        border-radius: 18px; backdrop-filter: blur(10px);
+        box-shadow: 0 14px 42px rgba(0,0,0,.65); overflow: hidden;
+      }
+      #listPanel.open { display: flex; }
+      #listHead {
+        display: flex; align-items: center; gap: 8px; padding: 12px 16px 10px;
+        border-bottom: 1px solid rgba(150,130,255,.25); flex: none;
+      }
+      #listTitle { font-size: 19px; font-weight: 900; }
+      #listSub { font-size: 12.5px; color: #a49ce0; font-weight: 700; }
+      #listClose {
+        margin-left: auto; width: 40px; height: 40px; border-radius: 999px; cursor: pointer;
+        background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+        color: #fff; font-size: 15px; line-height: 1;
+      }
+      #listChart { padding: 8px 14px 8px; border-bottom: 1px solid rgba(150,130,255,.18); flex: none; }
+      #listChartTitle { font-size: 11.5px; font-weight: 800; color: #a49ce0; margin-bottom: 6px; }
+      #listChartRows { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .avgRow {
+        display: flex; flex-direction: column; gap: 3px; align-items: stretch;
+        width: 100%; padding: 7px 8px; background: rgba(255,255,255,.05); border: 0;
+        border-radius: 10px; cursor: pointer;
+        color: #ece9ff; font: inherit; font-size: 12px; font-weight: 700;
+        font-variant-numeric: tabular-nums; text-align: left; min-width: 0;
+      }
+      .avgRow .avgName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .avgTrack { position: relative; height: 12px; border-radius: 6px; background: rgba(255,255,255,.07); }
+      .avgTrack::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(220,212,255,.5); }
+      .avgFill { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; }
+      .avgRow .avgVal { text-align: left; font-size: 13px; }
+      .avgRow .avgVal .breadth { display: block; color: #8f88c4; font-weight: 600; font-size: 10.5px; }
+      #listCtl {
+        padding: 10px 12px 9px; border-bottom: 1px solid rgba(150,130,255,.18); flex: none;
+        display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      }
+      #listSearch {
+        flex: 1 1 100%; width: 100%; min-height: 42px; padding: 8px 15px; border-radius: 999px;
+        background: rgba(255,255,255,.07); color: #fff;
+        border: 1px solid rgba(170,150,255,.6);
+        font: inherit; font-size: 14px; font-weight: 600; outline: none;
+        user-select: text; -webkit-user-select: text;
+      }
+      #listSearch::placeholder { color: #9d95d8; }
+      .chipRow { display: contents; }
+      .chipRow button {
+        min-height: 34px; padding: 6px 13px; border-radius: 999px; cursor: pointer;
+        background: rgba(255,255,255,.06); color: #cfc9ff;
+        border: 1px solid rgba(150,130,255,.35);
+        font: inherit; font-size: 13.5px; font-weight: 800;
+      }
+      .chipRow button[aria-pressed="true"] { background: #6d4dff; color: #fff; border-color: #b7a6ff; }
+      #listModes button[aria-pressed="true"] { background: #db2777; border-color: #f9a8d4; }
+      #listHeadRow, #listRows button {
+        display: grid; grid-template-columns: 86px 1fr 96px 100px; gap: 10px; align-items: center;
+      }
+      #listHeadRow {
+        padding: 9px 16px 7px; font-size: 12.5px; font-weight: 800; color: #a49ce0;
+        border-bottom: 1.5px solid rgba(170,150,255,.4); flex: none;
+        background: rgba(20,12,52,.9);
+      }
+      #listHeadRow .r, #listRows .l-price, #listRows .l-pct { text-align: right; }
+      #listRows {
+        overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 6px 10px;
+        flex: 1 1 auto; min-height: 0; overscroll-behavior: contain;
+      }
+      #listRows button {
+        width: 100%; text-align: left; min-height: 58px;
+        padding: 10px 10px; background: none; border: 0; border-radius: 10px;
+        border-bottom: 1px solid rgba(150,130,255,.2);
+        color: #ece9ff; font: inherit; font-size: 15px; cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      #listRows button:nth-child(even) { background: rgba(255,255,255,.045); }
+      #listRows button:active, #listRows button:hover { background: rgba(109,77,255,.3); }
+      #listRows .l-sym { font-weight: 900; font-size: 16.5px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #listRows .l-sym.long { font-size: 14px; }
+      .avgRow .avgName { white-space: normal; line-height: 1.15; }
+      #listRows .l-name { color: #d8d2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
+      #listRows .l-name small { display: block; color: #8f88c4; font-size: 11px; font-weight: 700; }
+      #listRows .l-price { color: #ece9ff; font-weight: 800; font-size: 15.5px; }
+      #listRows .l-pct { font-weight: 900; font-size: 17.5px; }
+      #listRows .l-pct .pctBar { display: block; height: 3px; border-radius: 2px; margin-top: 3px; margin-left: auto; }
+      #listRows button.sel { background: rgba(109,77,255,.38); outline: 1px solid #b7a6ff; }
+      #compass {
+        display: flex; align-items: center; justify-content: center; gap: 4px;
+        min-height: 30px; border-radius: 12px; font-size: 11px; font-weight: 800; color: #cfc9ff;
+        background: rgba(16,10,40,.7); border: 1px solid rgba(150,130,255,.35);
+      }
+      #compassArrow { display: inline-block; color: #ffc14d; font-size: 13px; }
+      @media (max-width: 759px) {
+        /* numbers table: near-fullscreen, big type, big rows */
+        #listPanel {
+          left: 6px; right: 6px; max-width: none;
+          top: calc(env(safe-area-inset-top, 0px) + 6px);
+          height: auto;
+          bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 74px);
+          border-radius: 20px;
+        }
+        #listHead { padding: 10px 14px 8px; }
+        #listTitle { font-size: 20px; white-space: nowrap; }
+        #listSub { display: none; }
+        #listClose { width: 38px; height: 38px; }
+        #listChart { display: none; } /* 手機先看數字，街區平均在桌面版 */
+        #listCtl { padding: 9px 10px 8px; gap: 5px; }
+        #listSearch { min-height: 44px; font-size: 16px; padding: 9px 15px; }
+        .chipRow button { min-height: 38px; padding: 7px 11px; font-size: 13.5px; }
+        #listHeadRow, #listRows button {
+          grid-template-columns: 84px minmax(0, 1fr) 74px 84px; gap: 6px;
+        }
+        #listHeadRow { padding: 8px 12px 7px; font-size: 13px; }
+        #listRows { padding: 4px 4px 12px; }
+        #listRows button { min-height: 60px; padding: 10px 8px; font-size: 15.5px; }
+        #listRows .l-sym { font-size: 17.5px; }
+        #listRows .l-sym.long { font-size: 14.5px; }
+        #listRows .l-name { font-size: 15px; }
+        #listRows .l-name small { font-size: 11.5px; }
+        #listRows .l-price { font-size: 16px; }
+        #listRows .l-pct { font-size: 19px; }
+        #listBtn { font-size: 16.5px; min-height: 56px; }
+        #hud { display: flex; flex-direction: column; }
+        #searchRow { order: -1; }
+        #search { min-height: 40px; font-size: 14px; border-color: rgba(190,170,255,.8); }
+        .tab { min-height: 28px; }
+        #atmo .chip { min-height: 25px; }
+        #status { font-size: 10.5px; }
+      }
+
       /* detail sheet */
       #sheet {
         position: fixed; left: 10px; right: 10px; z-index: 20;
-        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 74px);
         max-width: 580px; margin: 0 auto; padding: 14px 16px 12px;
-        max-height: calc(100dvh - 96px); overflow-y: auto;
+        max-height: calc(100dvh - 170px); overflow-y: auto;
         background: rgba(14, 8, 38, .92); border: 1px solid rgba(160,140,255,.45);
         border-radius: 16px; backdrop-filter: blur(10px);
         box-shadow: 0 12px 40px rgba(0,0,0,.6);
@@ -193,33 +366,37 @@
       }
       @media (min-width: 760px) {
         #status { font-size: 12.5px; }
-        .blabel .sym { font-size: 11px; }
+        .blabel .sym { font-size: 12.5px; }
+        .blabel .pct { font-size: 12px; }
       }
       @media (max-width: 759px) {
-        .blabel .sym { font-size: 11px; }
-        .blabel .pct { font-size: 12px; }
+        .blabel { padding: 3px 8px 4px; gap: 4px; }
+        .blabel .sym { font-size: 12.5px; }
+        .blabel .pct { font-size: 13px; }
+        #viewCtl { right: 8px; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 150px); }
+        #viewCtl button { min-height: 40px; font-size: 13px; padding: 6px 10px; }
         #hud { padding-left: 8px; padding-right: 8px; }
         #hud .row { gap: 5px; }
-        .tab, .tool { min-height: 30px; padding: 3px 8px; font-size: 11.5px; }
-        .lang-seg button { min-height: 28px; padding: 3px 9px; font-size: 11.5px; }
-        #search { min-height: 30px; font-size: 12.5px; padding: 4px 11px; }
-        #searchWrap { flex-basis: 130px; }
+        .tab, .tool { min-height: 34px; padding: 5px 10px; font-size: 12.5px; }
+        .lang-seg button { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+        #search { min-height: 42px; font-size: 14px; padding: 8px 14px; }
+        #searchWrap { flex: 1 1 100%; max-width: none; }
         .chip { min-height: 27px; padding: 2px 8px; font-size: 11px; gap: 4px; }
         #sentGauge { width: 42px; }
         #moonCanvas { width: 16px; height: 16px; }
         #atmo { margin-top: 5px; gap: 5px; }
         #sentSub, #moonSub, #sentK, #sentLabel { display: none; }
-        .tab { font-size: 10.5px; padding: 3px 7px; }
+        .tab { font-size: 12px; padding: 5px 9px; }
         #hint { display: none; }
         #sentGauge { width: 36px; }
-        #status { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        #status { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
         #hud .row + .row { margin-top: 5px; }
         #status { margin-top: 5px; font-size: 11px; line-height: 1.45; }
         #status .src-line { display: none; }
         #bottom { padding-left: 8px; padding-right: 8px; }
         .mover { min-height: 32px; padding: 4px 10px; font-size: 12px; }
         #hint { font-size: 10.5px; }
-        #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 84px); }
+        #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 170px); }
         #sheet .price { font-size: 26px; }
         .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
         .ma-legend { margin-left: 0; }
@@ -249,7 +426,7 @@
           <button data-lang="en" aria-pressed="false" aria-label="English">EN</button>
         </div>
       </div>
-      <div class="row">
+      <div class="row" id="searchRow">
         <div id="searchWrap">
           <input id="search" type="search" autocomplete="off" spellcheck="false"
                  placeholder="搜尋代號或名稱，飛到那棟樓…" aria-label="搜尋標的" />
@@ -278,6 +455,40 @@
     <div id="bottom">
       <div id="movers"></div>
       <div id="hint">拖曳旋轉 · 雙指縮放 · 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）</div>
+    </div>
+
+    <button id="listBtn" aria-pressed="false" aria-expanded="false" aria-controls="listPanel">▦ 數字表 · 代號 / 價格 / 漲跌%</button>
+
+    <div id="viewCtl" role="group" aria-label="檢視">
+      <div id="compass" aria-hidden="true"><span id="compassArrow">↑</span>N</div>
+      <button id="labelBtn" aria-pressed="false">代號：重點</button>
+      <div class="zoomRow">
+        <button id="zoomInBtn" aria-label="放大">＋</button>
+        <button id="zoomOutBtn" aria-label="縮小">－</button>
+      </div>
+    </div>
+
+    <div id="listPanel" role="dialog" aria-label="數字表">
+      <div id="listHead">
+        <span id="listTitle">數字表</span><span id="listSub"></span>
+        <button id="listClose" aria-label="收起數字表">✕</button>
+      </div>
+      <div id="listChart">
+        <div id="listChartTitle">各街區平均漲跌</div>
+        <div id="listChartRows"></div>
+      </div>
+      <div id="listCtl">
+        <input id="listSearch" type="search" autocomplete="off" spellcheck="false"
+               placeholder="搜尋代號或名稱…" aria-label="搜尋標的" />
+        <div class="chipRow" id="listModes" role="group" aria-label="顯示範圍"></div>
+        <div class="chipRow" id="listCats" role="group" aria-label="街區篩選"></div>
+        <div class="chipRow" id="listSort" role="group" aria-label="排序"></div>
+      </div>
+      <div id="listHeadRow">
+        <span id="colSym">代號</span><span id="colName">名稱 · 街區</span>
+        <span class="r" id="colPrice">最新價</span><span class="r" id="colPct">漲跌幅</span>
+      </div>
+      <div id="listRows"></div>
     </div>
 
     <div id="sheet" role="dialog" aria-label="大樓詳情">
@@ -325,7 +536,21 @@
         langGroup: "語言", convAria: "切換漲跌顏色", convTw: "紅漲綠跌", convUs: "綠漲紅跌",
         refresh: "↻ 更新", refreshing: "↻ 更新中…", refreshAria: "立即更新行情",
         loadingStatus: "載入快照中，正在連接免費行情來源…",
-        hint: "拖曳旋轉 · 雙指縮放 · 點大樓看 K 線 · 搜尋代號直接飛過去 · 樓高 = 漲跌幅（每層 0.5%）",
+        hint: "拖曳旋轉 · 雙指或 ＋ 放大看更多代號 · 點街區頁籤進區看代號 · 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）",
+        viewCtl: "檢視", labelKey: "代號：重點", labelMore: "代號：更多",
+        listBtn: "▦ 數字表 · 代號 / 價格 / 漲跌%", listBtnClose: "收起數字表 ▾ 看城市",
+        listTitle: "數字表", listClose: "收起數字表",
+        modeGroup: "顯示範圍", mode_movers: "重點", mode_all: "全部", mode_up: "上漲", mode_down: "下跌",
+        listSubMovers: "重點 {n} 檔（漲跌幅最大）· 點一列飛到大樓",
+        chartTitle: "各街區平均漲跌（點一列篩選該區）", breadth: "漲{up} 跌{down}",
+        colSym: "代號", colName: "名稱", colPrice: "最新價", colPct: "漲跌幅",
+        catShort_all: "全部街區", catShort_stocks: "股票", catShort_indices: "指數",
+        catShort_forex: "外匯", catShort_metals: "金屬", catShort_crypto: "加密",
+        sortBy: "排序", sortPct: "漲跌幅", sortPrice: "價格", sortSym: "代號",
+        catFilter: "街區篩選", sortGroup: "排序",
+        zoomIn: "放大", zoomOut: "縮小",
+        listSubAll: "{n} 檔 · 點一列飛到大樓",
+        listSubCat: "{cat} {n} 檔 · 點一列飛到大樓",
         searchPh: "搜尋代號或名稱，飛到那棟樓…", searchAria: "搜尋標的",
         searchResults: "搜尋結果", searchNone: "找不到這個標的",
         sheet: "大樓詳情", close: "關閉詳情", periodGroup: "K 線週期", typeGroup: "圖表類型",
@@ -339,7 +564,7 @@
         statusSnapshotTail: " · <span class=\"snap\">快照</span> {n} 棟（{time}）",
         statusStaleTail: " · {n} 棟為最後報價",
         statusSnapshotMode: "<span class=\"snap\">● 快照模式</span> 免費來源暫時連不上，顯示 {time} 快照，持續分區重試，連上後自動即時更新。",
-        sourceLine: "來源：股票／指數／金屬商品 CNBC · 加密貨幣 Binance（備援 OKX、Gate.io、CoinGecko、Coinbase）· 外匯 Kraken＋CNBC（備援 Frankfurter 央行匯率、ExchangeRate）· 金屬現貨備援 gold-api · 情緒 Alternative.me 恐懼貪婪＋全城漲跌廣度＋VIX · 天氣 Open-Meteo（Manhattan）· 月相以曼哈頓當地為準",
+        sourceLine: "來源：股票／指數／金屬商品 CNBC · 加密貨幣 Binance（備援 OKX、Gate.io、CoinGecko、Coinbase）· 外匯 Kraken＋CNBC（備援 Frankfurter 央行匯率、ExchangeRate）· 金屬現貨備援 gold-api · 情緒 Alternative.me 恐懼貪婪＋全城漲跌廣度＋VIX · 天氣 Open-Meteo（Manhattan）· 月相以曼哈頓當地為準 · 建築模型：Kenney City Kit (Commercial/Industrial) 與 Modular Buildings（CC0，kenney.nl），其餘街區為程序化模組",
         buildings: "{source} {n} 棟",
         src_snapshot: "快照", src_frankfurter: "Frankfurter 央行匯率（每日）", src_goldapi: "gold-api（漲跌為估算）",
         src_erapi: "ExchangeRate（每日）",
@@ -380,7 +605,21 @@
         langGroup: "Language", convAria: "Toggle up/down colors", convTw: "Red up, green down", convUs: "Green up, red down",
         refresh: "↻ Refresh", refreshing: "↻ Refreshing…", refreshAria: "Refresh quotes now",
         loadingStatus: "Loading snapshot, connecting to free quote sources…",
-        hint: "Drag to rotate · Pinch to zoom · Tap a building for its chart · Search a symbol to fly there · Height = % change (0.5% per floor)",
+        hint: "Drag to rotate · Pinch or tap + to zoom for more symbols · Tap a district tab to enter it · Tap a building for its chart · Height = % change (0.5% per floor)",
+        viewCtl: "View", labelKey: "Symbols: Key", labelMore: "Symbols: More",
+        listBtn: "▦ Numbers table · Symbol / Price / %", listBtnClose: "Hide table ▾ View city",
+        listTitle: "Numbers table", listClose: "Hide numbers table",
+        modeGroup: "Show", mode_movers: "Movers", mode_all: "All", mode_up: "Gainers", mode_down: "Losers",
+        listSubMovers: "Top {n} movers · Tap a row to fly there",
+        chartTitle: "Average % change by district (tap to filter)", breadth: "{up} up · {down} down",
+        colSym: "Symbol", colName: "Name", colPrice: "Price", colPct: "% change",
+        catShort_all: "All areas", catShort_stocks: "Stocks", catShort_indices: "Indices",
+        catShort_forex: "Forex", catShort_metals: "Metals", catShort_crypto: "Crypto",
+        sortBy: "Sort", sortPct: "%", sortPrice: "Price", sortSym: "Symbol",
+        catFilter: "District filter", sortGroup: "Sort",
+        zoomIn: "Zoom in", zoomOut: "Zoom out",
+        listSubAll: "{n} symbols · Tap a row to fly there",
+        listSubCat: "{cat} · {n} symbols · Tap a row to fly there",
         searchPh: "Search a symbol or name to fly there…", searchAria: "Search instruments",
         searchResults: "Search results", searchNone: "No matching instrument",
         sheet: "Building details", close: "Close details", periodGroup: "Chart period", typeGroup: "Chart type",
@@ -394,7 +633,7 @@
         statusSnapshotTail: " · <span class=\"snap\">Snapshot</span> {n} buildings ({time})",
         statusStaleTail: " · {n} on last quote",
         statusSnapshotMode: "<span class=\"snap\">● Snapshot mode</span> Free sources temporarily unreachable; showing {time} snapshot, retrying by district.",
-        sourceLine: "Sources: Stocks / Indices / Metals & Commodities CNBC · Crypto Binance (fallback OKX, Gate.io, CoinGecko, Coinbase) · Forex Kraken + CNBC (fallback Frankfurter central-bank rates, ExchangeRate) · Metal spot fallback gold-api · Sentiment: Alternative.me Fear & Greed + city breadth + VIX · Weather: Open-Meteo (Manhattan) · Moon phase for Manhattan local time",
+        sourceLine: "Sources: Stocks / Indices / Metals & Commodities CNBC · Crypto Binance (fallback OKX, Gate.io, CoinGecko, Coinbase) · Forex Kraken + CNBC (fallback Frankfurter central-bank rates, ExchangeRate) · Metal spot fallback gold-api · Sentiment: Alternative.me Fear & Greed + city breadth + VIX · Weather: Open-Meteo (Manhattan) · Moon phase for Manhattan local time · Building models: Kenney City Kit (Commercial/Industrial) & Modular Buildings (CC0, kenney.nl); other districts are procedural modules",
         buildings: "{source} {n}",
         src_snapshot: "Snapshot", src_frankfurter: "Frankfurter central-bank rates (daily)", src_goldapi: "gold-api (change estimated)",
         src_erapi: "ExchangeRate (daily)",
@@ -482,6 +721,30 @@
       refreshBtn.setAttribute("aria-label", t("refreshAria"));
       if (!statusRendered) document.getElementById("status").textContent = t("loadingStatus");
       document.getElementById("hint").textContent = t("hint");
+      document.getElementById("viewCtl").setAttribute("aria-label", t("viewCtl"));
+      document.getElementById("labelBtn").textContent =
+        (typeof labelMode !== "undefined" && labelMode === "more") ? t("labelMore") : t("labelKey");
+      if (typeof syncListBtn === "function") syncListBtn();
+      else document.getElementById("listBtn").textContent = t("listBtn");
+      document.getElementById("listTitle").textContent = t("listTitle");
+      document.getElementById("listPanel").setAttribute("aria-label", t("listTitle"));
+      document.getElementById("listClose").setAttribute("aria-label", t("listClose"));
+      document.getElementById("listChartTitle").textContent = t("chartTitle");
+      document.getElementById("colSym").textContent = t("colSym");
+      document.getElementById("colName").textContent = t("colName");
+      document.getElementById("colPrice").textContent = t("colPrice");
+      document.getElementById("colPct").textContent = t("colPct");
+      var listSearch = document.getElementById("listSearch");
+      listSearch.placeholder = t("searchPh");
+      listSearch.setAttribute("aria-label", t("searchAria"));
+      document.getElementById("listModes").setAttribute("aria-label", t("modeGroup"));
+      document.getElementById("listCats").setAttribute("aria-label", t("catFilter"));
+      document.getElementById("listSort").setAttribute("aria-label", t("sortGroup"));
+      if (typeof renderTableControls === "function") renderTableControls();
+      document.getElementById("zoomInBtn").setAttribute("aria-label", t("zoomIn"));
+      document.getElementById("zoomOutBtn").setAttribute("aria-label", t("zoomOut"));
+      if (typeof renderList === "function" &&
+          document.getElementById("listPanel").classList.contains("open")) renderList();
       document.getElementById("sheet").setAttribute("aria-label", t("sheet"));
       document.getElementById("shClose").setAttribute("aria-label", t("close"));
       document.getElementById("periodSeg").setAttribute("aria-label", t("periodGroup"));
@@ -1301,10 +1564,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
        組合：階梯塔、圓塔、尖塔、鰭片塔、六角塔、扭轉塔、雙子塔、神殿、
        穹頂、筒倉、球頂、環塔、拱門塔、針塔…，屋頂再隨機加天線、停機坪、
        太陽能板、水塔、空調箱，避免整排同模型複製。 */
-    var LOT = 13, FLOOR_H = 3, BASE_FLOORS = 10, PCT_PER_FLOOR = 0.5;
+    var LOT = 13, FLOOR_H = 2.35, BASE_FLOORS = 9, PCT_PER_FLOOR = 0.5;
     function targetHeight(pct) {
       var floors = BASE_FLOORS + pct / PCT_PER_FLOOR;
-      return Math.max(7, Math.min(80, floors * FLOOR_H));
+      return Math.max(6, Math.min(62, floors * FLOOR_H));
     }
     var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function seeded(seed) {
@@ -1323,14 +1586,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var glow = document.createElement("canvas"); glow.width = W; glow.height = H;
       var g = map.getContext("2d"), e = glow.getContext("2d");
       var grad = g.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, tint); grad.addColorStop(0.55, "#17102e"); grad.addColorStop(1, "#211640");
+      grad.addColorStop(0, tint); grad.addColorStop(0.55, "#4a3f7d"); grad.addColorStop(1, "#5d4f96");
       g.fillStyle = grad; g.fillRect(0, 0, W, H);
       e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
       var rand = seeded(seed);
       var lit = ["#ffe9b0", "#fff6dd", "#ffd97a", "#cfe4ff", neon, "#ffffff"];
-      var cols = variant === 1 ? 5 : variant === 2 ? 7 : 6, rows = variant === 2 ? 10 : variant === 1 ? 14 : 12;
+      var cols = [6, 5, 7, 4, 9][variant] || 6, rows = [12, 14, 10, 8, 16][variant] || 12;
       var cw = W / cols, ch = H / rows;
-      var litP = variant === 2 ? 0.32 : 0.48;
+      var litP = [0.3, 0.26, 0.2, 0.24, 0.16][variant] || 0.28;
       for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
         var x = c * cw + (variant === 1 ? 3.5 : 2), y = r * ch + 2.5;
         var w = cw - (variant === 1 ? 7 : 4), h = ch - 5;
@@ -1341,14 +1604,18 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         }
         if (rand() < litP) {
           var col = lit[Math.floor(rand() * lit.length)];
-          g.fillStyle = col; g.globalAlpha = 0.34 + rand() * 0.4; g.fillRect(x, y, w, h); g.globalAlpha = 1;
-          e.fillStyle = col; e.globalAlpha = 0.34 + rand() * 0.42; e.fillRect(x, y, w, h); e.globalAlpha = 1;
+          g.fillStyle = col; g.globalAlpha = 0.26 + rand() * 0.3; g.fillRect(x, y, w, h); g.globalAlpha = 1;
+          e.fillStyle = col; e.globalAlpha = 0.24 + rand() * 0.3; e.fillRect(x, y, w, h); e.globalAlpha = 1;
         } else {
           g.fillStyle = "rgba(140,160,255,0.10)"; g.fillRect(x, y, w, h);
         }
       }
       g.fillStyle = "rgba(0,0,0,0.35)";
       for (var r2 = 0; r2 <= rows; r2++) g.fillRect(0, r2 * ch - 0.5, W, 1);
+      if (variant === 4) { // 稀疏小窗 + 一條側邊光柱
+        g.fillStyle = neon; g.globalAlpha = 0.4; g.fillRect(W - 5, 0, 3, H); g.globalAlpha = 1;
+        e.fillStyle = neon; e.globalAlpha = 0.45; e.fillRect(W - 5, 0, 3, H); e.globalAlpha = 1;
+      }
       if (variant === 1) { // 直向霓虹柱
         g.fillStyle = neon; g.globalAlpha = 0.75; g.fillRect(W / 2 - 1, 0, 2, H); g.globalAlpha = 1;
         e.fillStyle = neon; e.globalAlpha = 0.9; e.fillRect(W / 2 - 1, 0, 2, H); e.globalAlpha = 1;
@@ -1364,10 +1631,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         fontSize -= 2;
         g.font = "800 " + fontSize + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
       }
+      g.fillStyle = "rgba(8,5,26,0.88)";
+      g.strokeStyle = neon; g.lineWidth = 3;
+      if (g.roundRect) { g.beginPath(); g.roundRect(6, 8, 244, 48, 24); g.fill(); g.stroke(); }
+      else { g.fillRect(6, 8, 244, 48); g.strokeRect(6, 8, 244, 48); }
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.shadowColor = neon; g.shadowBlur = 16;
+      g.shadowColor = neon; g.shadowBlur = 10;
       g.fillStyle = "#ffffff"; g.fillText(text, 128, 34);
-      g.shadowBlur = 8; g.fillStyle = neon; g.fillText(text, 128, 34);
       var tex = new THREE.CanvasTexture(c);
       tex.anisotropy = 4;
       return tex;
@@ -1382,15 +1652,15 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var gpuName = dbg ? String(renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "";
       lowPowerGL = /swiftshader|llvmpipe|software|angle \(google/i.test(gpuName);
     } catch (e) {}
-    renderer.setPixelRatio(lowPowerGL ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(1); // HTML 代號牌保持銳利，3D 以效能優先
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.3;
     container.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
     scene.background = new THREE.Color(0x07031a);
-    scene.fog = new THREE.Fog(0x0d0524, 520, 1750);
+    scene.fog = new THREE.Fog(0x0d0524, 680, 1900);
 
     /* 天空漸層穹頂：顏色隨情緒/晝夜/天氣在主迴圈平滑過渡 */
     var skyUniforms = {
@@ -1411,13 +1681,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
 
     function viewParams() {
       var aspect = window.innerWidth / window.innerHeight;
-      if (aspect >= 1) return { portrait: false, aspect: aspect, fov: 50, az: 0, el: 0.47 };
+      if (aspect >= 1) return { portrait: false, aspect: aspect, fov: 50, az: 0, el: 0.64 };
       var tt = Math.min(1, Math.max(0, (1 - aspect) / 0.55));
       return {
         portrait: true, aspect: aspect,
-        fov: 58 + 16 * tt,
-        az: 74 * tt * Math.PI / 180,
-        el: (36 + 22 * tt) * Math.PI / 180
+        fov: 56 + 14 * tt,
+        az: 58 * tt * Math.PI / 180,
+        el: (44 + 14 * tt) * Math.PI / 180
       };
     }
     function boundsPoints(cats, topY) {
@@ -1480,12 +1750,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       camera.updateProjectionMatrix();
     }
     var camera = new THREE.PerspectiveCamera(viewParams().fov, window.innerWidth / window.innerHeight, 1, 3200);
-    function homeView() {
+    function homeView(full) {
       var vp = viewParams();
-      var tgt = new THREE.Vector3(8, 8, 6);
-      var pts = boundsPoints(Object.keys(DISTRICTS), 78);
+      // 手機預設先近看股票市中心：代號與建築差異一眼可見；點「全城」才拉遠
+      var closeUp = vp.portrait && !full;
+      var tgt = closeUp ? new THREE.Vector3(0, 10, 6) : new THREE.Vector3(8, 8, 6);
+      var pts = boundsPoints(closeUp ? ["stocks"] : Object.keys(DISTRICTS), 58);
       var fit = fitDistance(pts, tgt, vp.az, vp.el, vp.fov, vp.aspect,
-        vp.portrait ? 1.88 : 1.86, vp.portrait ? 1.16 : 1.42, 220);
+        vp.portrait ? 1.96 : 1.9, vp.portrait ? 1.42 : 1.5, 220);
       return { pos: camPosAt(tgt, fit.dist, vp.az, vp.el), tgt: tgt, off: framingOffset(fit, vp.portrait ? -0.13 : -0.03) };
     }
     var home = homeView();
@@ -1501,28 +1773,23 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     controls.update();
 
     // 燈光：月光主光（強度隨月相）+ 環境 + 每街區霓虹洗牆光
-    var hemiLight = new THREE.HemisphereLight(0x7a6cff, 0x12082b, 0.75);
+    var hemiLight = new THREE.HemisphereLight(0x9a8cff, 0x241448, 1.25);
     scene.add(hemiLight);
-    var moonLight = new THREE.DirectionalLight(0xcfe0ff, 1.1);
+    var moonLight = new THREE.DirectionalLight(0xd8e6ff, 1.7);
     moonLight.position.set(-320, 420, -260);
     scene.add(moonLight);
-    var ambientLight = new THREE.AmbientLight(0x2a1e5e, 0.6);
+    var ambientLight = new THREE.AmbientLight(0x4a3a8e, 0.95);
     scene.add(ambientLight);
-    Object.keys(DISTRICTS).forEach(function (cat) {
-      var d = DISTRICTS[cat];
-      var p = new THREE.PointLight(new THREE.Color(d.neon), 0.3, 300, 1.5);
-      p.position.set(d.cx, 60, d.cz);
-      scene.add(p);
-    });
+    // 街區色光改由材質/霓虹本身呈現，不加點光源（手機與軟體渲染效能）
 
     // Bloom 讓霓虹真的發光；失敗就退回一般渲染
     var composer = null, bloomPass = null;
     try {
-      if (lowPowerGL) throw new Error("low power");
+      throw new Error("bloom off for clarity/perf");
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.42, 0.55, 0.8);
+        new THREE.Vector2(window.innerWidth / 3, window.innerHeight / 3), 0.26, 0.5, 0.85);
       composer.addPass(bloomPass);
       composer.addPass(new THREE.OutputPass());
     } catch (e) { composer = null; bloomPass = null; }
@@ -1638,7 +1905,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var glowTex = new THREE.CanvasTexture(fc.glow);
       glowTex.wrapS = glowTex.wrapT = THREE.RepeatWrapping;
       var mat = new THREE.MeshStandardMaterial({
-        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.32,
+        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.2,
         roughness: 0.32, metalness: 0.55
       });
       mat.onBeforeCompile = function (shader) {
@@ -1659,7 +1926,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     var facadeMats = {};
     Object.keys(DISTRICTS).forEach(function (cat, i) {
-      facadeMats[cat] = [0, 1, 2].map(function (v) {
+      facadeMats[cat] = [0, 1, 2, 3, 4].map(function (v) {
         return facadeMaterial(facadeCanvases(DISTRICTS[cat].tint, DISTRICTS[cat].neon,
           1234 + i * 777 + v * 131, v));
       });
@@ -1688,7 +1955,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     var partSpecs = [];  // {key, building, ...} 之後配 id
     function defPart(key, geo, mat) { partDefs[key] = { geo: geo, mat: mat }; }
     Object.keys(DISTRICTS).forEach(function (cat) {
-      [0, 1, 2].forEach(function (v) {
+      [0, 1, 2, 3, 4].forEach(function (v) {
         ["box", "cyl", "cyl6", "taper4"].forEach(function (shape) {
           defPart("body:" + cat + ":" + v + ":" + shape, GEOS[shape], facadeMats[cat][v]);
         });
@@ -1792,31 +2059,52 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     });
 
     /* ---- 建築模組：依街區風格組合零件 ---- */
-    var LANDMARKS = { NVDA:1, AAPL:1, MSFT:1, TSM:1, "2330.TW":1, BTC:1, ETH:1, SPX:1, EURUSD:1, XAUUSD:1 };
+    var LANDMARKS = { NVDA:1, AAPL:1, MSFT:1, AMZN:1, GOOGL:1, META:1, TSLA:1, TSM:1,
+      "2330.TW":1, BTC:1, ETH:1, SOL:1, XRP:1, SPX:1, NDX:1, DJI:1, TWII:1, HSI:1,
+      EURUSD:1, USDJPY:1, XAUUSD:1, XAGUSD:1 };
+    /* 地標專屬造型與招牌色（其餘依地塊座標輪換，相鄰大樓不同型） */
+    var LANDMARK_STYLE = {
+      NVDA:["needle","#76b900"], AAPL:["slab","#f5f5f7"], MSFT:["twin","#00a4ef"],
+      AMZN:["warehouse","#ff9900"], GOOGL:["bridge","#4285f4"], META:["arch","#0082fb"],
+      TSLA:["diag","#e82127"], TSM:["stepped","#e60012"], "2330.TW":["stepped","#e60012"],
+      BTC:["lighthouse","#f7931a"], ETH:["hex","#627eea"], SOL:["spiral","#9945ff"],
+      XRP:["rings","#25a4e9"], SPX:["temple","#ffc14d"], NDX:["dome","#38bdf8"],
+      DJI:["classical","#7dd3fc"], TWII:["pagoda","#e60012"], HSI:["pagoda","#c8102e"],
+      EURUSD:["arch","#60a5fa"], USDJPY:["twin","#f87171"],
+      XAUUSD:["pyramid","#ffd700"], XAGUSD:["silo","#c0c8d8"]
+    };
     var STYLES = {
-      stocks:  ["stepped","fin","needle","slab","twin","twisted","cyl","hex","stepped","fin"],
-      indices: ["temple","dome","classical","slab","colonnade","stepped","temple","dome"],
-      forex:   ["twisted","hex","arch","slab","rings","twin","cyl","twisted"],
-      metals:  ["silo","warehouse","pyramid","industrial","hex","stepped","silo","pyramid"],
-      crypto:  ["sphere","rings","needle","hex","twisted","dome","arch","cyl"]
+      stocks:  ["stepped","fin","needle","slab","twin","twisted","cyl","hex","diag","pyramidStep","bridge","notch"],
+      indices: ["temple","dome","classical","colonnade","pyramidStep","arch","pagoda","stepped","lighthouse","rotunda"],
+      forex:   ["spiral","hex","arch","rings","twin","diag","cyl","stepped","needle","bridge","twisted","notch"],
+      metals:  ["silo","warehouse","pyramid","industrial","hex","stepped","tank","diag","dome","slab"],
+      crypto:  ["sphere","rings","lighthouse","hex","spiral","dome","arch","pagoda","pyramidStep","twin","diag","needle"]
     };
     function buildSpecs(it) {
       var d = DISTRICTS[it.cat];
       var lot = lotByKey[it.key];
       var rand = seeded(7000 + it.idx * 97);
       var landmark = !!LANDMARKS[it.key];
-      var w = (8.2 + rand() * 1.3) * (landmark ? 1.16 : 1);
-      var depth = w * (0.82 + rand() * 0.3);
-      var variant = Math.floor(rand() * 3);
+      /* 寬深比例拉開：窄塔、寬板、方塔混排，街道留白更多 */
+      var w = (6.3 + rand() * 3.1) * (landmark ? 1.22 : 1);
+      var depth = w * (0.62 + rand() * 0.63);
+      var variant = Math.floor(rand() * 5);
+      var hScale = (0.66 + rand() * 0.72) * (landmark ? 1.22 : 1);
+      var gridCol = Math.round((lot.x - d.cx) / LOT + (d.cols - 1) / 2);
+      var gridRow = Math.round((lot.z - d.cz) / LOT + (d.rows - 1) / 2);
       var neon = new THREE.Color(d.neon);
       var b = {
         item: it, x: lot.x, z: lot.z, w: w, depth: depth, landmark: landmark,
-        curH: targetHeight(it.pct) * 0.3, tgtH: targetHeight(it.pct),
+        curH: targetHeight(it.pct) * hScale * 0.3, tgtH: targetHeight(it.pct) * hScale,
+        hScale: hScale, gridCol: gridCol, gridRow: gridRow, kenney: null,
         parts: [], crownSpecs: [], beaconSpecs: [], bodySpecs: [], neonSpecs: [],
         rubbleSpecs: [], sign: null, dimmed: null,
-        bodyColor: new THREE.Color(0.78 + rand() * 0.24, 0.78 + rand() * 0.22, 0.86 + rand() * 0.22),
-        neonColor: neon.clone().multiplyScalar(0.68 + rand() * 0.4),
-        roofColor: new THREE.Color().setHSL(0.72 + rand() * 0.08, 0.32, 0.1 + rand() * 0.09)
+        bodyColor: (function () {
+          var tint = new THREE.Color().setHSL(rand(), 0.32, 0.62 + rand() * 0.3);
+          return tint.lerp(new THREE.Color(1, 1, 1), 0.45 + rand() * 0.4);
+        })(),
+        neonColor: neon.clone().multiplyScalar(0.3 + rand() * 0.26),
+        roofColor: new THREE.Color().setHSL(rand(), 0.3 + rand() * 0.3, 0.1 + rand() * 0.14)
       };
       buildings[it.key] = b;
       function part(key, opts) {
@@ -1828,7 +2116,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         return spec;
       }
       function body(shape, opts) {
-        var spec = part("body:" + it.cat + ":" + (shape === "box" ? variant : 0) + ":" + shape, opts);
+        var spec = part("body:" + it.cat + ":" + variant + ":" + shape, opts);
         spec.color = b.bodyColor;
         b.bodySpecs.push(spec);
         return spec;
@@ -1845,15 +2133,37 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         return spec;
       }
       // 基座 + 霓虹邊框
-      part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 11.3, sz: 11.3,
-                       color: new THREE.Color(0x1a1433) });
-      var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.6, sx: 11.4, sz: 11.4 });
-      trim.color = neon.clone().multiplyScalar(0.95);
+      part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 10.6, sz: 10.6,
+                       color: new THREE.Color(0x171130) });
+      var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 10.7, sz: 10.7 });
+      trim.color = neon.clone().multiplyScalar(0.4);
 
       var styles = STYLES[it.cat];
-      var style = landmark && it.cat === "stocks" ? "needle"
-        : styles[Math.floor(rand() * styles.length)];
+      var lmStyle = LANDMARK_STYLE[it.key];
+      var style = lmStyle ? lmStyle[0]
+        : styles[Math.abs(gridCol * 3 + gridRow * 5 + variant) % styles.length];
       b.style = style;
+      /* 建築語言配色：白石材古典 / 紅磚工業 / 玻璃藍 / 黑金 / 銅綠 / 銀白未來 / 東方紅金 */
+      var FAMILY = {
+        temple:[0xf2ead8,0x3f8f7a], classical:[0xe9e2d0,0x8a6a42], colonnade:[0xf5f0e2,0x3f8f7a],
+        rotunda:[0xe8e4da,0x2e8f76], dome:[0xdfe8f5,0x2e8f76],
+        pyramid:[0xd9a441,0x8a5a1e], silo:[0xb87333,0x6b4a1f], tank:[0xa85f38,0x5e3a22],
+        warehouse:[0xa8503c,0x5e2f26], industrial:[0x9c4a34,0x4a2c20],
+        fin:[0x7fc4e8,0x1e4a6e], needle:[0x9fd4f0,0x24507a], slab:[0xc8d6e8,0x33415e],
+        sphere:[0xe8ecf5,0x8a94b8], rings:[0xdfe6f2,0x6a76a8], spiral:[0xe6e2f5,0x5a4a9e],
+        twisted:[0xcabff5,0x4a3a8e], hex:[0xb8e0d8,0x2a6a5e], cyl:[0xa8c8e8,0x2a4a7a],
+        pagoda:[0xc8402e,0xd9a441], lighthouse:[0xf0e8da,0xc8402e],
+        diag:[0x2e2a3a,0xd9a441], bridge:[0x8fb8d8,0x2a4a6e], notch:[0xe0c8a8,0x7a5a3a],
+        twin:[0xb8cce0,0x3a4a6e], stepped:[0xd8c8b0,0x6a5a42], pyramidStep:[0xd9b878,0x8a6a2e],
+        arch:[0xc8b8e8,0x4a3a7a]
+      };
+      var fam = FAMILY[style];
+      if (fam) {
+        b.bodyColor = new THREE.Color(fam[0])
+          .offsetHSL((rand() - 0.5) * 0.03, (rand() - 0.5) * 0.12, (rand() - 0.5) * 0.14);
+        b.roofColor = new THREE.Color(fam[1])
+          .offsetHSL(0, 0, (rand() - 0.5) * 0.08);
+      }
       var crownW = w * 0.72;
       if (style === "stepped") {
         body("box", { hFrac: 0.55 });
@@ -1981,6 +2291,107 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                                    color: neon.clone().lerp(new THREE.Color(0xffffff), 0.4) });
         neonPart("ring", { yMode: "body", y0: 0.89, sy: 2, sx: w * 1.16, sz: w * 1.16 });
         crownW = w * 0.55;
+      } else if (style === "pagoda") { // 東方寶塔：逐層飛簷
+        for (var pg = 0; pg < 4; pg++) {
+          var pf = 1 - pg * 0.16;
+          body("box", { y0: pg * 0.24, hFrac: 0.2, sx: w * 0.78 * pf, sz: depth * 0.78 * pf });
+          roofPart("cone4", { yMode: "body", y0: pg * 0.24 + 0.18, hFrac: 0.09,
+                              sx: w * 1.22 * pf, sz: depth * 1.22 * pf });
+        }
+        var pgAnt = part("metalCyl", { yMode: "roof", y0: 0, sy: 4.5, sx: 0.3, sz: 0.3,
+                                       color: new THREE.Color(0xd9a441) });
+        var bcP = part("beacon", { yMode: "roof", y0: 4.5, sy: 0.95, sx: 0.95, sz: 0.95 });
+        b.beaconSpecs.push(bcP);
+        crownW = w * 0.45;
+      } else if (style === "diag") { // 斜切塔：逐層錯位 + 斜屋頂
+        for (var ds = 0; ds < 4; ds++) {
+          body("box", { x: (ds - 1.5) * w * 0.09, y0: ds * 0.25, hFrac: 0.25,
+                        sx: w * (1 - ds * 0.06), sz: depth * (1 - ds * 0.05) });
+        }
+        roofPart("prism", { x: w * 0.14, yMode: "body", y0: 0.97, hFrac: 0.1,
+                            sx: w * 0.82, sz: depth * 0.86, ry: Math.PI / 2 });
+        neonPart("trim", { yMode: "body", y0: 0.5, sy: 1.1, sx: w * 0.96, sz: depth * 0.96 });
+        crownW = w * 0.55;
+      } else if (style === "pyramidStep") { // 階梯金字塔
+        for (var ps = 0; ps < 4; ps++) {
+          body("box", { y0: ps * 0.25, hFrac: 0.25,
+                        sx: w * (1.18 - ps * 0.2), sz: depth * (1.18 - ps * 0.2) });
+          if (ps < 3) neonPart("trim", { yMode: "body", y0: (ps + 1) * 0.25 - 0.008, sy: 0.9,
+                        sx: w * (1.19 - ps * 0.2), sz: depth * (1.19 - ps * 0.2) });
+        }
+        crownW = w * 0.5;
+      } else if (style === "lighthouse") { // 燈塔式塔樓
+        body("cyl", { sx: w * 0.72, sz: w * 0.72, hFrac: 0.86 });
+        [0.28, 0.55].forEach(function (f) {
+          neonPart("ring", { yMode: "body", y0: f, sy: 2.6, sx: w * 0.78, sz: w * 0.78 });
+        });
+        part("disc", { yMode: "body", y0: 0.86, hFrac: 0.05, sx: w * 0.95, sz: w * 0.95,
+                       color: new THREE.Color(0x2c2450) });
+        var lampRoom = part("sphere", { yMode: "body", y0: 0.9, hFrac: 0.13,
+          sx: w * 0.62, sz: w * 0.62,
+          color: neon.clone().lerp(new THREE.Color(0xffffff), 0.55) });
+        roofPart("cone", { yMode: "body", y0: 1.0, hFrac: 0.09, sx: w * 0.7, sz: w * 0.7 });
+        var bcL = part("beacon", { yMode: "roof", y0: 2.2, sy: 1.0, sx: 1.0, sz: 1.0 });
+        b.beaconSpecs.push(bcL);
+        crownW = w * 0.45;
+      } else if (style === "bridge") { // 雙塔 + 頂部連橋
+        var boff = w * 0.3;
+        body("box", { x: -boff, sx: w * 0.42, hFrac: 1 });
+        body("box", { x: boff, sx: w * 0.42, hFrac: 0.94 });
+        body("box", { y0: 0.8, hFrac: 0.14, sx: w * 1.02, sz: depth * 0.62 });
+        neonPart("trim", { yMode: "body", y0: 0.795, sy: 1.1, sx: w * 1.03, sz: depth * 0.64 });
+        neonPart("strips4", { x: -boff, hFrac: 0.8, sx: w * 0.42, sz: depth });
+        crownW = w * 0.7;
+      } else if (style === "notch") { // L 型：主塔 + 側翼
+        body("box", { x: -w * 0.16, sx: w * 0.68, hFrac: 1 });
+        body("box", { x: w * 0.3, z: depth * 0.14, sx: w * 0.44, sz: depth * 0.72, hFrac: 0.58 });
+        roofPart("roofBox", { x: w * 0.3, z: depth * 0.14, yMode: "body", y0: 0.58,
+                              hFrac: 0.05, sx: w * 0.48, sz: depth * 0.76 });
+        neonPart("trim", { x: w * 0.3, z: depth * 0.14, yMode: "body", y0: 0.575, sy: 1.0,
+                           sx: w * 0.46, sz: depth * 0.74 });
+        crownW = w * 0.5; b.crownX = -w * 0.16;
+      } else if (style === "spiral") { // 螺旋塔：多段旋轉收分
+        for (var ss = 0; ss < 6; ss++) {
+          body("box", { y0: ss / 6, hFrac: 1 / 6, sx: w * (1 - ss * 0.07),
+                        sz: depth * (1 - ss * 0.07), ry: ss * 0.22 });
+        }
+        neonPart("trim", { yMode: "body", y0: 0.49, sy: 1.1, sx: w * 0.82, sz: depth * 0.82, ry: 0.66 });
+        roofPart("cone4", { yMode: "body", y0: 0.97, hFrac: 0.1, sx: w * 0.55, sz: depth * 0.55, ry: 1.1 });
+        crownW = w * 0.45;
+      } else if (style === "rotunda") { // 圓筒 + 穹頂 + 柱廊
+        body("cyl", { sx: w * 1.14, sz: w * 1.14, hFrac: 0.78 });
+        part("colRing", { hFrac: 0.78, sx: w * 1.22, sz: w * 1.22,
+                          color: new THREE.Color(0xd8e2f5) });
+        part("dome", { yMode: "body", y0: 0.62, hFrac: 0.38, sx: w * 1.18, sz: w * 1.18,
+                       color: neon.clone().lerp(new THREE.Color(0xffffff), 0.5) });
+        neonPart("ring", { yMode: "body", y0: 0.78, sy: 1.8, sx: w * 1.24, sz: w * 1.24 });
+        crownW = w * 0.5;
+      } else if (style === "tank") { // 儲槽群：寬基座 + 雙槽
+        body("box", { sx: w * 1.16, sz: depth * 1.05, hFrac: 0.52 });
+        [-0.28, 0.28].forEach(function (fx) {
+          part("metalCyl", { x: w * fx, yMode: "body", y0: 0.52, hFrac: 0.42,
+                             sx: w * 0.44, sz: w * 0.44, color: new THREE.Color(0x9a7b4f) });
+          roofPart("cone", { x: w * fx, yMode: "body", y0: 0.94, hFrac: 0.08,
+                             sx: w * 0.48, sz: w * 0.48, color: new THREE.Color(0x6b4a1f) });
+        });
+        neonPart("trim", { yMode: "body", y0: 0.515, sy: 1.0, sx: w * 1.17, sz: depth * 1.06 });
+        crownW = w * 0.7;
+      }
+      // 立面招牌牌：位置/高度/方向逐棟不同，地標用專屬色，其餘約四成有牌
+      if (landmark || rand() < 0.4) {
+        var signCol = lmStyle ? new THREE.Color(lmStyle[1])
+          : neon.clone().lerp(new THREE.Color(0xffffff), 0.25);
+        var side = Math.floor(rand() * 4);
+        var signW2 = (landmark ? 4.6 : 2.4 + rand() * 1.6);
+        var sp = { yMode: "body", y0: 0.52 + rand() * 0.36, sy: landmark ? 1.15 : 0.8,
+                   color: signCol.multiplyScalar(landmark ? 1.25 : 0.8) };
+        if (side === 0) { sp.z = depth / 2 + 0.16; sp.sx = signW2; sp.sz = 0.18; }
+        else if (side === 1) { sp.z = -depth / 2 - 0.16; sp.sx = signW2; sp.sz = 0.18; }
+        else if (side === 2) { sp.x = w / 2 + 0.16; sp.sx = 0.18; sp.sz = signW2; }
+        else { sp.x = -w / 2 - 0.16; sp.sx = 0.18; sp.sz = signW2; }
+        var signSpec = part("neonBox", sp);
+        signSpec.isSign = true;
+        b.signSpec = signSpec;
       }
       // 屋頂道具（隨機一種，增加多樣性）
       var prop = rand();
@@ -2042,11 +2453,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     /* ---- 地面、街區地墊、運河、公園 ---- */
     var ground = new THREE.Mesh(
       new THREE.PlaneGeometry(2800, 2800),
-      new THREE.MeshStandardMaterial({ color: 0x07040f, roughness: 0.95, metalness: 0.1 }));
+      new THREE.MeshStandardMaterial({ color: 0x100b2a, roughness: 0.95, metalness: 0.1 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05;
     scene.add(ground);
     var grid = new THREE.GridHelper(2600, 130, 0x5b21b6, 0x1e1b4b);
-    grid.material.transparent = true; grid.material.opacity = 0.17;
+    grid.material.transparent = true; grid.material.opacity = 0.07;
     grid.position.y = 0.02;
     scene.add(grid);
 
@@ -2064,7 +2475,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var w = d.cols * LOT + 8, dep = d.rows * LOT + 8;
       var pad = new THREE.Mesh(
         new THREE.PlaneGeometry(w, dep),
-        new THREE.MeshStandardMaterial({ color: new THREE.Color(d.tint), roughness: 0.85, metalness: 0.2 }));
+        new THREE.MeshStandardMaterial({
+          color: new THREE.Color(d.tint).lerp(new THREE.Color(0x3a3066), 0.55),
+          roughness: 0.85, metalness: 0.2 }));
       pad.rotation.x = -Math.PI / 2; pad.position.set(d.cx, 0.06, d.cz);
       scene.add(pad);
       var neon = new THREE.Color(d.neon).multiplyScalar(1.05);
@@ -2281,6 +2694,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     // 地標招牌 + 選取招牌
     var landmarkSigns = [];
     items.forEach(function (it) {
+      return; // 地標改用 HTML 代號牌，不再疊 3D 招牌
       if (!LANDMARKS[it.key]) return;
       var b = buildings[it.key];
       var sign = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -2311,6 +2725,166 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       hitMesh.instanceMatrix.needsUpdate = true;
     }
     items.forEach(function (it) { updateHitMatrix(buildings[it.key]); });
+
+    /* ---------- Kenney CC0 建築模型（實例化，程序化版為即時 fallback） ----------
+       來源：Kenney City Kit (Commercial) / (Industrial) / Modular Buildings，
+       CC0（kenney.nl），授權檔在 assets/models/LICENSE-Kenney.txt。
+       股票=Commercial 低面數+摩天樓、指數=Modular 塔、金屬=Industrial 工廠；
+       外匯/加密保留程序化未來感造型。模型非同步分批載入，載到哪型換哪型，
+       失敗就維持程序化大樓，不擋畫面、不需金鑰，靜態部署可直接用。 */
+    var KENNEY_SETS = {
+      low: ["low-detail-building-a","low-detail-building-b","low-detail-building-c",
+            "low-detail-building-d","low-detail-building-e","low-detail-building-f",
+            "low-detail-building-g","low-detail-building-h","low-detail-building-i",
+            "low-detail-building-j","low-detail-building-k","low-detail-building-l",
+            "low-detail-building-m","low-detail-building-n",
+            "low-detail-building-wide-a","low-detail-building-wide-b"]
+            .map(function (n) { return "commercial/" + n; }),
+      sky: ["building-skyscraper-a","building-skyscraper-c","building-skyscraper-e"]
+            .map(function (n) { return "commercial/" + n; }),
+      mod: ["building-sample-tower-a","building-sample-tower-b",
+            "building-sample-tower-c","building-sample-tower-d","building-sample-house-c"]
+            .map(function (n) { return "modular/" + n; }),
+      ind: ["building-h","building-j","building-k","building-o","building-s"]
+            .map(function (n) { return "industrial/" + n; })
+    };
+    var kenneyPlanByModel = {};
+    (function planKenney() {
+      var catRank = {};
+      items.forEach(function (it) {
+        var b = buildings[it.key];
+        catRank[it.cat] = (catRank[it.cat] || 0) + 1;
+        var rank = catRank[it.cat];
+        var rand = seeded(31000 + it.idx * 131);
+        var setName = null;
+        if (it.cat === "stocks" && !b.landmark && rank % 4 !== 0)
+          setName = rank <= 26 && !lowPowerGL ? "sky" : "low";
+        else if (it.cat === "indices" && !b.landmark && rank % 5 !== 0) setName = "mod";
+        else if (it.cat === "metals" && !b.landmark && rank % 5 !== 0)
+          setName = lowPowerGL ? "mod" : "ind";
+        if (!setName) return;
+        var set = KENNEY_SETS[setName];
+        var model = set[Math.abs(b.gridCol * 5 + b.gridRow * 7 + rank) % set.length];
+        var wide = model.indexOf("wide") >= 0;
+        if (it.cat === "metals" || wide) {
+          b.hScale *= it.cat === "metals" ? 0.74 : 0.84;
+          b.curH = targetHeight(it.pct) * b.hScale * 0.3;
+          b.tgtH = targetHeight(it.pct) * b.hScale;
+        }
+        var PALETTES = {
+          stocks:  [0x3a7bd5, 0xe8e0cc, 0xd95f76, 0x2a9d8f, 0xe9b44c, 0x7a6fd0, 0x4aa8c8, 0xc85a3a, 0x5a8f5a, 0x384860],
+          indices: [0xe9e2d0, 0x9fc4e0, 0x7fc4a8, 0xe0c088, 0xb8a8d8, 0x8fb8d8],
+          metals:  [0xc46a3a, 0xa84a30, 0xe0a858, 0x9a8a78, 0xb87333, 0x708090]
+        };
+        var pal = PALETTES[it.cat] || PALETTES.stocks;
+        var tint = new THREE.Color(pal[Math.abs(b.gridCol * 3 + b.gridRow * 7) % pal.length])
+          .offsetHSL((rand() - 0.5) * 0.04, (rand() - 0.5) * 0.15, (rand() - 0.5) * 0.1)
+          .multiplyScalar(0.85 + rand() * 0.3);
+        b.kenneyPlan = {
+          model: model,
+          rot: Math.floor(rand() * 4) * Math.PI / 2,
+          tw: wide ? 10.8 : 7.0 + rand() * 3.8,
+          td: wide ? 7.6 : 7.0 + rand() * 3.8,
+          tint: tint
+        };
+        (kenneyPlanByModel[model] = kenneyPlanByModel[model] || []).push(b);
+      });
+    })();
+    var _kPos = new THREE.Vector3(), _kScl = new THREE.Vector3(),
+        _kQ = new THREE.Quaternion(), _kE = new THREE.Euler(), _kM = new THREE.Matrix4();
+    function updateKenneyMatrix(b) {
+      var k = b.kenney;
+      if (!k) return;
+      var odd = Math.round(k.rot / (Math.PI / 2)) % 2 !== 0;
+      var sx = (odd ? k.td : k.tw) / k.size.x;
+      var sz = (odd ? k.tw : k.td) / k.size.z;
+      var sy = Math.max(b.curH, 2) / k.size.y;
+      _kE.set(0, k.rot, 0); _kQ.setFromEuler(_kE);
+      _kPos.set(k.center.x * sx, 0, k.center.z * sz).applyQuaternion(_kQ);
+      _kPos.set(b.x - _kPos.x, 1 - k.minY * sy, b.z - _kPos.z);
+      _kScl.set(sx, sy, sz);
+      _kM.compose(_kPos, _kQ, _kScl);
+      k.mesh.setMatrixAt(k.id, _kM);
+      k.mesh.instanceMatrix.needsUpdate = true;
+    }
+    function applyKenneyModel(model, gltf) {
+      var planned = kenneyPlanByModel[model] || [];
+      if (!planned.length) return;
+      var srcMesh = null;
+      gltf.scene.traverse(function (o) { if (!srcMesh && o.isMesh) srcMesh = o; });
+      if (!srcMesh) return;
+      var geo = srcMesh.geometry;
+      geo.computeBoundingBox();
+      var bb = geo.boundingBox;
+      var size = new THREE.Vector3(), center = new THREE.Vector3();
+      bb.getSize(size); bb.getCenter(center);
+      var mat = srcMesh.material.clone();
+      mat.vertexColors = true; // colormap 已烘進頂點色，GLB 不需外部貼圖
+      mat.map = null; mat.emissiveMap = null;
+      mat.emissive = new THREE.Color(0x000000);
+      mat.emissiveIntensity = 0;
+      mat.roughness = 0.62; mat.metalness = 0.06;
+      var inst = new THREE.InstancedMesh(geo, mat, planned.length);
+      inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      inst.frustumCulled = false;
+      scene.add(inst);
+      planned.forEach(function (b, i) {
+        b.kenney = { mesh: inst, id: i, size: size, center: center, minY: bb.min.y,
+                     rot: b.kenneyPlan.rot, tw: b.kenneyPlan.tw, td: b.kenneyPlan.td };
+        inst.setColorAt(i, b.kenneyPlan.tint);
+        // 隱藏程序化塔身/霓虹邊條，只留基座、冠冕、招牌、信標、瓦礫
+        b.parts.forEach(function (spec) {
+          if (spec.key === "podium" || spec.key === "trim" || spec.key === "crown" ||
+              spec.key === "rubble" || spec.key === "beacon" || spec.isSign) return;
+          spec.modelHidden = true;
+          _kM.compose(new THREE.Vector3(b.x, -6, b.z), new THREE.Quaternion(),
+                      new THREE.Vector3(0.01, 0.01, 0.01));
+          spec.mesh.setMatrixAt(spec.id, _kM);
+          dirtyMeshes[spec.key] = spec.mesh;
+        });
+        if (b.signSpec) {
+          var sp = b.signSpec;
+          if (sp.z > 0) sp.z = b.kenney.td / 2 + 0.16;
+          else if (sp.z < 0) sp.z = -b.kenney.td / 2 - 0.16;
+          else if (sp.x > 0) sp.x = b.kenney.tw / 2 + 0.16;
+          else if (sp.x < 0) sp.x = -b.kenney.tw / 2 - 0.16;
+          setPartMatrix(sp, b);
+        }
+        b.crownSpecs.forEach(function (spec) {
+          spec.sx = b.kenney.tw * 0.6; spec.sz = b.kenney.td * 0.6;
+          setPartMatrix(spec, b);
+        });
+        updateKenneyMatrix(b);
+      });
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      flushDirty();
+      window.__kenneyLoaded = (window.__kenneyLoaded || 0) + planned.length;
+      labelsDirty = true;
+    }
+    var kenneyStarted = false;
+    function loadKenneyModels() {
+      if (!THREE.GLTFLoader || kenneyStarted) return;
+      kenneyStarted = true;
+      var loader = new THREE.GLTFLoader();
+      var order = KENNEY_SETS.low.concat(KENNEY_SETS.sky, KENNEY_SETS.mod, KENNEY_SETS.ind);
+      var next = 0;
+      function worker() {
+        if (next >= order.length) return;
+        var model = order[next++];
+        var done = false;
+        function finish(gltf) {
+          if (done) return; done = true;
+          if (gltf) { try { applyKenneyModel(model, gltf); } catch (e) {} }
+          worker();
+        }
+        setTimeout(function () { finish(null); }, 9000); // 卡住就跳過，維持程序化大樓
+        loader.load("assets/models/" + model + ".glb",
+          function (gltf) { finish(gltf); },
+          undefined,
+          function () { finish(null); });
+      }
+      worker(); worker();
+    }
 
     /* ---------- 環境：天際線、星空、月亮、雲、雨雪、極光、車流、摩天輪 ---------- */
     (function skyline() {
@@ -2665,8 +3239,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       items.forEach(function (it) {
         var b = buildings[it.key];
         if (!b) return;
-        b.tgtH = targetHeight(it.pct);
-        _col.set(pctColor(it.pct)).multiplyScalar(1.55);
+        b.tgtH = targetHeight(it.pct) * (b.hScale || 1);
+        _col.set(pctColor(it.pct)).multiplyScalar(1.12);
         b.crownSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         var dim = it.price == null;
@@ -2713,11 +3287,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       labelsDirty = true;
     }
 
-    /* ---------- 標籤池：投影後依重要性與螢幕間距挑選顯示 ---------- */
+    /* ---------- 代號牌：永遠「代號 + 漲跌幅」，碰撞避讓，依距離分級 ----------
+       總覽只標地標與各區漲跌最大幾檔（看得清、不糊）；放大、進街區或切
+       「代號：更多」才逐級增加。想找特定代號用搜尋或代號清單直接飛過去。 */
+    var labelMode = "key";
     var labelPool = [];
     (function makeLabels() {
       var layer = document.getElementById("labels");
-      for (var i = 0; i < 76; i++) {
+      for (var i = 0; i < 110; i++) {
         var el = document.createElement("div");
         el.className = "blabel";
         el.innerHTML = "<span class=\"sym\"></span><span class=\"pct\"></span>";
@@ -2729,62 +3306,299 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     var _proj = new THREE.Vector3();
     function updateLabels() {
       var W = window.innerWidth, H = window.innerHeight;
+      var mobile = W < 760;
       var camDist = camera.position.distanceTo(controls.target);
-      var cap = camDist > 520 ? 14 : camDist > 300 ? 28 : 48;
-      var topByCat = {};
-      items.forEach(function (it) {
-        if (!topByCat[it.cat] || Math.abs(it.pct) > Math.abs(topByCat[it.cat].pct)) topByCat[it.cat] = it;
+      var overview = activeCat === "all" && camDist > 380;
+      var more = labelMode === "more";
+      var cap = overview ? (more ? (mobile ? 22 : 30) : (mobile ? 14 : 18))
+        : camDist > 240 ? (more ? (mobile ? 38 : 52) : (mobile ? 22 : 30))
+        : (more ? (mobile ? 60 : 84) : (mobile ? 38 : 52));
+      // 各區漲最多/跌最多前 3 名（總覽候選）
+      var moverKeys = {};
+      Object.keys(DISTRICTS).forEach(function (cat) {
+        var inCat = items.filter(function (it) { return it.cat === cat && it.price != null; });
+        inCat.sort(function (a, b2) { return b2.pct - a.pct; });
+        inCat.slice(0, 3).forEach(function (it) { moverKeys[it.key] = 1; });
+        inCat.slice(-3).forEach(function (it) { moverKeys[it.key] = 1; });
       });
+      var hudEl = document.getElementById("hud");
+      var topSafe = (hudEl ? hudEl.offsetHeight : 120) + 14;
       var cands = [];
       items.forEach(function (it) {
         var b = buildings[it.key];
-        // 總覽只標地標、每區最突出與選中的大樓，避免標籤糊成一團
-        if (camDist > 520 && !b.landmark && topByCat[it.cat] !== it && it.key !== selectedKey) return;
-        _proj.set(b.x, b.curH + 6.5, b.z).project(camera);
-        if (_proj.z > 1 || _proj.x < -1.05 || _proj.x > 1.05 || _proj.y < -1.05 || _proj.y > 1.05) return;
+        if (!b) return;
+        if (overview && !b.landmark && !moverKeys[it.key] && it.key !== selectedKey) return;
+        if (activeCat !== "all" && it.cat !== activeCat && camDist > 240 &&
+            it.key !== selectedKey && !more) return;
+        _proj.set(b.x, b.curH + 5.5, b.z).project(camera);
+        if (_proj.z > 1 || _proj.x < -1.02 || _proj.x > 1.02 || _proj.y < -1.02 || _proj.y > 1.02) return;
         var sx = (_proj.x * 0.5 + 0.5) * W, sy = (-_proj.y * 0.5 + 0.5) * H;
+        var labelW = 58 + it.sym.length * 7.5;
+        if (sy < topSafe || sy > H - 92 || sx < labelW / 2 + 6 || sx > W - labelW / 2 - 6) return;
+        if (it.key !== selectedKey && sx > W - 196 && sy > H - 320) return; // 避開右下控制鈕
         var distToCam = camera.position.distanceTo(new THREE.Vector3(b.x, b.curH, b.z));
-        var score = Math.abs(it.pct) * 26 - distToCam * 0.16
-          + (b.landmark ? 260 : 0)
-          + (topByCat[it.cat] === it ? 200 : 0)
-          + (it.key === selectedKey ? 10000 : 0)
-          + (activeCat !== "all" && it.cat === activeCat ? 90 : 0)
-          + (it.live ? 6 : 0);
-        cands.push({ it: it, b: b, sx: sx, sy: sy, score: score, dist: distToCam });
+        var centerDist = Math.hypot(sx - W / 2, sy - H / 2);
+        var score = Math.abs(it.pct) * 30 - distToCam * 0.07 - centerDist * 0.32
+          + (b.landmark ? 520 : 0)
+          + (moverKeys[it.key] ? 340 : 0)
+          + (it.key === selectedKey ? 100000 : 0)
+          + (activeCat !== "all" && it.cat === activeCat ? 170 : 0);
+        cands.push({ it: it, b: b, sx: sx, sy: sy, score: score,
+                     w: labelW, h: 30 });
       });
       cands.sort(function (a, b2) { return b2.score - a.score; });
-      var placed = [], grid = {};
-      var cellW = camDist > 300 ? 112 : 92, cellH = 42;
+      var placed = [];
       for (var i = 0; i < cands.length && placed.length < cap; i++) {
-        var c = cands[i];
-        var gx = Math.floor(c.sx / cellW), gy = Math.floor(c.sy / cellH);
-        var clash = false;
-        for (var dx = -1; dx <= 1 && !clash; dx++) for (var dy = -1; dy <= 1; dy++) {
-          if (grid[(gx + dx) + "," + (gy + dy)]) { clash = true; break; }
+        var c = cands[i], clash = false;
+        for (var j = 0; j < placed.length; j++) {
+          var q = placed[j];
+          if (Math.abs(c.sx - q.sx) < (c.w + q.w) / 2 + 4 &&
+              Math.abs(c.sy - q.sy) < (c.h + q.h) / 2 + 5) { clash = true; break; }
         }
         if (clash && c.it.key !== selectedKey) continue;
-        grid[gx + "," + gy] = 1;
         placed.push(c);
       }
-      labelPool.forEach(function (slot, i) {
-        var c = placed[i];
-        if (!c) { slot.el.style.display = "none"; slot.key = null; return; }
-        var it = c.it;
-        if (slot.key !== it.key) {
-          slot.key = it.key;
-          slot.symEl.textContent = it.sym;
+      window.__labelCount = placed.length;
+      labelPool.forEach(function (slot, i2) {
+        var c2 = placed[i2];
+        if (!c2) { slot.el.style.display = "none"; slot.key = null; return; }
+        var it2 = c2.it;
+        if (slot.key !== it2.key) {
+          slot.key = it2.key;
+          slot.symEl.textContent = it2.sym;
         }
-        var pctText = it.price == null ? "···" : fmtPct(it.pct);
+        var pctText = it2.price == null ? "···" : fmtPct(it2.pct);
         if (slot.pctEl.textContent !== pctText) slot.pctEl.textContent = pctText;
-        slot.pctEl.style.color = pctColor(it.pct);
-        slot.el.className = "blabel" +
-          (c.dist > 380 && it.key !== selectedKey ? " pctonly" : "") +
-          (it.key === selectedKey ? " sel" : "");
-        slot.el.style.display = "block";
-        slot.el.style.transform = "translate(" + Math.round(c.sx) + "px," + Math.round(c.sy) +
+        slot.pctEl.style.color = pctColor(it2.pct);
+        slot.el.style.borderColor = it2.key === selectedKey ? "#ffffff" : pctColor(it2.pct);
+        slot.el.className = "blabel" + (it2.key === selectedKey ? " sel" : "") +
+          (c2.b.landmark ? " landmark" : "");
+        slot.el.style.display = "flex";
+        slot.el.style.transform = "translate(" + Math.round(c2.sx) + "px," + Math.round(c2.sy) +
           "px) translate(-50%,-100%)";
       });
     }
+
+    /* ---------- 檢視控制：代號密度 / 清單 / 縮放 ---------- */
+    /* ---------- Table chart：街區平均漲跌圖 + 可搜尋/篩選/排序表格 ---------- */
+    var tableCat = "all", tableSortKey = "pct", tableSortDir = -1, tableQuery = "";
+    var tableMode = "movers"; // 預設重點：漲跌幅最大的先看，少滑動
+    function renderTableControls() {
+      var modesEl = document.getElementById("listModes");
+      modesEl.innerHTML = "";
+      ["movers", "all", "up", "down"].forEach(function (mode) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = t("mode_" + mode);
+        btn.setAttribute("aria-pressed", tableMode === mode ? "true" : "false");
+        btn.addEventListener("click", function () {
+          tableMode = mode;
+          renderTableControls();
+          renderList();
+        });
+        modesEl.appendChild(btn);
+      });
+      var catsEl = document.getElementById("listCats");
+      catsEl.innerHTML = "";
+      ["all", "stocks", "indices", "forex", "metals", "crypto"].forEach(function (cat) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = t("catShort_" + cat);
+        btn.setAttribute("aria-pressed", tableCat === cat ? "true" : "false");
+        btn.addEventListener("click", function () {
+          tableCat = cat;
+          renderTableControls();
+          renderList();
+        });
+        catsEl.appendChild(btn);
+      });
+      var sortEl = document.getElementById("listSort");
+      sortEl.innerHTML = "";
+      [["pct", "sortPct"], ["price", "sortPrice"], ["sym", "sortSym"]].forEach(function (pair) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        var active = tableSortKey === pair[0];
+        btn.textContent = t(pair[1]) + (active ? (tableSortDir < 0 ? " ↓" : " ↑") : "");
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.addEventListener("click", function () {
+          if (tableSortKey === pair[0]) tableSortDir *= -1;
+          else { tableSortKey = pair[0]; tableSortDir = pair[0] === "sym" ? 1 : -1; }
+          if (tableMode === "movers") tableMode = "all";
+          renderTableControls();
+          renderList();
+        });
+        sortEl.appendChild(btn);
+      });
+    }
+    function renderListChart() {
+      var wrap = document.getElementById("listChartRows");
+      wrap.innerHTML = "";
+      var stats = Object.keys(DISTRICTS).map(function (cat) {
+        var inCat = items.filter(function (it) { return it.cat === cat && it.price != null; });
+        var avg = inCat.length
+          ? inCat.reduce(function (a, it) { return a + it.pct; }, 0) / inCat.length : 0;
+        var up = inCat.filter(function (it) { return it.pct > 0.0001; }).length;
+        var down = inCat.filter(function (it) { return it.pct < -0.0001; }).length;
+        return { cat: cat, avg: avg, up: up, down: down };
+      });
+      var maxAbs = Math.max(0.6, Math.max.apply(null, stats.map(function (x) { return Math.abs(x.avg); })));
+      stats.forEach(function (x) {
+        var row = document.createElement("button");
+        row.type = "button";
+        row.className = "avgRow";
+        var half = Math.min(50, Math.abs(x.avg) / maxAbs * 50);
+        var left = x.avg >= 0 ? 50 : 50 - half;
+        row.innerHTML = "<span class=\"avgName\"></span>" +
+          "<span class=\"avgTrack\"><span class=\"avgFill\"></span></span>" +
+          "<span class=\"avgVal\"></span>";
+        row.querySelector(".avgName").textContent = districtLabel(x.cat);
+        row.querySelector(".avgName").style.color = DISTRICTS[x.cat].neon;
+        var fill = row.querySelector(".avgFill");
+        fill.style.left = left + "%";
+        fill.style.width = Math.max(half, 1.2) + "%";
+        fill.style.background = pctColor(x.avg);
+        row.querySelector(".avgVal").innerHTML =
+          "<span style=\"color:" + pctColor(x.avg) + "\">" + fmtPct(x.avg) + "</span> " +
+          "<span class=\"breadth\">" + t("breadth", { up: x.up, down: x.down }) + "</span>";
+        row.addEventListener("click", function () {
+          tableCat = tableCat === x.cat ? "all" : x.cat;
+          renderTableControls();
+          renderList();
+        });
+        wrap.appendChild(row);
+      });
+    }
+    function renderList(opts) {
+      opts = opts || {};
+      renderListChart();
+      var rowsEl = document.getElementById("listRows");
+      var subEl = document.getElementById("listSub");
+      var keepScroll = opts.keepScroll ? rowsEl.scrollTop : 0;
+      var q = tableQuery.trim().toLowerCase();
+      var list = items.filter(function (it) {
+        if (tableCat !== "all" && it.cat !== tableCat) return false;
+        if (!q) {
+          if (tableMode === "up" && !(it.price != null && it.pct > 0.0001)) return false;
+          if (tableMode === "down" && !(it.price != null && it.pct < -0.0001)) return false;
+          return true;
+        }
+        return it.sym.toLowerCase().indexOf(q) >= 0 ||
+          it.key.toLowerCase().indexOf(q) >= 0 ||
+          it.name.toLowerCase().indexOf(q) >= 0 ||
+          (it.nameEn || "").toLowerCase().indexOf(q) >= 0;
+      });
+      if (!q && tableMode === "movers") {
+        list = list.filter(function (it) { return it.price != null; });
+        list.sort(function (a, b2) {
+          return Math.abs(b2.pct) - Math.abs(a.pct) || a.idx - b2.idx;
+        });
+        list = list.slice(0, 60);
+      } else {
+        list.sort(function (a, b2) {
+          if (!q && tableMode === "down" && tableSortKey === "pct") {
+            return a.pct - b2.pct || a.idx - b2.idx; // 跌最多排最前
+          }
+          if (tableSortKey === "sym") return tableSortDir * a.sym.localeCompare(b2.sym);
+          var va = tableSortKey === "price" ? a.price : a.pct;
+          var vb = tableSortKey === "price" ? b2.price : b2.pct;
+          if (va == null && vb == null) return a.idx - b2.idx;
+          if (va == null) return 1;
+          if (vb == null) return -1;
+          return tableSortDir * (va - vb) || a.idx - b2.idx;
+        });
+      }
+      subEl.textContent = (!q && tableMode === "movers" && tableCat === "all")
+        ? t("listSubMovers", { n: list.length })
+        : (tableCat === "all"
+          ? t("listSubAll", { n: list.length })
+          : t("listSubCat", { cat: districtLabel(tableCat), n: list.length }));
+      rowsEl.innerHTML = "";
+      var selRow = null;
+      list.forEach(function (it) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        if (it.key === selectedKey) { btn.className = "sel"; selRow = btn; }
+        btn.innerHTML = "<span class=\"l-sym\"></span><span class=\"l-name\"></span>" +
+          "<span class=\"l-price\"></span><span class=\"l-pct\"></span>";
+        var symEl = btn.querySelector(".l-sym");
+        symEl.textContent = it.sym;
+        if (it.sym.length > 6) symEl.className = "l-sym long";
+        var nameEl = btn.querySelector(".l-name");
+        nameEl.textContent = itemName(it);
+        var small = document.createElement("small");
+        small.textContent = districtLabel(it.cat);
+        small.style.color = DISTRICTS[it.cat].neon;
+        nameEl.appendChild(small);
+        btn.querySelector(".l-price").textContent = fmtPrice(it.price);
+        var pctEl = btn.querySelector(".l-pct");
+        pctEl.textContent = it.price == null ? "···" : fmtPct(it.pct);
+        pctEl.style.color = pctColor(it.pct);
+        var bar = document.createElement("span");
+        bar.className = "pctBar";
+        bar.style.width = Math.min(100, Math.abs(it.pct) / 8 * 100) + "%";
+        bar.style.background = pctColor(it.pct);
+        pctEl.appendChild(bar);
+        btn.addEventListener("click", function () {
+          closeList();
+          selectItem(it.key, true);
+        });
+        rowsEl.appendChild(btn);
+      });
+      if (opts.scrollToSelected && selRow) {
+        requestAnimationFrame(function () {
+          selRow.scrollIntoView({ block: "center" });
+        });
+      } else {
+        rowsEl.scrollTop = keepScroll;
+      }
+    }
+    function syncListBtn() {
+      var open = document.getElementById("listPanel").classList.contains("open");
+      var btn = document.getElementById("listBtn");
+      btn.textContent = open ? t("listBtnClose") : t("listBtn");
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    function openList() {
+      tableCat = activeCat;
+      renderTableControls();
+      renderList({ scrollToSelected: true });
+      document.getElementById("listPanel").classList.add("open");
+      syncListBtn();
+    }
+    function closeList() {
+      document.getElementById("listPanel").classList.remove("open");
+      syncListBtn();
+    }
+    document.getElementById("listSearch").addEventListener("input", function () {
+      tableQuery = this.value;
+      var main = document.getElementById("search");
+      if (main.value !== this.value) main.value = this.value;
+      renderList();
+    });
+    document.getElementById("labelBtn").addEventListener("click", function () {
+      labelMode = labelMode === "more" ? "key" : "more";
+      this.textContent = labelMode === "more" ? t("labelMore") : t("labelKey");
+      this.setAttribute("aria-pressed", labelMode === "more" ? "true" : "false");
+      labelsDirty = true;
+    });
+    document.getElementById("listBtn").addEventListener("click", function () {
+      var panel = document.getElementById("listPanel");
+      if (panel.classList.contains("open")) { closeList(); return; }
+      openList();
+    });
+    document.getElementById("listClose").addEventListener("click", closeList);
+    function zoomBy(factor) {
+      fly = null;
+      var dir = camera.position.clone().sub(controls.target);
+      var dist = Math.max(42, Math.min(1250, dir.length() * factor));
+      dir.setLength(dist);
+      camera.position.copy(controls.target).add(dir);
+      controls.update();
+      labelsDirty = true;
+    }
+    document.getElementById("zoomInBtn").addEventListener("click", function () { zoomBy(0.68); });
+    document.getElementById("zoomOutBtn").addEventListener("click", function () { zoomBy(1.45); });
 
     /* ---------- 鏡頭飛行 ---------- */
     var fly = null;
@@ -2806,16 +3620,20 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     function focusDistrict(cat) {
       activeCat = cat;
+      if (document.getElementById("listPanel").classList.contains("open")) {
+        tableCat = cat; renderTableControls(); renderList();
+      }
+      labelsDirty = true;
       document.querySelectorAll(".tab").forEach(function (tab) {
         tab.setAttribute("aria-pressed", tab.getAttribute("data-cat") === cat ? "true" : "false");
       });
-      if (cat === "all") { var h = homeView(); flyTo(h.pos, h.tgt, h.off); return; }
+      if (cat === "all") { var h = homeView(true); flyTo(h.pos, h.tgt, h.off); return; }
       prioritizeDistrict(cat);
       var d = DISTRICTS[cat];
       var vp = viewParams();
       var tgt = new THREE.Vector3(d.cx, 12, d.cz);
-      var el = vp.portrait ? Math.max(0.62, vp.el - 0.08) : 0.62;
-      var pts = boundsPoints([cat], 78);
+      var el = vp.portrait ? Math.max(0.72, vp.el - 0.04) : 0.72;
+      var pts = boundsPoints([cat], 58);
       var fit = fitDistance(pts, tgt, vp.az, el, vp.fov, vp.aspect,
         vp.portrait ? 1.74 : 1.8, vp.portrait ? 1.34 : 1.52, 80);
       flyTo(camPosAt(tgt, fit.dist, vp.az, el), tgt, framingOffset(fit, vp.portrait ? -0.03 : 0));
@@ -2861,6 +3679,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       }
     });
     function selectItem(key, fly) {
+      closeList();
       selectedKey = key;
       chartHover = -1;
       var it = byKey[key], b = buildings[key];
@@ -2873,7 +3692,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         selSign.material.needsUpdate = true;
         if (old) old.dispose();
         selSign.position.set(b.x, b.curH + 8.5, b.z);
-        selSign.visible = !b.sign;
+        selSign.visible = false; // 選中大樓由 HTML 代號牌標示
       }
       renderSheet(it);
       document.getElementById("sheet").classList.add("open");
@@ -2979,11 +3798,22 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     function chooseSearch(it) {
       searchBox.className = "";
-      searchInput.value = "";
+      searchInput.value = it.sym;
       searchInput.blur();
+      tableQuery = it.sym;
+      document.getElementById("listSearch").value = it.sym;
       selectItem(it.key, true);
+      if (document.getElementById("listPanel").classList.contains("open")) {
+        renderList({ scrollToSelected: true });
+      }
     }
-    searchInput.addEventListener("input", renderSearchResults);
+    searchInput.addEventListener("input", function () {
+      renderSearchResults();
+      tableQuery = searchInput.value;
+      var ls = document.getElementById("listSearch");
+      if (ls.value !== searchInput.value) ls.value = searchInput.value;
+      if (document.getElementById("listPanel").classList.contains("open")) renderList();
+    });
     searchInput.addEventListener("focus", renderSearchResults);
     searchInput.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && searchMatches.length) chooseSearch(searchMatches[0]);
@@ -2991,6 +3821,16 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     });
     document.addEventListener("pointerdown", function (e) {
       if (!document.getElementById("searchWrap").contains(e.target)) {
+        searchBox.className = "";
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      var tag = (e.target && e.target.tagName) || "";
+      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape") {
+        closeList();
         searchBox.className = "";
       }
     });
@@ -3729,9 +4569,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         if (Math.abs(diff) > 0.02) {
           b.curH += diff * Math.min(1, dt * 3.0);
           b.parts.forEach(function (spec) {
-            if (spec.hiddenScale) return;
+            if (spec.hiddenScale || spec.modelHidden) return;
             setPartMatrix(spec, b);
           });
+          if (b.kenney) updateKenneyMatrix(b);
           updateHitMatrix(b);
           if (b.sign) b.sign.position.y = b.curH + 7;
           if (it.key === selectedKey) selSign.position.y = b.curH + 8.5;
@@ -3741,9 +4582,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       });
       if (anyDirty) flushDirty();
       // 吊車
+      var craneCamDist = camera.position.distanceTo(controls.target);
       Object.keys(cranes).forEach(function (cat, i) {
         var crane = cranes[cat];
-        if (!crane.group.visible || !crane.key) return;
+        crane.group.visible = !!crane.key && craneCamDist < 340;
+        if (!crane.group.visible) return;
         var b = buildings[crane.key];
         var mastH = (b ? b.curH : 30) + 13;
         crane.mast.scale.y = mastH;
@@ -3770,6 +4613,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       }
       updateAtmosphere(dt, elapsed);
       labelTimer += dt;
+      if (labelTimer > 0.22) {
+        var compassArrow = document.getElementById("compassArrow");
+        if (compassArrow) {
+          var az = Math.atan2(camera.position.x - controls.target.x,
+                              camera.position.z - controls.target.z);
+          compassArrow.style.transform = "rotate(" + (az * 180 / Math.PI) + "deg)";
+        }
+      }
       if (labelsDirty || labelTimer > 0.22) {
         labelTimer = 0;
         labelsDirty = false;
@@ -3781,7 +4632,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (fpsTime > 3) {
         var avgMs = fpsTime / Math.max(1, fpsFrames) * 1000;
         fpsFrames = 0; fpsTime = 0;
-        if (avgMs > 55 && qualityStage === 0 && composer) {
+        if (avgMs > 42 && qualityStage === 0 && composer) {
           qualityStage = 1; composer = null; bloomPass = null;
         } else if (avgMs > 80 && qualityStage <= 1) {
           qualityStage = 2;
@@ -3810,7 +4661,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     applyData();
     updateMovers();
     updateAtmoChips();
+    openList(); // 一打開就看得到數字表，不用找入口
     requestAnimationFrame(animate);
+    setTimeout(loadKenneyModels, 500);
     setTimeout(function () {
       refreshQuotes(true);
       fetchSentiment();
@@ -3821,6 +4674,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       maybeFallbacks(false);
       updateStatus();
       if (selectedKey) renderSheet(byKey[selectedKey]);
+      if (document.getElementById("listPanel").classList.contains("open") &&
+          Math.floor(Date.now() / 1000) % 5 === 0) {
+        renderList({ keepScroll: true });
+      }
     }, 1000);
     setInterval(function () { if (!document.hidden) fetchWeather(); }, 10 * 60000);
     setInterval(function () { if (!document.hidden) fetchSentiment(); }, 30 * 60000);
