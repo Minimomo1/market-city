@@ -21,21 +21,45 @@
       .blabel {
         position: absolute; left: 0; top: 0; white-space: nowrap;
         display: none; align-items: baseline; gap: 5px;
-        padding: 3px 8px 4px; border-radius: 999px;
-        background: rgba(8, 5, 26, .88); border: 1px solid rgba(190,175,255,.55);
-        box-shadow: 0 3px 10px rgba(0,0,0,.55);
+        padding: 4px 9px 5px; border-radius: 8px;
+        background: linear-gradient(180deg, rgba(16,10,44,.96), rgba(5,3,18,.96));
+        border: 1px solid rgba(220,212,255,.7);
+        box-shadow: 0 3px 12px rgba(0,0,0,.7);
         font-variant-numeric: tabular-nums; will-change: transform;
       }
+      /* 細引線＋端點，指向對應大樓樓頂 */
       .blabel::after {
         content: ""; position: absolute; left: 50%; top: 100%;
-        width: 1px; height: 7px; background: rgba(220,212,255,.75);
+        width: 1px; height: 9px; background: rgba(235,230,255,.9);
+        box-shadow: 0 0 4px rgba(0,0,0,.8);
       }
-      .blabel .sym { font-size: 12px; font-weight: 800; letter-spacing: .03em; color: #ffffff; }
-      .blabel .pct { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
-      .blabel.sel { background: rgba(38, 22, 92, .95); border-color: #fff; z-index: 2; }
-      .blabel.sel .sym { font-size: 13.5px; }
-      .blabel.sel .pct { font-size: 12.5px; }
-      .blabel.landmark { border-color: rgba(255,214,120,.8); }
+      .blabel::before {
+        content: ""; position: absolute; left: calc(50% - 2px); top: calc(100% + 8px);
+        width: 5px; height: 5px; border-radius: 999px; background: #fff;
+        box-shadow: 0 0 6px rgba(255,255,255,.9);
+      }
+      .blabel .sym { font-size: 12.5px; font-weight: 900; letter-spacing: .03em; color: #ffffff; }
+      .blabel .pct { font-size: 12.5px; font-weight: 900; line-height: 1.1; }
+      .blabel .lname { display: none; }
+      .blabel.sel {
+        background: rgba(38, 22, 92, .97); border: 2px solid #fff; z-index: 3;
+        flex-wrap: wrap; justify-content: center; row-gap: 1px;
+        padding: 6px 13px 7px; border-radius: 14px;
+      }
+      .blabel.sel .sym { font-size: 16px; }
+      .blabel.sel .pct { font-size: 15px; }
+      .blabel.sel .lname {
+        display: block; flex-basis: 100%; text-align: center;
+        font-size: 11.5px; font-weight: 700; color: #d8d2ff;
+        max-width: 190px; overflow: hidden; text-overflow: ellipsis;
+      }
+      .blabel.landmark { border-color: rgba(255,214,120,.95); }
+      .blabel.landmark .sym { font-size: 13.5px; }
+      .blabel.tier0 { padding: 3px 7px 4px; }
+      .blabel.tier0 .sym, .blabel.tier0 .pct { font-size: 11px; }
+      .blabel.tier0.landmark .sym { font-size: 12.5px; }
+      .blabel.tier2 .sym, .blabel.tier2 .pct { font-size: 13.5px; }
+      .blabel.tier2.landmark .sym { font-size: 15px; }
 
       /* top view switch: up = numbers table, down = city */
       #viewSwitch {
@@ -217,7 +241,29 @@
         color: #fff; font-size: 14px; line-height: 1;
       }
       #listCtl { padding: 0 10px 6px; flex: none; border-bottom: 1px solid rgba(150,130,255,.2); }
+      /* 分類列永遠露出：股票／指數／外匯／金屬／加密分開看，不混排 */
+      #listCats { display: flex; gap: 5px; margin-bottom: 5px; }
+      #listCats button {
+        flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 2px; border-radius: 999px; cursor: pointer;
+        background: rgba(255,255,255,.06); color: #cfc9ff;
+        border: 1px solid rgba(150,130,255,.35);
+        font: inherit; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis;
+      }
+      #listCats button[aria-pressed="true"] { background: #6d4dff; color: #fff; border-color: #b7a6ff; }
       #listChips { display: flex; gap: 5px; align-items: stretch; }
+      #listTf { display: flex; gap: 4px; margin-top: 5px; }
+      #listTf button {
+        flex: 1 1 0; min-width: 0; min-height: 27px; padding: 3px 1px; border-radius: 999px; cursor: pointer;
+        background: rgba(255,255,255,.06); color: #cfc9ff;
+        border: 1px solid rgba(150,130,255,.35);
+        font: inherit; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      }
+      #listTf button[aria-pressed="true"] { background: #0e7490; color: #fff; border-color: #67e8f9; }
+      #listMcapNote {
+        margin-top: 5px; font-size: 10.5px; line-height: 1.35; color: #8f88c4; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
       #listModes { display: flex; gap: 5px; flex: 1 1 auto; min-width: 0; }
       #listModes button, #filterBtn, .chipRow button {
         min-height: 30px; padding: 4px 9px; border-radius: 999px; cursor: pointer;
@@ -257,14 +303,24 @@
         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
       }
       #listHeadRow, #listRows button {
-        display: grid; grid-template-columns: 80px minmax(0, 1fr) 86px 90px; gap: 9px; align-items: center;
+        display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px 84px 88px; gap: 8px; align-items: center;
       }
       #listHeadRow {
         padding: 5px 12px 5px; font-size: 11px; font-weight: 800; color: #a49ce0;
         letter-spacing: .04em; flex: none; background: rgba(20,12,52,.9);
         border-bottom: 1px solid rgba(170,150,255,.4);
       }
-      #listHeadRow .r, #listRows .l-price, #listRows .l-pct { text-align: right; }
+      #listHeadRow button {
+        background: none; border: 0; padding: 2px 0; cursor: pointer;
+        color: inherit; font: inherit; letter-spacing: inherit; white-space: nowrap;
+      }
+      #listHeadRow button.sorted { color: #fff; }
+      #listHeadRow button:disabled, .chipRow button:disabled { opacity: .4; cursor: default; }
+      #listHeadRow .r, #listRows .l-mcap, #listRows .l-price, #listRows .l-pct { text-align: right; }
+      #listRows .listSection {
+        padding: 8px 8px 4px; font-size: 11.5px; font-weight: 900; letter-spacing: .05em;
+      }
+      #listRows .listEmpty { padding: 18px 10px; color: #9d95d8; font-size: 13px; text-align: center; }
       #listRows {
         overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 6px 8px;
         flex: 1 1 auto; min-height: 0; overscroll-behavior: contain;
@@ -278,10 +334,13 @@
       }
       #listRows button:nth-child(even) { background: rgba(255,255,255,.03); }
       #listRows button:active, #listRows button:hover { background: rgba(109,77,255,.3); }
-      #listRows .l-sym { font-weight: 900; font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #listRows .l-rank { color: #a49ce0; font-weight: 800; font-size: 12px; text-align: right; }
+      #listRows .l-main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      #listRows .l-sym { font-weight: 900; font-size: 14px; color: #fff; }
       #listRows .l-sym.long { font-size: 12px; }
-      #listRows .l-name { color: #cfc9ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
-      #listRows .l-name small { margin-left: 6px; font-size: 10.5px; font-weight: 700; }
+      #listRows .l-name { color: #cfc9ff; font-size: 12px; font-weight: 600; margin-left: 6px; }
+      #listRows .l-mcap { color: #ffd98a; font-weight: 800; font-size: 12.5px; white-space: nowrap; }
+      #listRows .l-mcap.none { color: #6f68a8; font-weight: 600; }
       #listRows .l-price { color: #ece9ff; font-weight: 700; font-size: 13px; }
       #listRows .l-pct { font-weight: 900; font-size: 14.5px; }
       #listRows button.sel { background: rgba(109,77,255,.38); outline: 1px solid #b7a6ff; }
@@ -352,9 +411,12 @@
         .blabel .pct { font-size: 12px; }
       }
       @media (max-width: 759px) {
-        .blabel { padding: 3px 8px 4px; gap: 4px; }
-        .blabel .sym { font-size: 11.5px; }
+        .blabel { padding: 4px 8px 5px; gap: 4px; }
+        .blabel .sym { font-size: 12px; }
         .blabel .pct { font-size: 12px; }
+        .blabel.sel { padding: 6px 12px 7px; }
+        .blabel.sel .sym { font-size: 15px; }
+        .blabel.sel .pct { font-size: 14px; }
         #viewSwitch button { min-height: 34px; padding: 6px 18px; font-size: 13.5px; }
         #hud { padding-left: 8px; padding-right: 8px; }
         #searchWrap { flex: 1 1 auto; }
@@ -393,7 +455,10 @@
         #listSearch { min-height: 34px; font-size: 14px; padding: 6px 12px; }
         #listClose { width: 31px; height: 31px; }
         #listCtl { padding: 0 9px 6px; }
-        #listModes button, #filterBtn { min-height: 31px; font-size: 12.5px; padding: 4px 5px; }
+        #listCats { gap: 4px; margin-bottom: 4px; }
+        #listCats button { min-height: 30px; font-size: 12.5px; padding: 4px 1px; }
+        #listModes button, #filterBtn { min-height: 30px; font-size: 12.5px; padding: 4px 5px; }
+        #listMcapNote { margin-top: 4px; font-size: 10px; }
         #filterBtn { padding-left: 10px; padding-right: 10px; }
         #listChartRows { gap: 4px; }
         .avgRow { padding: 5px 6px; font-size: 10.5px; }
@@ -401,18 +466,18 @@
         .avgRow .avgVal .breadth { display: none; }
         .avgTrack { height: 8px; }
         #listHeadRow, #listRows button {
-          grid-template-columns: 68px minmax(0, 1fr) 62px 72px; gap: 6px;
+          grid-template-columns: 28px minmax(0, 1fr) 62px 60px 66px; gap: 5px;
         }
         #listHeadRow { padding: 5px 9px 4px; font-size: 10.5px; }
         #listRows { padding: 2px 4px 8px; }
         #listRows button { min-height: 42px; padding: 4px 6px; font-size: 13px; }
-        #listRows .l-sym { font-size: 14px; }
-        #listRows .l-sym.long { font-size: 12px; }
-        #listRows .l-name { font-size: 12px; }
-        #listRows .l-name small { display: none; }
-        #listRows .l-name small { font-size: 10px; margin-left: 5px; }
-        #listRows .l-price { font-size: 12.5px; }
-        #listRows .l-pct { font-size: 14px; }
+        #listRows .l-rank { font-size: 11.5px; }
+        #listRows .l-sym { font-size: 13.5px; }
+        #listRows .l-sym.long { font-size: 11.5px; }
+        #listRows .l-name { font-size: 11.5px; margin-left: 5px; }
+        #listRows .l-mcap { font-size: 12px; }
+        #listRows .l-price { font-size: 12px; }
+        #listRows .l-pct { font-size: 13.5px; }
         #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 84px); }
         #sheet .price { font-size: 26px; }
         .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
@@ -476,12 +541,12 @@
 
     <div id="bottom">
       <div id="movers"></div>
-      <div id="hint">拖曳旋轉 · 雙指縮放 · 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）</div>
+      <div id="hint">拖曳旋轉 · 雙指縮放 · 點大樓看 K 線 · 樓高 = 市值＋漲跌</div>
     </div>
 
     <div id="viewCtl" role="group" aria-label="檢視">
       <div id="compass" aria-hidden="true"><span id="compassArrow">↑</span>N</div>
-      <button id="labelBtn" aria-pressed="false">代號：重點</button>
+      <button id="labelBtn" aria-pressed="false" aria-label="切換城市標籤密度（少／中／多／關）">標籤：中</button>
       <div class="zoomRow">
         <button id="zoomInBtn" aria-label="放大">＋</button>
         <button id="zoomOutBtn" aria-label="縮小">－</button>
@@ -496,23 +561,27 @@
         <button id="listClose" aria-label="收起數字表">✕</button>
       </div>
       <div id="listCtl">
+        <div id="listCats" role="group" aria-label="分類"></div>
         <div id="listChips">
           <div id="listModes" role="group" aria-label="顯示範圍"></div>
           <button id="filterBtn" aria-expanded="false" aria-controls="filterExpand">篩選 ▾</button>
         </div>
+        <div id="listTf" role="group" aria-label="時間區間"></div>
+        <div id="listMcapNote"></div>
         <div id="filterExpand">
           <div id="listChartTitle">各街區平均漲跌</div>
           <div id="listChartRows"></div>
-          <div class="filterLabel" id="catFilterLabel">街區</div>
-          <div class="chipRow" id="listCats" role="group" aria-label="街區篩選"></div>
           <div class="filterLabel" id="sortLabel">排序</div>
           <div class="chipRow" id="listSort" role="group" aria-label="排序"></div>
           <div id="listCredit"></div>
         </div>
       </div>
       <div id="listHeadRow">
-        <span id="colSym">代號</span><span id="colName">名稱 · 街區</span>
-        <span class="r" id="colPrice">最新價</span><span class="r" id="colPct">漲跌幅</span>
+        <span id="colRank">#</span>
+        <button type="button" id="colSym" data-sort="sym">代號 · 名稱</button>
+        <button type="button" class="r" id="colMcap" data-sort="mcap">市值 US$</button>
+        <button type="button" class="r" id="colPrice" data-sort="price">最新價</button>
+        <button type="button" class="r" id="colPct" data-sort="pct">漲跌幅</button>
       </div>
       <div id="listRows"></div>
     </div>
@@ -565,8 +634,10 @@
         langGroup: "語言", convAria: "切換漲跌顏色", convTw: "紅漲綠跌", convUs: "綠漲紅跌",
         refresh: "↻ 更新", refreshing: "↻ 更新中…", refreshAria: "立即更新行情",
         loadingStatus: "載入快照中，正在連接免費行情來源…",
-        hint: "拖曳旋轉 · 雙指或 ＋ 放大看更多代號 · 點街區頁籤進區看代號 · 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）",
+        hint: "拖曳旋轉 · 拉近或點街區看更多標籤（標籤：少／中／多／關）· 點大樓看 K 線 · 樓高 = 漲跌幅（每層 0.5%）",
         viewCtl: "檢視", labelKey: "代號：重點", labelMore: "代號：更多",
+        labelDensity: "標籤：{level}", labelDensityAria: "切換城市標籤密度（少／中／多／關）",
+        label_few: "少", label_mid: "中", label_many: "多", label_off: "關",
         viewSwitch: "檢視切換", viewTable: "數字表", viewCity: "城市",
         viewTableAria: "▲ 展開數字表", viewCityAria: "▼ 收起數字表，看城市",
         listTitle: "數字表", listClose: "收起數字表", filter: "篩選",
@@ -574,11 +645,25 @@
         modeGroup: "顯示範圍", mode_movers: "重點", mode_all: "全部", mode_up: "上漲", mode_down: "下跌",
         listSubMovers: "重點 {n} 檔（漲跌幅最大）· 點一列飛到大樓",
         chartTitle: "各街區平均漲跌（點一列篩選該區）", breadth: "漲{up} 跌{down}",
-        colSym: "代號", colName: "名稱", colPrice: "最新價", colPct: "漲跌幅",
+        colRank: "#", colSym: "代號 · 名稱", colName: "名稱", colMcap: "市值 US$",
+        colPrice: "最新價", colPct: "漲跌幅",
         catShort_all: "全部街區", catShort_stocks: "股票", catShort_indices: "指數",
         catShort_forex: "外匯", catShort_metals: "金屬", catShort_crypto: "加密",
-        sortBy: "排序", sortPct: "漲跌幅", sortPrice: "價格", sortSym: "代號",
-        catFilter: "街區篩選", sortGroup: "排序",
+        sortBy: "排序", sortMcap: "市值", sortPct: "漲跌幅", sortPrice: "價格", sortSym: "代號",
+        catFilter: "分類", sortGroup: "排序",
+        mcapNoteStocks: "股票市值 US$ 排名 · CNBC（台／港換算）· 快照 {time}",
+        mcapNoteCrypto: "加密市值 US$ 排名 · CoinGecko · 快照 {time}",
+        mcapNoteNone: "{cat}: no mkt cap (—), not ranked",
+        mcapNoteSearch: "搜尋依分類分開 · 市值 US$（CNBC／CoinGecko）",
+        sectionCount: "{cat} · {n} 檔",
+        listSubSearch: "{n} 檔 · 依分類分開顯示",
+        tfGroup: "時間區間", tf_5m: "5分", tf_15m: "15分", tf_30m: "30分",
+        tf_1h: "1小時", tf_4h: "4小時", tf_12h: "12小時", tf_1d: "天",
+        tf_3d: "3天", tf_1w: "周", tf_1mo: "月",
+        tfLoading: " · {tf}載入 {done}/{total}",
+        tfDone: " · {tf} K線漲跌（—=查不到）",
+        mcapDetail: "市值 {v}（{cat}第 {rank} 名）<br>",
+        mcapDetailNoRank: "市值 {v}<br>",
         zoomIn: "放大", zoomOut: "縮小",
         listSubAll: "{n} 檔 · 點一列飛到大樓",
         listSubCat: "{cat} {n} 檔 · 點一列飛到大樓",
@@ -595,7 +680,7 @@
         statusSnapshotTail: " · <span class=\"snap\">快照</span> {n} 棟（{time}）",
         statusStaleTail: " · {n} 棟為最後報價",
         statusSnapshotMode: "<span class=\"snap\">● 快照模式</span> 免費來源暫時連不上，顯示 {time} 快照，持續分區重試，連上後自動即時更新。",
-        sourceLine: "來源：股票／指數／金屬商品 CNBC · 加密貨幣 Binance（備援 OKX、Gate.io、CoinGecko、Coinbase）· 外匯 Kraken＋CNBC（備援 Frankfurter 央行匯率、ExchangeRate）· 金屬現貨備援 gold-api · 情緒 Alternative.me 恐懼貪婪＋全城漲跌廣度＋VIX · 天氣 Open-Meteo（Manhattan）· 月相以曼哈頓當地為準 · 建築模型：Kenney City Kit (Commercial/Industrial) 與 Modular Buildings（CC0，kenney.nl），其餘街區為程序化模組",
+        sourceLine: "來源：股票／指數／金屬商品 CNBC（股票市值 CNBC，台／港股依匯率換算 US$；加密市值 CoinGecko；指數／外匯／金屬不計市值） · 加密貨幣 Binance（備援 OKX、Gate.io、CoinGecko、Coinbase）· 外匯 Kraken＋CNBC（備援 Frankfurter 央行匯率、ExchangeRate）· 金屬現貨備援 gold-api · 情緒 Alternative.me 恐懼貪婪＋全城漲跌廣度＋VIX · 天氣 Open-Meteo（Manhattan）· 月相以曼哈頓當地為準 · 建築模型：Kenney City Kit (Commercial/Industrial) 與 Modular Buildings（CC0，kenney.nl），其餘街區為程序化模組",
         buildings: "{source} {n} 棟",
         src_snapshot: "快照", src_frankfurter: "Frankfurter 央行匯率（每日）", src_goldapi: "gold-api（漲跌為估算）",
         src_erapi: "ExchangeRate（每日）",
@@ -639,8 +724,10 @@
         langGroup: "Language", convAria: "Toggle up/down colors", convTw: "Red up, green down", convUs: "Green up, red down",
         refresh: "↻ Refresh", refreshing: "↻ Refreshing…", refreshAria: "Refresh quotes now",
         loadingStatus: "Loading snapshot, connecting to free quote sources…",
-        hint: "Drag to rotate · Pinch or tap + to zoom for more symbols · Tap a district tab to enter it · Tap a building for its chart · Height = % change (0.5% per floor)",
+        hint: "Drag to rotate · Zoom in or tap a district for more labels (Labels: Few/Mid/Many/Off) · Tap a building for its chart · Height = market cap + % change",
         viewCtl: "View", labelKey: "Symbols: Key", labelMore: "Symbols: More",
+        labelDensity: "Labels: {level}", labelDensityAria: "Cycle city label density (few / mid / many / off)",
+        label_few: "Few", label_mid: "Mid", label_many: "Many", label_off: "Off",
         viewSwitch: "View switch", viewTable: "Table", viewCity: "City",
         viewTableAria: "▲ Show numbers table", viewCityAria: "▼ Hide table, view city",
         listTitle: "Table", listClose: "Hide numbers table", filter: "Filter",
@@ -648,11 +735,25 @@
         modeGroup: "Show", mode_movers: "Movers", mode_all: "All", mode_up: "Gainers", mode_down: "Losers",
         listSubMovers: "Top {n} movers · Tap a row to fly there",
         chartTitle: "Average % change by district (tap to filter)", breadth: "{up} up · {down} down",
-        colSym: "Symbol", colName: "Name", colPrice: "Price", colPct: "% change",
+        colRank: "#", colSym: "Symbol · Name", colName: "Name", colMcap: "Cap US$",
+        colPrice: "Price", colPct: "% change",
         catShort_all: "All areas", catShort_stocks: "Stocks", catShort_indices: "Indices",
         catShort_forex: "Forex", catShort_metals: "Metals", catShort_crypto: "Crypto",
-        sortBy: "Sort", sortPct: "%", sortPrice: "Price", sortSym: "Symbol",
-        catFilter: "District filter", sortGroup: "Sort",
+        sortBy: "Sort", sortMcap: "Mkt cap", sortPct: "%", sortPrice: "Price", sortSym: "Symbol",
+        catFilter: "Category", sortGroup: "Sort",
+        mcapNoteStocks: "Stocks by mkt cap US$ · CNBC (TW/HK FX) · Snapshot {time}",
+        mcapNoteCrypto: "Crypto by mkt cap US$ · CoinGecko · Snapshot {time}",
+        mcapNoteNone: "{cat} have no market cap (shown as —) and stay out of the stock ranking",
+        mcapNoteSearch: "Grouped by category · Cap US$ (CNBC / CoinGecko)",
+        sectionCount: "{cat} · {n}",
+        listSubSearch: "{n} symbols · grouped by category",
+        tfGroup: "Timeframe", tf_5m: "5m", tf_15m: "15m", tf_30m: "30m",
+        tf_1h: "1H", tf_4h: "4H", tf_12h: "12H", tf_1d: "1D",
+        tf_3d: "3D", tf_1w: "1W", tf_1mo: "1M",
+        tfLoading: " · {tf} loading {done}/{total}",
+        tfDone: " · {tf} candle change (— = n/a)",
+        mcapDetail: "Market cap {v} (#{rank} in {cat})<br>",
+        mcapDetailNoRank: "Market cap {v}<br>",
         zoomIn: "Zoom in", zoomOut: "Zoom out",
         listSubAll: "{n} symbols · Tap a row to fly there",
         listSubCat: "{cat} · {n} symbols · Tap a row to fly there",
@@ -669,7 +770,7 @@
         statusSnapshotTail: " · <span class=\"snap\">Snapshot</span> {n} buildings ({time})",
         statusStaleTail: " · {n} on last quote",
         statusSnapshotMode: "<span class=\"snap\">● Snapshot mode</span> Free sources temporarily unreachable; showing {time} snapshot, retrying by district.",
-        sourceLine: "Sources: Stocks / Indices / Metals & Commodities CNBC · Crypto Binance (fallback OKX, Gate.io, CoinGecko, Coinbase) · Forex Kraken + CNBC (fallback Frankfurter central-bank rates, ExchangeRate) · Metal spot fallback gold-api · Sentiment: Alternative.me Fear & Greed + city breadth + VIX · Weather: Open-Meteo (Manhattan) · Moon phase for Manhattan local time · Building models: Kenney City Kit (Commercial/Industrial) & Modular Buildings (CC0, kenney.nl); other districts are procedural modules",
+        sourceLine: "Sources: Stocks / Indices / Metals & Commodities CNBC (stock market cap CNBC, TW/HK converted to US$ at FX rates; crypto market cap CoinGecko; indices/forex/metals have no market cap) · Crypto Binance (fallback OKX, Gate.io, CoinGecko, Coinbase) · Forex Kraken + CNBC (fallback Frankfurter central-bank rates, ExchangeRate) · Metal spot fallback gold-api · Sentiment: Alternative.me Fear & Greed + city breadth + VIX · Weather: Open-Meteo (Manhattan) · Moon phase for Manhattan local time · Building models: Kenney City Kit (Commercial/Industrial) & Modular Buildings (CC0, kenney.nl); other districts are procedural modules",
         buildings: "{source} {n}",
         src_snapshot: "Snapshot", src_frankfurter: "Frankfurter central-bank rates (daily)", src_goldapi: "gold-api (change estimated)",
         src_erapi: "ExchangeRate (daily)",
@@ -765,26 +866,29 @@
       if (!statusRendered) document.getElementById("status").textContent = t("loadingStatus");
       document.getElementById("hint").textContent = t("hint");
       document.getElementById("viewCtl").setAttribute("aria-label", t("viewCtl"));
-      document.getElementById("labelBtn").textContent =
-        (typeof labelMode !== "undefined" && labelMode === "more") ? t("labelMore") : t("labelKey");
+      var labelBtnEl = document.getElementById("labelBtn");
+      labelBtnEl.textContent = t("labelDensity", {
+        level: t("label_" + (typeof labelDensity !== "undefined" ? labelDensity : "mid")) });
+      labelBtnEl.setAttribute("aria-label", t("labelDensityAria"));
       if (typeof syncViewSwitch === "function") syncViewSwitch();
       document.getElementById("listTitle").textContent = t("listTitle");
       document.getElementById("listPanel").setAttribute("aria-label", t("listTitle"));
       document.getElementById("listClose").setAttribute("aria-label", t("listClose"));
       document.getElementById("listChartTitle").textContent = t("chartTitle");
+      document.getElementById("colRank").textContent = t("colRank");
       document.getElementById("colSym").textContent = t("colSym");
-      document.getElementById("colName").textContent = t("colName");
+      document.getElementById("colMcap").textContent = t("colMcap");
       document.getElementById("colPrice").textContent = t("colPrice");
       document.getElementById("colPct").textContent = t("colPct");
       var listSearch = document.getElementById("listSearch");
       listSearch.placeholder = t("searchPh");
       listSearch.setAttribute("aria-label", t("searchAria"));
-      document.getElementById("catFilterLabel").textContent = t("catFilter");
       document.getElementById("sortLabel").textContent = t("sortGroup");
       var creditEl = document.getElementById("listCredit");
       creditEl.textContent = t("sourceLine");
       creditEl.title = t("sourceLine");
       document.getElementById("listModes").setAttribute("aria-label", t("modeGroup"));
+      document.getElementById("listTf").setAttribute("aria-label", t("tfGroup"));
       document.getElementById("listCats").setAttribute("aria-label", t("catFilter"));
       document.getElementById("listSort").setAttribute("aria-label", t("sortGroup"));
       if (typeof renderTableControls === "function") renderTableControls();
@@ -869,6 +973,8 @@
     // [cat, key, 顯示代號, 中文名, 英文名, cnbc, binance, coingecko, kraken, goldapi, base, quote]
 var CATALOG = [["stocks","NVDA","NVDA","輝達 NVIDIA","Nvidia","NVDA"],["stocks","ANT","ANT","Anthropic","Anthropic, PBC","ANT"],["stocks","AAPL","AAPL","蘋果 Apple","Apple","AAPL"],["stocks","MSFT","MSFT","微軟 Microsoft","Microsoft","MSFT"],["stocks","AMZN","AMZN","亞馬遜 Amazon","Amazon.com Inc","AMZN"],["stocks","GOOGL","GOOGL","Alphabet Google","Alphabet Class A","GOOGL"],["stocks","META","META","Meta","Meta Platforms","META"],["stocks","TSLA","TSLA","特斯拉 Tesla","Tesla Inc","TSLA"],["stocks","AMD","AMD","超微 AMD","Advanced Micro Devices","AMD"],["stocks","AVGO","AVGO","博通 Broadcom","Broadcom Inc","AVGO"],["stocks","NFLX","NFLX","Netflix","Netflix","NFLX"],["stocks","TSM","TSM","台積電 ADR","Taiwan Semiconductor Manufacturing Company","TSM"],["stocks","JPM","JPM","摩根大通 JPMorgan","JPMorgan Chase & Co","JPM"],["stocks","BRK.B","BRK.B","波克夏 Berkshire","Berkshire Hathaway Inc","BRK.B"],["stocks","LLY","LLY","禮來 Eli Lilly","Eli Lilly and","LLY"],["stocks","V","V","Visa","Visa","V"],["stocks","MA","MA","萬事達 Mastercard","Mastercard Incorporated","MA"],["stocks","UNH","UNH","聯合健康 UnitedHealth","UnitedHealth Group Incorporated","UNH"],["stocks","XOM","XOM","埃克森美孚 Exxon","ExxonMobil","XOM"],["stocks","COST","COST","好市多 Costco","Costco Wholesale","COST"],["stocks","HD","HD","家得寶 Home Depot","Home Depot","HD"],["stocks","PG","PG","寶僑 P&G","The Procter & Gamble","PG"],["stocks","JNJ","JNJ","嬌生 J&J","Johnson & Johnson","JNJ"],["stocks","ABBV","ABBV","艾伯維 AbbVie","AbbVie","ABBV"],["stocks","WMT","WMT","沃爾瑪 Walmart","Walmart","WMT"],["stocks","BAC","BAC","美國銀行 BofA","Bank of America","BAC"],["stocks","ORCL","ORCL","甲骨文 Oracle","Oracle","ORCL"],["stocks","CRM","CRM","Salesforce","Salesforce","CRM"],["stocks","CVX","CVX","雪佛龍 Chevron","Chevron","CVX"],["stocks","KO","KO","可口可樂 Coca-Cola","The Coca-Cola","KO"],["stocks","PEP","PEP","百事 PepsiCo","PepsiCo","PEP"],["stocks","MRK","MRK","默克 Merck","Merck &","MRK"],["stocks","ACN","ACN","埃森哲 Accenture","Accenture PLC","ACN"],["stocks","MCD","MCD","麥當勞 McDonald's","McDonald's","MCD"],["stocks","CSCO","CSCO","思科 Cisco","Cisco Systems Inc","CSCO"],["stocks","ABT","ABT","Abbott Laboratories","Abbott Laboratories","ABT"],["stocks","LIN","LIN","Linde PLC","Linde PLC","LIN"],["stocks","TMO","TMO","Thermo Fisher Scientific","Thermo Fisher Scientific","TMO"],["stocks","DHR","DHR","Danaher","Danaher","DHR"],["stocks","WFC","WFC","Wells Fargo &","Wells Fargo &","WFC"],["stocks","DIS","DIS","迪士尼 Disney","The Walt Disney","DIS"],["stocks","VZ","VZ","Verizon","Verizon Communications Inc","VZ"],["stocks","TXN","TXN","德州儀器 TI","Texas Instruments Incorporated","TXN"],["stocks","PM","PM","Philip Morris International","Philip Morris International","PM"],["stocks","NEE","NEE","NextEra 能源","NextEra Energy","NEE"],["stocks","AMGN","AMGN","安進 Amgen","Amgen","AMGN"],["stocks","HON","HON","霍尼韋爾 Honeywell","Honeywell Technologies","HON"],["stocks","IBM","IBM","IBM","International Business Machines","IBM"],["stocks","CAT","CAT","卡特彼勒 Caterpillar","Caterpillar Inc","CAT"],["stocks","GE","GE","GE 航太","GE Aerospace","GE"],["stocks","UNP","UNP","Union Pacific","Union Pacific","UNP"],["stocks","RTX","RTX","RTX","RTX","RTX"],["stocks","LOW","LOW","Lowe's Companies","Lowe's Companies","LOW"],["stocks","SPGI","SPGI","S&P Global","S&P Global","SPGI"],["stocks","BLK","BLK","BlackRock","BlackRock","BLK"],["stocks","BKNG","BKNG","Booking","Booking","BKNG"],["stocks","SYK","SYK","Stryker","Stryker","SYK"],["stocks","MDT","MDT","Medtronic PLC","Medtronic PLC","MDT"],["stocks","ADI","ADI","Analog Devices","Analog Devices","ADI"],["stocks","PLTR","PLTR","Palantir","Palantir Technologies","PLTR"],["stocks","2330.TW","2330","台積電","Taiwan Semiconductor Manufacturing Company","2330.TW"],["stocks","2317.TW","2317","鴻海","Hon Hai Precision Industry Co., Ltd","2317.TW"],["stocks","2454.TW","2454","聯發科","MEDIATEK INC.","2454.TW"],["stocks","2308.TW","2308","台達電","Delta Electronics","2308.TW"],["stocks","2382.TW","2382","廣達","Quanta Computer","2382.TW"],["stocks","2881.TW","2881","富邦金","Fubon Financial Holding Co.,","2881.TW"],["stocks","2882.TW","2882","國泰金","Cathay Financial Holding Co.,","2882.TW"],["stocks","2891.TW","2891","中信金","CTBC Financial Holding Co.,","2891.TW"],["stocks","2412.TW","2412","中華電","Chunghwa Telecom Co Ltd","2412.TW"],["stocks","2303.TW","2303","聯電","United Microelectronics","2303.TW"],["stocks","3711.TW","3711","日月光投控","ASE Technology Holding Co.,","3711.TW"],["stocks","3034.TW","3034","聯詠","NOVATEK MICROELECTRONICS CORP.","3034.TW"],["stocks","2379.TW","2379","瑞昱","REALTEK SEMICONDUCTOR CORP.","2379.TW"],["stocks","3231.TW","3231","緯創","Wistron","3231.TW"],["stocks","2357.TW","2357","華碩","Asustek Computer Inc","2357.TW"],["stocks","2395.TW","2395","研華","ADVANTECH CO., LTD.","2395.TW"],["stocks","2886.TW","2886","兆豐金","Mega Financial Holding Co Ltd","2886.TW"],["stocks","2884.TW","2884","玉山金","E.SUN Financial Holding Company,","2884.TW"],["stocks","1216.TW","1216","統一","Uni-President Enterprises","1216.TW"],["stocks","1301.TW","1301","台塑","Formosa Plastics","1301.TW"],["stocks","2002.TW","2002","中鋼","China Steel","2002.TW"],["stocks","2603.TW","2603","長榮","Evergreen Marine Corp Taiwan Ltd","2603.TW"],["stocks","2615.TW","2615","萬海","WAN HAI LINES LTD.","2615.TW"],["stocks","3008.TW","3008","大立光","LARGAN Precision Co Ltd","3008.TW"],["stocks","6669.TW","6669","緯穎","Wiwynn","6669.TW"],["stocks","2345.TW","2345","智邦","ACCTON TECHNOLOGY CORPORATION","2345.TW"],["stocks","0700.HK","0700","騰訊控股","Tencent","0700.HK"],["stocks","9988.HK","9988","阿里巴巴","Alibaba Group Holding","9988.HK"],["stocks","3690.HK","3690","美團","Meituan","3690.HK"],["stocks","1810.HK","1810","小米集團","Xiaomi","1810.HK"],["stocks","1299.HK","1299","友邦保險","AIA Group","1299.HK"],["stocks","0005.HK","0005","滙豐控股","HSBC Holdings PLC","0005.HK"],["stocks","0388.HK","0388","香港交易所","Hong Kong Exchanges and Clearing","0388.HK"],["stocks","2318.HK","2318","中國平安","Ping An Insurance (Group) Company of China,","2318.HK"],["stocks","9618.HK","9618","京東集團","JD.com","9618.HK"],["stocks","1024.HK","1024","快手","Kuaishou Technology","1024.HK"],["stocks","0883.HK","0883","中國海洋石油","CNOOC Ltd","0883.HK"],["stocks","0939.HK","0939","建設銀行","China Construction Bank","0939.HK"],["stocks","INTU","INTU","Intuit","Intuit","INTU"],["stocks","ISRG","ISRG","Intuitive Surgical","Intuitive Surgical","ISRG"],["stocks","AMAT","AMAT","應用材料 Applied Materials","Applied Materials","AMAT"],["stocks","MU","MU","美光 Micron","Micron Technology","MU"],["stocks","LRCX","LRCX","科林研發 Lam Research","Lam Research","LRCX"],["stocks","KLAC","KLAC","KLA","KLA","KLAC"],["stocks","SNPS","SNPS","Synopsys","Synopsys","SNPS"],["stocks","CDNS","CDNS","Cadence Design Systems","Cadence Design Systems","CDNS"],["stocks","MRVL","MRVL","邁威爾 Marvell","Marvell Technology","MRVL"],["stocks","ARM","ARM","安謀 Arm","ARM Holdings PLC","ARM"],["stocks","SMCI","SMCI","美超微 Super Micro","Super Micro Computer Inc","SMCI"],["stocks","DELL","DELL","戴爾 Dell","Dell Technologies Inc","DELL"],["stocks","ANET","ANET","Arista Networks","Arista Networks","ANET"],["stocks","PANW","PANW","Palo Alto Networks","Palo Alto Networks","PANW"],["stocks","CRWD","CRWD","CrowdStrike","CrowdStrike","CRWD"],["stocks","FTNT","FTNT","Fortinet","Fortinet","FTNT"],["stocks","DDOG","DDOG","Datadog Inc","Datadog Inc","DDOG"],["stocks","NET","NET","Cloudflare","Cloudflare","NET"],["stocks","SNOW","SNOW","Snowflake","Snowflake","SNOW"],["stocks","TEAM","TEAM","Atlassian","Atlassian","TEAM"],["stocks","WDAY","WDAY","Workday","Workday","WDAY"],["stocks","NOW","NOW","ServiceNow","ServiceNow","NOW"],["stocks","ADBE","ADBE","Adobe","Adobe","ADBE"],["stocks","SHOP","SHOP","Shopify","Shopify","SHOP"],["stocks","XYZ","XYZ","Block","Block","XYZ"],["stocks","PYPL","PYPL","PayPal","PayPal","PYPL"],["stocks","COIN","COIN","Coinbase","Coinbase Global","COIN"],["stocks","HOOD","HOOD","Robinhood","Robinhood Markets","HOOD"],["stocks","MSTR","MSTR","Strategy 微策略","Strategy","MSTR"],["stocks","APP","APP","AppLovin","Applovin","APP"],["stocks","UBER","UBER","Uber","Uber Technologies","UBER"],["stocks","ABNB","ABNB","Airbnb","Airbnb","ABNB"],["stocks","DASH","DASH","DoorDash","Doordash","DASH"],["stocks","RBLX","RBLX","Roblox","Roblox","RBLX"],["stocks","U","U","Unity Software","Unity Software","U"],["stocks","PATH","PATH","UiPath Inc","UiPath Inc","PATH"],["stocks","AI","AI","C3.ai","C3.ai","AI"],["stocks","SOUN","SOUN","SoundHound AI","SoundHound AI","SOUN"],["stocks","IONQ","IONQ","IonQ","IonQ","IONQ"],["stocks","RGTI","RGTI","Rigetti Computing","Rigetti Computing","RGTI"],["stocks","QBTS","QBTS","D-Wave Quantum","D-Wave Quantum","QBTS"],["stocks","MARA","MARA","MARA","MARA","MARA"],["stocks","RIOT","RIOT","Riot Platforms","Riot Platforms","RIOT"],["stocks","CLSK","CLSK","CleanSpark","CleanSpark","CLSK"],["stocks","HUT","HUT","Hut 8","Hut 8","HUT"],["stocks","CIFR","CIFR","Cipher Digital Inc","Cipher Digital Inc","CIFR"],["stocks","TTD","TTD","The Trade Desk","The Trade Desk","TTD"],["stocks","SNAP","SNAP","Snap Inc","Snap Inc","SNAP"],["stocks","PINS","PINS","Pinterest","Pinterest","PINS"],["stocks","EA","EA","Energy Absolute PCL","Energy Absolute PCL","EA"],["stocks","TTWO","TTWO","Take-Two Interactive Software","Take-Two Interactive Software","TTWO"],["stocks","GS","GS","高盛 Goldman Sachs","The Goldman Sachs Group","GS"],["stocks","MS","MS","摩根士丹利 Morgan Stanley","Morgan Stanley","MS"],["stocks","C","C","花旗 Citigroup","Citigroup","C"],["stocks","SCHW","SCHW","嘉信理財 Schwab","The Charles Schwab","SCHW"],["stocks","AXP","AXP","美國運通 Amex","American Express","AXP"],["stocks","USB","USB","U.S. Bancorp","U.S. Bancorp","USB"],["stocks","PNC","PNC","The PNC Financial Services Group","The PNC Financial Services Group","PNC"],["stocks","TFC","TFC","Truist Financial","Truist Financial","TFC"],["stocks","COF","COF","Capital One Financial","Capital One Financial","COF"],["stocks","AIG","AIG","American International Group","American International Group","AIG"],["stocks","MET","MET","MetLife","MetLife","MET"],["stocks","PRU","PRU","Prudential Financial Inc","Prudential Financial Inc","PRU"],["stocks","TRV","TRV","The Travelers Companies","The Travelers Companies","TRV"],["stocks","ALL","ALL","The Allstate","The Allstate","ALL"],["stocks","CB","CB","Chubb","Chubb","CB"],["stocks","AON","AON","Aon PLC","Aon PLC","AON"],["stocks","ICE","ICE","Intercontinental Exchange","Intercontinental Exchange","ICE"],["stocks","CME","CME","CME Group","CME Group","CME"],["stocks","NDAQ","NDAQ","Nasdaq Inc","Nasdaq Inc","NDAQ"],["stocks","MCO","MCO","Moody's","Moody's","MCO"],["stocks","FIS","FIS","Fidelity National Information Services","Fidelity National Information Services","FIS"],["stocks","GPN","GPN","Global Payments Inc","Global Payments Inc","GPN"],["stocks","ADP","ADP","Automatic Data Processing","Automatic Data Processing","ADP"],["stocks","PAYX","PAYX","Paychex","Paychex","PAYX"],["stocks","GILD","GILD","Gilead Sciences","Gilead Sciences","GILD"],["stocks","VRTX","VRTX","Vertex Pharmaceuticals Incorporated","Vertex Pharmaceuticals Incorporated","VRTX"],["stocks","REGN","REGN","Regeneron Pharmaceuticals","Regeneron Pharmaceuticals","REGN"],["stocks","BSX","BSX","Boston Scientific","Boston Scientific","BSX"],["stocks","ELV","ELV","Elevance Health","Elevance Health","ELV"],["stocks","CI","CI","The Cigna Group","The Cigna Group","CI"],["stocks","HUM","HUM","Humana","Humana","HUM"],["stocks","CVS","CVS","CVS Health","CVS Health","CVS"],["stocks","MCK","MCK","McKesson","McKesson","MCK"],["stocks","COP","COP","ConocoPhillips","ConocoPhillips","COP"],["stocks","SLB","SLB","SLB NV","SLB NV","SLB"],["stocks","EOG","EOG","EOG Resources","EOG Resources","EOG"],["stocks","MPC","MPC","Marathon Petroleum","Marathon Petroleum","MPC"],["stocks","PSX","PSX","Phillips 66","Phillips 66","PSX"],["stocks","VLO","VLO","Valero Energy","Valero Energy","VLO"],["stocks","OXY","OXY","Occidental Petroleum","Occidental Petroleum","OXY"],["stocks","HAL","HAL","Halliburton","Halliburton","HAL"],["stocks","BKR","BKR","Baker Hughes","Baker Hughes","BKR"],["stocks","FANG","FANG","Diamondback Energy","Diamondback Energy","FANG"],["stocks","DVN","DVN","Devon Energy","Devon Energy","DVN"],["stocks","SBUX","SBUX","星巴克 Starbucks","Starbucks","SBUX"],["stocks","NKE","NKE","Nike","Nike","NKE"],["stocks","TJX","TJX","The TJX Companies","The TJX Companies","TJX"],["stocks","MAR","MAR","Marriott International","Marriott International","MAR"],["stocks","HLT","HLT","Hilton Worldwide","Hilton Worldwide","HLT"],["stocks","YUM","YUM","Yum! Brands Inc","Yum! Brands Inc","YUM"],["stocks","CMG","CMG","Chipotle Mexican Grill","Chipotle Mexican Grill","CMG"],["stocks","DPZ","DPZ","Domino's Pizza","Domino's Pizza","DPZ"],["stocks","LULU","LULU","lululemon athletica inc.","lululemon athletica inc.","LULU"],["stocks","DECK","DECK","Deckers Outdoor","Deckers Outdoor","DECK"],["stocks","ROST","ROST","Ross Stores","Ross Stores","ROST"],["stocks","DG","DG","Dollar General","Dollar General","DG"],["stocks","DLTR","DLTR","Dollar Tree Inc","Dollar Tree Inc","DLTR"],["stocks","TGT","TGT","Target","Target","TGT"],["stocks","KR","KR","Kroger Co","Kroger Co","KR"],["stocks","LMT","LMT","Lockheed Martin","Lockheed Martin","LMT"],["stocks","NOC","NOC","Northrop Grumman","Northrop Grumman","NOC"],["stocks","GD","GD","General Dynamics","General Dynamics","GD"],["stocks","BA","BA","波音 Boeing","Boeing Co","BA"],["stocks","MMM","MMM","3M","3M","MMM"],["stocks","EMR","EMR","Emerson Electric","Emerson Electric","EMR"],["stocks","ETN","ETN","Eaton Corporation PLC","Eaton Corporation PLC","ETN"],["stocks","ITW","ITW","Illinois Tool Works Inc","Illinois Tool Works Inc","ITW"],["stocks","CSX","CSX","CSX","CSX","CSX"],["stocks","NSC","NSC","Norfolk Southern","Norfolk Southern","NSC"],["stocks","FDX","FDX","FedEx","FedEx","FDX"],["stocks","UPS","UPS","United Parcel Service Inc","United Parcel Service Inc","UPS"],["stocks","DE","DE","Deere & Co","Deere & Co","DE"],["stocks","CMI","CMI","Cummins","Cummins","CMI"],["stocks","PCAR","PCAR","Paccar Inc","Paccar Inc","PCAR"],["stocks","WM","WM","Waste Management","Waste Management","WM"],["stocks","RSG","RSG","Republic Services","Republic Services","RSG"],["stocks","CTAS","CTAS","Cintas","Cintas","CTAS"],["stocks","SHW","SHW","Sherwin-Williams Co","Sherwin-Williams Co","SHW"],["stocks","APD","APD","Air Products and Chemicals","Air Products and Chemicals","APD"],["stocks","ECL","ECL","Ecolab","Ecolab","ECL"],["stocks","NEM","NEM","Newmont","Newmont","NEM"],["stocks","FCX","FCX","Freeport-McMoRan Inc","Freeport-McMoRan Inc","FCX"],["stocks","NUE","NUE","Nucor","Nucor","NUE"],["stocks","DOW","DOW","Dow","Dow","DOW"],["stocks","DD","DD","DuPont de Nemours","DuPont de Nemours","DD"],["stocks","DUK","DUK","Duke Energy","Duke Energy","DUK"],["stocks","SO","SO","Southern Co","Southern Co","SO"],["stocks","D","D","Dominion Energy","Dominion Energy","D"],["stocks","AEP","AEP","American Electric Power Company Inc","American Electric Power Company Inc","AEP"],["stocks","EXC","EXC","Exelon","Exelon","EXC"],["stocks","XEL","XEL","Xcel Energy","Xcel Energy","XEL"],["stocks","SRE","SRE","Sempra","Sempra","SRE"],["stocks","PEG","PEG","Public Service Enterprise Group Incorporated","Public Service Enterprise Group Incorporated","PEG"],["stocks","ED","ED","Consolidated Edison","Consolidated Edison","ED"],["stocks","T","T","AT&T Inc","AT&T Inc","T"],["stocks","TMUS","TMUS","T-Mobile US Inc","T-Mobile US Inc","TMUS"],["stocks","AMT","AMT","American Tower","American Tower","AMT"],["stocks","PLD","PLD","Prologis","Prologis","PLD"],["stocks","EQIX","EQIX","Equinix","Equinix","EQIX"],["stocks","SPG","SPG","Simon Property Group Inc","Simon Property Group Inc","SPG"],["stocks","O","O","Realty Income","Realty Income","O"],["stocks","PSA","PSA","Public Storage","Public Storage","PSA"],["stocks","CCI","CCI","Crown Castle","Crown Castle","CCI"],["stocks","WELL","WELL","Welltower","Welltower","WELL"],["stocks","DLR","DLR","Digital Realty Trust","Digital Realty Trust","DLR"],["stocks","QCOM","QCOM","高通 Qualcomm","QUALCOMM Incorporated","QCOM"],["stocks","INTC","INTC","英特爾 Intel","Intel","INTC"],["stocks","NXPI","NXPI","NXP Semiconductors NV","NXP Semiconductors NV","NXPI"],["stocks","MCHP","MCHP","Microchip Technology Inc","Microchip Technology Inc","MCHP"],["stocks","ON","ON","ON Semiconductor","ON Semiconductor","ON"],["stocks","SWKS","SWKS","Skyworks Solutions","Skyworks Solutions","SWKS"],["stocks","MPWR","MPWR","Monolithic Power Systems","Monolithic Power Systems","MPWR"],["stocks","ENTG","ENTG","Entegris Inc","Entegris Inc","ENTG"],["stocks","TER","TER","Teradyne","Teradyne","TER"],["stocks","ASML","ASML","艾司摩爾 ASML","ASML Holding","ASML"],["stocks","ZS","ZS","Zscaler","Zscaler","ZS"],["stocks","OKTA","OKTA","Okta","Okta","OKTA"],["stocks","MDB","MDB","MongoDB","MongoDB","MDB"],["stocks","ESTC","ESTC","Elastic","Elastic","ESTC"],["stocks","GTLB","GTLB","GitLab","GitLab","GTLB"],["stocks","HUBS","HUBS","HubSpot","HubSpot","HUBS"],["stocks","BILL","BILL","BILL","BILL","BILL"],["stocks","DT","DT","Dynatrace","Dynatrace","DT"],["stocks","MELI","MELI","MercadoLibre","MercadoLibre","MELI"],["stocks","SE","SE","Sea Ltd","Sea Ltd","SE"],["stocks","PDD","PDD","拼多多 PDD","PDD","PDD"],["stocks","BABA","BABA","阿里巴巴 Alibaba","Alibaba Group Holding","BABA"],["indices","SPX","SPX","S&P 500 指數","S&P 500 Index",".SPX"],["indices","NAS100","NDX","那斯達克 100","NASDAQ 100 Index",".NDX"],["indices","US30","DJI","道瓊工業","Dow Jones Industrial Average",".DJI"],["indices","US2000","RUT","羅素 2000","Russell 2000 Index",".RUT"],["indices","VIX","VIX","VIX 恐慌指數","CBOE Volatility Index",".VIX"],["indices","SPY","SPY","S&P 500 ETF","SPDR S&P 500 ETF Trust","SPY"],["indices","QQQ","QQQ","那斯達克 ETF","Invesco QQQ Trust","QQQ"],["indices","DIA","DIA","道瓊 ETF","State Street SPDR Dow Jones Indust Avg ETF Trust","DIA"],["indices","IWM","IWM","羅素 2000 ETF","iShares Russell 2000 ETF","IWM"],["indices","VTI","VTI","全美股市 ETF","Vanguard Morningstar Total Stock Market ETF","VTI"],["indices","VOO","VOO","S&P 500 ETF (Vanguard)","Vanguard S&P 500 ETF","VOO"],["indices","TAIEX","TWII","台股加權指數","Taiwan Weighted Index",".TWII"],["indices","DAX","GDAXI","德國 DAX 指數","Germany DAX",".GDAXI"],["indices","FTSE","FTSE","英國 FTSE 100","FTSE 100",".FTSE"],["indices","N225","N225","日經 225","Nikkei 225 Index",".N225"],["indices","HSI","HSI","香港恆生指數","Hang Seng Index",".HSI"],["indices","STOXX50E","STOXX50E","歐洲 Stoxx 50","Euro STOXX 50 Index",".STOXX50E"],["indices","FCHI","FCHI","法國 CAC 40","CAC 40 Index",".FCHI"],["indices","KS11","KS11","韓國 KOSPI","KOSPI Index",".KS11"],["indices","AXJO","AXJO","澳洲 ASX 200","S&P/ASX 200",".AXJO"],["indices","GSPTSE","GSPTSE","加拿大 TSX","S&P/TSX Composite Index",".GSPTSE"],["indices","BVSP","BVSP","巴西 Bovespa","Sao Paulo Bovespa Index",".BVSP"],["indices","IBEX","IBEX","西班牙 IBEX 35","IBEX 35 Idx",".IBEX"],["indices","AEX","AEX","荷蘭 AEX","AEX Amsterdam Index",".AEX"],["indices","XLK","XLK","科技類股 ETF","Technology Select Sector SPDR Fund","XLK"],["indices","XLF","XLF","金融類股 ETF","Select Sector SPDR Trust - Financial Select Sector SPDR Fund","XLF"],["indices","XLE","XLE","能源類股 ETF","State Street Energy Select Sector SPDR ETF","XLE"],["indices","XLV","XLV","醫療類股 ETF","State Street Health Care Select Sector SPDR ETF","XLV"],["indices","XLI","XLI","工業類股 ETF","State Street Industrial Select Sector SPDR ETF","XLI"],["indices","XLY","XLY","非必需消費 ETF","State Street Consumer Disc Sel Sect SPDR ETF","XLY"],["indices","XLP","XLP","必需消費 ETF","State Street Consumer Staples Select Sector SPDR ETF","XLP"],["indices","XLU","XLU","公用事業 ETF","State Street Utilities Select Sector SPDR ETF","XLU"],["indices","XLB","XLB","原物料 ETF","State Street Materials Select Sector SPDR ETF","XLB"],["indices","XLRE","XLRE","房地產 ETF","State Street Real Estate Select Sector SPDR ETF","XLRE"],["indices","XLC","XLC","通訊類股 ETF","Select Sector SPDR Trust - Communication Services Select Sector SPDR Fund","XLC"],["indices","SMH","SMH","半導體 ETF","VanEck Semiconductor ETF","SMH"],["indices","ARKK","ARKK","ARK 創新 ETF","ARK Innovation ETF","ARKK"],["indices","EEM","EEM","新興市場 ETF","iShares MSCI Emerging Markets ETF","EEM"],["indices","EFA","EFA","已開發市場 ETF","iShares MSCI EAFE ETF","EFA"],["indices","FXI","FXI","中國大型股 ETF","iShares China Large-Cap ETF","FXI"],["metals","XAUUSD","XAU/USD","黃金現貨","Gold / US Dollar Spot","XAU=",null,null,null,"XAU"],["metals","XAGUSD","XAG/USD","白銀現貨","Silver / US Dollar Spot","XAG=",null,null,null,"XAG"],["metals","XPT","XPT/USD","白金現貨","Platinum / US Dollar Spot","XPT=",null,null,null,"XPT"],["metals","XPDUSD","XPD/USD","鈀金現貨","Palladium / US Dollar Spot","XPD=",null,null,null,"XPD"],["metals","GCF","GC","黃金期貨","Gold COMEX (Feb'27)","@GC.1"],["metals","SIF","SI","白銀期貨","Silver COMEX (Mar'27)","@SI.1"],["metals","CLF","CL","WTI 原油期貨","WTI Crude (Jan'27)","@CL.1"],["metals","NGF","NG","天然氣期貨","Natural Gas (Jan'27)","@NG.1"],["metals","HGF","HG","銅期貨","Copper (Mar'27)","@HG.1"],["metals","PLF","PL","白金期貨","Platinum (Jan'27)","@PL.1"],["metals","PAF","PA","鈀金期貨","Palladium (Mar'27)","@PA.1"],["metals","CF","C","玉米期貨","Corn (Mar'27)","@C.1"],["metals","WF","W","小麥期貨","Wheat (Mar'27)","@W.1"],["metals","SF","S","黃豆期貨","Soybeans (Mar'27)","@S.1"],["metals","KCF","KC","咖啡期貨","Coffee (Mar'27)","@KC.1"],["metals","SBF","SB","糖期貨","Sugar (Mar'27)","@SB.1"],["metals","CCF","CC","可可期貨","Cocoa (Mar'27)","@CC.1"],["metals","CTF","CT","棉花期貨","Cotton (Mar'27)","@CT.1"],["metals","LCF","LC","活牛期貨","Live Cattle (Feb'27)","@LC.1"],["metals","LHF","LH","瘦肉豬期貨","Lean Hogs (Feb'27)","@LH.1"],["metals","RBF","RB","汽油期貨","RBOB Gas (Jan'27)","@RB.1"],["metals","HOF","HO","燃油期貨","ULSD Heating Oil (Jan'27)","@HO.1"],["metals","GLD","GLD","黃金 ETF","SPDR Gold Shares","GLD"],["metals","SLV","SLV","白銀 ETF","iShares Silver Trust","SLV"],["metals","PPLT","PPLT","白金 ETF","abrdn Physical Platinum Shares ETF","PPLT"],["metals","PALL","PALL","鈀金 ETF","abrdn Physical Palladium Shares ETF","PALL"],["metals","USO","USO","原油 ETF","United States Oil Fund, LP","USO"],["metals","BNO","BNO","布蘭特原油 ETF","United States Brent Oil Fund, LP","BNO"],["metals","UNG","UNG","天然氣 ETF","United States Natural Gas Fund","UNG"],["metals","CPER","CPER","銅 ETF","United States Copper Index Fund, LP","CPER"],["metals","DBA","DBA","農產品 ETF","Invesco DB Agriculture Fund","DBA"],["metals","WEAT","WEAT","小麥 ETF","Teucrium Wheat Fund","WEAT"],["metals","CORN","CORN","玉米 ETF","Teucrium Corn Fund","CORN"],["metals","SOYB","SOYB","黃豆 ETF","Teucrium Soybean Fund","SOYB"],["metals","URA","URA","鈾礦 ETF","Global X Uranium ETF","URA"],["metals","LIT","LIT","鋰電池 ETF","Global X Lithium & Battery Tech ETF","LIT"],["metals","REMX","REMX","稀土 ETF","VanEck Rare Earth and Strategic Metals ETF","REMX"],["metals","GDX","GDX","金礦股 ETF","VanEck Gold Miners ETF","GDX"],["metals","SIL","SIL","銀礦股 ETF","Global X Silver Miners ETF","SIL"],["metals","COPX","COPX","銅礦股 ETF","Global X Copper Miners ETF","COPX"],["forex","EURUSD","EUR/USD","歐元／美元","Euro / US Dollar","EUR=",null,null,"EURUSD",null,"EUR","USD"],["forex","USDJPY","USD/JPY","美元／日圓","US Dollar / Japanese Yen","JPY=",null,null,"USDJPY",null,"USD","JPY"],["forex","GBPUSD","GBP/USD","英鎊／美元","British Pound / US Dollar","GBP=",null,null,"GBPUSD",null,"GBP","USD"],["forex","AUDUSD","AUD/USD","澳幣／美元","Australian Dollar / US Dollar","AUD=",null,null,"AUDUSD",null,"AUD","USD"],["forex","USDCHF","USD/CHF","美元／瑞郎","US Dollar / Swiss Franc","CHF=",null,null,"USDCHF",null,"USD","CHF"],["forex","USDCAD","USD/CAD","美元／加幣","US Dollar / Canadian Dollar","CAD=",null,null,"USDCAD",null,"USD","CAD"],["forex","NZDUSD","NZD/USD","紐幣／美元","New Zealand Dollar / US Dollar","NZD=",null,null,null,null,"NZD","USD"],["forex","EURGBP","EUR/GBP","歐元／英鎊","Euro / British Pound","EURGBP=",null,null,"EURGBP",null,"EUR","GBP"],["forex","EURJPY","EUR/JPY","歐元／日圓","Euro / Japanese Yen","EURJPY=",null,null,"EURJPY",null,"EUR","JPY"],["forex","GBPJPY","GBP/JPY","英鎊／日圓","British Pound / Japanese Yen","GBPJPY=",null,null,null,null,"GBP","JPY"],["forex","AUDJPY","AUD/JPY","澳幣／日圓","Australian Dollar / Japanese Yen","AUDJPY=",null,null,"AUDJPY",null,"AUD","JPY"],["forex","EURCHF","EUR/CHF","歐元／瑞郎","Euro / Swiss Franc","EURCHF=",null,null,"EURCHF",null,"EUR","CHF"],["forex","EURAUD","EUR/AUD","歐元／澳幣","Euro / Australian Dollar","EURAUD=",null,null,"EURAUD",null,"EUR","AUD"],["forex","EURNZD","EUR/NZD","歐元／紐幣","Euro / New Zealand Dollar","EURNZD=",null,null,null,null,"EUR","NZD"],["forex","GBPAUD","GBP/AUD","英鎊／澳幣","British Pound / Australian Dollar","GBPAUD=",null,null,null,null,"GBP","AUD"],["forex","GBPCHF","GBP/CHF","英鎊／瑞郎","British Pound / Swiss Franc","GBPCHF=",null,null,null,null,"GBP","CHF"],["forex","AUDNZD","AUD/NZD","澳幣／紐幣","Australian Dollar / New Zealand Dollar","AUDNZD=",null,null,null,null,"AUD","NZD"],["forex","CADJPY","CAD/JPY","加幣／日圓","Canadian Dollar / Japanese Yen","CADJPY=",null,null,null,null,"CAD","JPY"],["forex","CHFJPY","CHF/JPY","瑞郎／日圓","Swiss Franc / Japanese Yen","CHFJPY=",null,null,null,null,"CHF","JPY"],["forex","NZDJPY","NZD/JPY","紐幣／日圓","New Zealand Dollar / Japanese Yen","NZDJPY=",null,null,null,null,"NZD","JPY"],["forex","EURCAD","EUR/CAD","歐元／加幣","Euro / Canadian Dollar","EURCAD=",null,null,"EURCAD",null,"EUR","CAD"],["forex","GBPCAD","GBP/CAD","英鎊／加幣","British Pound / Canadian Dollar","GBPCAD=",null,null,null,null,"GBP","CAD"],["forex","AUDCAD","AUD/CAD","澳幣／加幣","Australian Dollar / Canadian Dollar","AUDCAD=",null,null,null,null,"AUD","CAD"],["forex","USDCNY","USD/CNY","美元／人民幣","US Dollar / Chinese Yuan","CNY=",null,null,null,null,"USD","CNY"],["forex","USDHKD","USD/HKD","美元／港幣","US Dollar / Hong Kong Dollar","HKD=",null,null,null,null,"USD","HKD"],["forex","USDSGD","USD/SGD","美元／新加坡幣","US Dollar / Singapore Dollar","SGD=",null,null,null,null,"USD","SGD"],["forex","USDKRW","USD/KRW","美元／韓元","US Dollar / South Korean Won","KRW=",null,null,null,null,"USD","KRW"],["forex","USDTWD","USD/TWD","美元／新台幣","US Dollar / Taiwan Dollar","TWD=",null,null,null,null,"USD","TWD"],["forex","USDINR","USD/INR","美元／印度盧比","US Dollar / Indian Rupee","INR=",null,null,null,null,"USD","INR"],["forex","USDMXN","USD/MXN","美元／墨西哥披索","US Dollar / Mexican Peso","MXN=",null,null,null,null,"USD","MXN"],["forex","USDBRL","USD/BRL","美元／巴西雷亞爾","US Dollar / Brazilian Real","BRL=",null,null,null,null,"USD","BRL"],["forex","USDZAR","USD/ZAR","美元／南非蘭德","US Dollar / South African Rand","ZAR=",null,null,null,null,"USD","ZAR"],["forex","USDSEK","USD/SEK","美元／瑞典克朗","US Dollar / Swedish Krona","SEK=",null,null,null,null,"USD","SEK"],["forex","USDNOK","USD/NOK","美元／挪威克朗","US Dollar / Norwegian Krone","NOK=",null,null,null,null,"USD","NOK"],["forex","USDDKK","USD/DKK","美元／丹麥克朗","US Dollar / Danish Krone","DKK=",null,null,null,null,"USD","DKK"],["forex","USDPLN","USD/PLN","美元／波蘭茲羅提","US Dollar / Polish Zloty","PLN=",null,null,null,null,"USD","PLN"],["forex","USDTRY","USD/TRY","美元／土耳其里拉","US Dollar / Turkish Lira","TRY=",null,null,null,null,"USD","TRY"],["forex","USDTHB","USD/THB","美元／泰銖","US Dollar / Thai Baht","THB=",null,null,null,null,"USD","THB"],["forex","USDIDR","USD/IDR","美元／印尼盾","US Dollar / Indonesian Rupiah","IDR=",null,null,null,null,"USD","IDR"],["forex","USDPHP","USD/PHP","美元／菲律賓披索","US Dollar / Philippine Peso","PHP=",null,null,null,null,"USD","PHP"],["forex","USDMYR","USD/MYR","美元／馬來西亞令吉","US Dollar / Malaysian Ringgit","MYR=",null,null,null,null,"USD","MYR"],["forex","USDILS","USD/ILS","美元／以色列謝克爾","US Dollar / Israeli Shekel","ILS=",null,null,null,null,"USD","ILS"],["forex","USDHUF","USD/HUF","美元／匈牙利福林","US Dollar / Hungarian Forint","HUF=",null,null,null,null,"USD","HUF"],["forex","USDCZK","USD/CZK","美元／捷克克朗","US Dollar / Czech Koruna","CZK=",null,null,null,null,"USD","CZK"],["crypto","BTC","BTC","比特幣","Bitcoin",null,"BTCUSDT","bitcoin"],["crypto","ETH","ETH","以太幣","Ethereum",null,"ETHUSDT","ethereum"],["crypto","SOL","SOL","Solana","Solana",null,"SOLUSDT","solana"],["crypto","XRP-USD","XRP","XRP","XRP",null,"XRPUSDT","ripple"],["crypto","BNB","BNB","幣安幣 BNB","BNB",null,"BNBUSDT","binancecoin"],["crypto","DOGE","DOGE","狗狗幣 Dogecoin","Dogecoin",null,"DOGEUSDT","dogecoin"],["crypto","ADA","ADA","Cardano","Cardano",null,"ADAUSDT","cardano"],["crypto","TRX","TRX","波場 TRON","TRON",null,"TRXUSDT","tron"],["crypto","LINK","LINK","Chainlink","Chainlink",null,"LINKUSDT","chainlink"],["crypto","AVAX","AVAX","Avalanche","Avalanche",null,"AVAXUSDT","avalanche-2"],["crypto","DOT","DOT","Polkadot","Polkadot",null,"DOTUSDT","polkadot"],["crypto","LTC-USD","LTC","萊特幣 Litecoin","Litecoin",null,"LTCUSDT","litecoin"],["crypto","BCH","BCH","比特幣現金 BCH","Bitcoin Cash",null,"BCHUSDT","bitcoin-cash"],["crypto","NEAR","NEAR","NEAR Protocol","NEAR Protocol",null,"NEARUSDT","near"],["crypto","UNI","UNI","Uniswap","Uniswap",null,"UNIUSDT","uniswap"],["crypto","APT","APT","Aptos","Aptos",null,"APTUSDT","aptos"],["crypto","ICP","ICP","Internet Computer","Internet Computer",null,"ICPUSDT","internet-computer"],["crypto","ETC","ETC","以太經典 ETC","Ethereum Classic",null,"ETCUSDT","ethereum-classic"],["crypto","XLM","XLM","恆星幣 Stellar","Stellar",null,"XLMUSDT","stellar"],["crypto","HBAR","HBAR","Hedera","Hedera",null,"HBARUSDT","hedera-hashgraph"],["crypto","FIL","FIL","Filecoin","Filecoin",null,"FILUSDT","filecoin"],["crypto","ARB","ARB","Arbitrum","Arbitrum",null,"ARBUSDT","arbitrum"],["crypto","OP","OP","Optimism","Optimism",null,"OPUSDT","optimism"],["crypto","INJ","INJ","Injective","Injective",null,"INJUSDT","injective-protocol"],["crypto","SUI","SUI","Sui","Sui",null,"SUIUSDT","sui"],["crypto","SEI","SEI","Sei","Sei",null,"SEIUSDT","sei-network"],["crypto","TIA","TIA","Celestia","Celestia",null,"TIAUSDT","celestia"],["crypto","ATOM","ATOM","Cosmos","Cosmos",null,"ATOMUSDT","cosmos"],["crypto","IMX","IMX","Immutable","Immutable",null,"IMXUSDT","immutable-x"],["crypto","STX","STX","Stacks","Stacks",null,"STXUSDT","blockstack"],["crypto","PEPE","PEPE","Pepe","Pepe",null,"PEPEUSDT","pepe"],["crypto","WIF","WIF","dogwifhat","dogwifhat",null,"WIFUSDT","dogwifcoin"],["crypto","BONK","BONK","Bonk","Bonk",null,"BONKUSDT","bonk"],["crypto","FLOKI","FLOKI","Floki","Floki",null,"FLOKIUSDT","floki"],["crypto","SHIB","SHIB","柴犬幣 Shiba Inu","Shiba Inu",null,"SHIBUSDT","shiba-inu"],["crypto","RENDER","RENDER","Render","Render",null,"RENDERUSDT","render-token"],["crypto","FET","FET","Fetch.ai","Artificial Superintelligence Alliance",null,"FETUSDT","fetch-ai"],["crypto","TAO","TAO","Bittensor","Bittensor",null,"TAOUSDT","bittensor"],["crypto","WLD","WLD","Worldcoin","Worldcoin",null,"WLDUSDT","worldcoin-wld"],["crypto","JUP","JUP","Jupiter","Jupiter",null,"JUPUSDT","jupiter-exchange-solana"],["crypto","PYTH","PYTH","Pyth Network","Pyth Network",null,"PYTHUSDT","pyth-network"],["crypto","ENA","ENA","Ethena","Ethena",null,"ENAUSDT","ethena"],["crypto","ONDO","ONDO","Ondo","Ondo",null,"ONDOUSDT","ondo-finance"],["crypto","PENDLE","PENDLE","Pendle","Pendle",null,"PENDLEUSDT","pendle"],["crypto","ETHFI","ETHFI","ether.fi","ether.fi",null,"ETHFIUSDT","ether-fi"],["crypto","LDO","LDO","Lido DAO","Lido DAO",null,"LDOUSDT","lido-dao"],["crypto","AAVE","AAVE","Aave","Aave",null,"AAVEUSDT","aave"],["crypto","CRV","CRV","Curve","Curve DAO",null,"CRVUSDT","curve-dao-token"],["crypto","SNX","SNX","Synthetix","Synthetix",null,"SNXUSDT","havven"],["crypto","COMP","COMP","Compound","Compound",null,"COMPUSDT","compound-governance-token"],["crypto","SUSHI","SUSHI","SushiSwap","SushiSwap",null,"SUSHIUSDT","sushi"],["crypto","GRT","GRT","The Graph","The Graph",null,"GRTUSDT","the-graph"],["crypto","SAND","SAND","The Sandbox","The Sandbox",null,"SANDUSDT","the-sandbox"],["crypto","MANA","MANA","Decentraland","Decentraland",null,"MANAUSDT","decentraland"],["crypto","AXS","AXS","Axie Infinity","Axie Infinity",null,"AXSUSDT","axie-infinity"],["crypto","GALA","GALA","Gala","Gala",null,"GALAUSDT","gala"],["crypto","ENJ","ENJ","Enjin Coin","Enjin Coin",null,"ENJUSDT","enjincoin"],["crypto","CHZ","CHZ","Chiliz","Chiliz",null,"CHZUSDT","chiliz"],["crypto","FLOW","FLOW","Flow","Flow",null,"FLOWUSDT","flow"],["crypto","XTZ","XTZ","Tezos","Tezos",null,"XTZUSDT","tezos"],["crypto","EOS","EOS","EOS","EOS",null,"EOSUSDT","eos"],["crypto","NEO","NEO","NEO","NEO",null,"NEOUSDT","neo"],["crypto","IOTA","IOTA","IOTA","IOTA",null,"IOTAUSDT","iota"],["crypto","KAVA","KAVA","Kava","Kava",null,"KAVAUSDT","kava"],["crypto","RUNE","RUNE","THORChain","THORChain",null,"RUNEUSDT","thorchain"],["crypto","THETA","THETA","Theta Network","Theta Network",null,"THETAUSDT","theta-token"],["crypto","ALGO","ALGO","Algorand","Algorand",null,"ALGOUSDT","algorand"],["crypto","VET","VET","VeChain","VeChain",null,"VETUSDT","vechain"],["crypto","QNT","QNT","Quant","Quant",null,"QNTUSDT","quant-network"],["crypto","EGLD","EGLD","MultiversX","MultiversX",null,"EGLDUSDT","elrond-erd-2"],["crypto","MINA","MINA","Mina Protocol","Mina Protocol",null,"MINAUSDT","mina-protocol"],["crypto","ROSE","ROSE","Oasis Network","Oasis Network",null,"ROSEUSDT","oasis-network"],["crypto","CELO","CELO","Celo","Celo",null,"CELOUSDT","celo"],["crypto","ZIL","ZIL","Zilliqa","Zilliqa",null,"ZILUSDT","zilliqa"],["crypto","HOT","HOT","Holo","Holo",null,"HOTUSDT","holotoken"],["crypto","BAT","BAT","Basic Attention Token","Basic Attention Token",null,"BATUSDT","basic-attention-token"],["crypto","ZRX","ZRX","0x Protocol","0x Protocol",null,"ZRXUSDT","0x"],["crypto","TON","TON","Toncoin","Toncoin",null,"TONUSDT","the-open-network"],["crypto","HYPE","HYPE","Hyperliquid","Hyperliquid",null,"HYPEUSDT","hyperliquid"],["crypto","VIRTUAL","VIRTUAL","Virtuals Protocol","Virtuals Protocol",null,"VIRTUALUSDT","virtual-protocol"],["crypto","PENGU","PENGU","Pudgy Penguins","Pudgy Penguins",null,"PENGUUSDT","pudgy-penguins"],["crypto","NOT","NOT","Notcoin","Notcoin",null,"NOTUSDT","notcoin"],["crypto","AR","AR","Arweave","Arweave",null,"ARUSDT","arweave"],["crypto","KAIA","KAIA","Kaia","Kaia",null,"KAIAUSDT","kaia"],["crypto","MKR","MKR","Maker","Maker",null,"MKRUSDT","maker"],["crypto","SKY","SKY","Sky","Sky",null,"SKYUSDT","sky"],["crypto","GNO","GNO","Gnosis","Gnosis",null,"GNOUSDT","gnosis"],["crypto","LRC","LRC","Loopring","Loopring",null,"LRCUSDT","loopring"],["crypto","ENS","ENS","Ethereum Name Service","Ethereum Name Service",null,"ENSUSDT","ethereum-name-service"],["crypto","SSV","SSV","ssv.network","ssv.network",null,"SSVUSDT","ssv-network"],["crypto","FXS","FXS","Frax Share","Frax Share",null,"FXSUSDT","frax-share"],["crypto","YFI","YFI","yearn.finance","yearn.finance",null,"YFIUSDT","yearn-finance"],["crypto","BAL","BAL","Balancer","Balancer",null,"BALUSDT","balancer"],["crypto","CVX-USD","CVX","Convex Finance","Convex Finance",null,"CVXUSDT","convex-finance"],["crypto","GMX","GMX","GMX","GMX",null,"GMXUSDT","gmx"],["crypto","DYDX","DYDX","dYdX","dYdX",null,"DYDXUSDT","dydx-chain"],["crypto","PERP","PERP","Perpetual Protocol","Perpetual Protocol",null,"PERPUSDT","perpetual-protocol"],["crypto","BLUR","BLUR","Blur","Blur",null,"BLURUSDT","blur"],["crypto","MAGIC","MAGIC","Magic","Magic",null,"MAGICUSDT","magic"],["crypto","APE","APE","ApeCoin","ApeCoin",null,"APEUSDT","apecoin"]];
 var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35,123.335,124.21,124.22,124.17,124.12,124.17,124.26,124.1,124.1,123.59,124.12,124.05,122.59,121.51,121.01,120.26,120.125,119.2499,119.58,118.33,117.7165,119.65,120.29,120.98,120.84,121.14,121.3,120.2,120.8,121.73,121.59,119.6999,119.5386,120.375,122.415,123.06,123.548,125.0999,124.28,126.07,125.93,126.18,126.96,127.56,128.22,129.5101,130.09]},"ANT":{"p":155.07,"pct":12.78,"hi":155.99,"lo":136.09,"h":[124.9,124.3,125.39,126,125.37,125.75,126.67,127.53,126.2746,125.75,123.42,124.39,124.75,127.33,130.43,130.26,128.92,130.055,129.97,130.5,130.85,130.3969,132.86,132.97,133.75,133.86,133.65,134.35,133.65,134.3799,133.9835,132.83,127.895,128.625,132.665,134.11,131.475,132.56,133.14,132.79,133.68,133.95,134.32,134.61,134.9,135.12,135.81,134.94]},"AAPL":{"p":337.76,"pct":2.75,"hi":338.8,"lo":326.33,"h":[333.27,333.05,333.65,332.74,333.63,334.09,333.63,334,332.58,332.11,331.43,332.31,331.59,330.37,330.605,329.09,328.37,329.85,327.8708,328.1782,327.3,327.4,329,329.07,328.66,328.82,328.9,329.45,328.9,328.37,328.1302,326.61,323.995,324.941,326.62,326.94,326.52,326.8,327.31,326.8,328.56,328.5,328.14,328.3546,328.03,328.67,328.44,328.11]},"MSFT":{"p":452.15,"pct":2.95,"hi":453.76,"lo":441.78,"h":[428.89,428.9,429.9,429.1,430.73,430.7609,431.38,432.19,431.1,430.17,432.29,433.243,435,432.31,427.23,423.86,421.58,425.11,423.4113,422.63,420.5,421.25,424,424.83,424.6,424.44,424.78,425.8,424.57,424.8,423.8551,423.54,420.1275,423.54,423.43,424.81,421.87,423.79,424.1607,423.16,427.78,427.86,428,428.51,428.5,429.94,431,430]},"AMZN":{"p":264.38,"pct":1.91,"hi":266.71,"lo":258.89,"h":[253.9,253.32,254.39,254.54,254.55,254.7,255.7,255.91,254.99,254.69,254.24,256.1,258,255.62,254.91,253.595,253.36,253.775,251.7,251,250.0238,250.25,251.45,252.5,252.12,251.6919,251.51,251.8,251.2,251.04,251.69,249.92,247.435,248.07,248.44,250.1,250.085,250.45,250.7,250.0917,251.6,251.52,251.8771,252.58,252.43,253.3,254.5,254.32]},"GOOGL":{"p":282.49,"pct":0.92,"hi":283.27,"lo":276.03,"h":[267.77,266.86,268,267.5,268.11,268.27,268.68,269.05,268.36,268.55,268.14,268.9636,268.6731,267.03,266.34,265.165,263.69,264.035,262.93,262.5,261,260.87,263.12,264.02,263.68,263.39,263.9,264.48,263.35,263.91,264.21,263.43,260.76,263.43,263.3,266.05,265.89,266.4,267,266.95,269.1,269.35,269.83,270.57,270.37,271.09,272.27,272.3]},"META":{"p":712.46,"pct":1.23,"hi":716.38,"lo":706.7,"h":[659.08,662.81,663.32,662.5,661.5,663.75,664.89,665,662.73,663,661.25,667.4,672.7,666.53,672.245,668,665.4475,666.96,660.3,660.1,656.2145,656.49,661.5,663.7,663.6,664.0941,663.49,667.5,666.9,667.95,669.8,669.59,668.19,667.495,665.94,677.7642,678.21,678.95,679.6697,678.68,685,684.53,685.38,687.1,686.1719,688.57,689.8,690.66]},"TSLA":{"p":393.33,"pct":4.6,"hi":393.82,"lo":374.59,"h":[363.4,362.1,363.5,362.86,363.69,363.68,364.91,366.42,366,364.93,369.7904,371.095,372.34,375.3,369.22,369.35,366.09,367.3,366.59,366.68,364.72,364.8,367.7205,368.97,371.2,370.99,372.39,373,370.98,371.33,371.01,371.57,363.54,363.19,363.55,367.605,363.4,365.36,365.26,364.5107,369.04,368.6858,368.74,371,370.6,370.94,374.26,374.37]},"AMD":{"p":512.84,"pct":1.12,"hi":515.64,"lo":491.23,"h":[411.4,409,412.33,411,411.5,410.98,413.5,414.9307,413.25,413.63,411.7,414.56,412.645,407.01,413.415,417.86,418.67,421.255,417.5,416.8,413.4433,412.3485,424.45,426.8,428.38,428.21,428.45,428.4,426,428.5,444.88,445.27,437.15,438.2,442.35,452.6,454.095,457.54,458.05,457.2,464.39,462.69,464.67,465,463.53,467.01,470.89,470.75]},"AVGO":{"p":391.05,"pct":0.51,"hi":395.0,"lo":381.96,"h":[350.69,348.22,351.6,350.71,350.65,351,352.9,354.5,354.35,353.65,352,353.4,355,353.55,354.06,353.785,352.525,355.555,351.19,350.12,348.55,347.6607,354.1418,354.45,355.15,355.32,355.37,355.9,355.37,356.99,360.55,363.12,355.54,357.76,356.86,362.51,359.73,364.32,365.46,364.46,363.8,363.12,362.56,362.1,361.76,362.5,367.21,367.53]},"NFLX":{"p":61.53,"pct":1.74,"hi":62.27,"lo":60.4,"h":[59.3,59.2,59.37,59.37,59.57,59.61,59.58,59.67,59.5,59.51,59.4,59.46,59.4366,58.595,58.46,58.165,58.465,58.815,58.55,58.5,58.41,58.26,58.59,58.7,58.7,58.7,58.72,58.81,58.67,58.71,58.5,58.61,59.18,59.07,59.22,59.57,59.585,59.54,59.51,59.54,59.74,59.74,59.7115,59.8592,60.24,60.05,60.02,60.0462]},"TSM":{"p":355.06,"pct":-0.56,"hi":357.81,"lo":348.32,"h":[325.2,324.11,324.7,322,321.7,321.53,321.27,322.46,321.48,321.3524,321.01,323.39,323.5,320.86,320.59,318.73,318.13,319.73,318.235,318.1,315.8,316.3,322.38,323.49,323.41,322.66,324.14,324,323.9,325,327.8,327.65,328.69,328.66,329.0035,332.42,333.21,335.3296,337.0982,335.4,337.81,337.16,339.09,340.39,339.91,341.12,343.39,343.01]},"JPM":{"p":304.23,"pct":1.11,"hi":306.64,"lo":301.72,"h":[296.17,296.52,294.5,295.6,294.81,294.44,296.19,296.4,296,296.53,295.78,294.99,295.305,295,292.81,290.36,289.735,291.61,292.39,290.46,290.8,290,290,290.43,291.251,291.2573,291.64,291.47,291.48,290.42,291.72,291.6,290.11,289.22,290.425,291.76,291.83,292.25,292.3241,292.8,293.9294,293.48,293.6,293.0513,293.5,294.4,294.69,294.46]},"BRK.B":{"p":576.17,"pct":1.69,"hi":578.69,"lo":567.38},"LLY":{"p":1315.0,"pct":-0.75,"hi":1326.34,"lo":1285.35},"V":{"p":428.21,"pct":1.08,"hi":431.66,"lo":424.45},"MA":{"p":654.8,"pct":1.4,"hi":661.0,"lo":648.01},"UNH":{"p":347.28,"pct":-0.54,"hi":353.85,"lo":345.75},"XOM":{"p":154.31,"pct":2.78,"hi":154.51,"lo":151.16},"COST":{"p":1041.02,"pct":2.09,"hi":1044.6,"lo":1020.33},"HD":{"p":332.2,"pct":0.63,"hi":334.24,"lo":329.66},"PG":{"p":174.28,"pct":1.38,"hi":175.07,"lo":171.74},"JNJ":{"p":254.11,"pct":0.47,"hi":256.03,"lo":251.32},"ABBV":{"p":285.17,"pct":0.1,"hi":287.88,"lo":282.6},"WMT":{"p":121.78,"pct":1.38,"hi":122.77,"lo":120.38},"BAC":{"p":46.56,"pct":0.98,"hi":46.91,"lo":46.1},"ORCL":{"p":120.46,"pct":0.37,"hi":121.47,"lo":118.64},"CRM":{"p":157.66,"pct":-0.99,"hi":160.45,"lo":156.46},"CVX":{"p":200.57,"pct":1.95,"hi":201.17,"lo":197.37},"KO":{"p":93.38,"pct":0.64,"hi":94.2,"lo":92.6},"PEP":{"p":139.37,"pct":2.13,"hi":141.58,"lo":137.24},"MRK":{"p":136.02,"pct":-1.36,"hi":138.36,"lo":134.84},"ACN":{"p":222.15,"pct":3.82,"hi":227.9,"lo":216.27},"MCD":{"p":282.6,"pct":1.04,"hi":285.11,"lo":279.73},"CSCO":{"p":130.97,"pct":4.59,"hi":132.32,"lo":125.68},"ABT":{"p":104.93,"pct":1.2,"hi":105.62,"lo":103.2},"LIN":{"p":494.15,"pct":0.39,"hi":497.59,"lo":491.85},"TMO":{"p":712.39,"pct":0.05,"hi":721.96,"lo":704.08},"DHR":{"p":233.17,"pct":-0.42,"hi":236.86,"lo":232.35},"WFC":{"p":78.4,"pct":1.88,"hi":78.9,"lo":77.52},"DIS":{"p":129.12,"pct":2.18,"hi":129.91,"lo":125.57},"VZ":{"p":50.11,"pct":3.38,"hi":50.11,"lo":48.55},"TXN":{"p":299.9,"pct":3.1,"hi":300.34,"lo":284.25},"PM":{"p":180.94,"pct":1.13,"hi":182.86,"lo":179.31},"NEE":{"p":82.24,"pct":1.12,"hi":82.54,"lo":81.01},"AMGN":{"p":475.54,"pct":0.76,"hi":478.24,"lo":465.46},"HON":{"p":227.5,"pct":2.89,"hi":228.2,"lo":220.41},"IBM":{"p":276.58,"pct":2.13,"hi":284.27,"lo":273.81},"CAT":{"p":571.11,"pct":0.26,"hi":579.72,"lo":565.76},"GE":{"p":339.44,"pct":2.29,"hi":339.89,"lo":331.0},"UNP":{"p":281.92,"pct":1.13,"hi":284.37,"lo":278.79},"RTX":{"p":201.7,"pct":2.6,"hi":202.74,"lo":197.21},"LOW":{"p":218.2,"pct":1.19,"hi":219.85,"lo":215.79},"SPGI":{"p":461.33,"pct":1.62,"hi":463.32,"lo":452.58},"BLK":{"p":1106.31,"pct":1.21,"hi":1119.63,"lo":1091.75},"BKNG":{"p":153.22,"pct":3.38,"hi":154.11,"lo":148.09},"SYK":{"p":290.35,"pct":-0.18,"hi":293.52,"lo":288.59},"MDT":{"p":93.21,"pct":-0.19,"hi":93.98,"lo":92.75},"ADI":{"p":367.15,"pct":1.18,"hi":369.48,"lo":355.0},"PLTR":{"p":204.26,"pct":4.86,"hi":206.32,"lo":194.15},"2330.TW":{"p":2125.0,"pct":1.67,"hi":2165.0,"lo":2105.0},"2317.TW":{"p":222.5,"pct":3.01,"hi":222.5,"lo":217.5},"2454.TW":{"p":3630.0,"pct":0.55,"hi":3790.0,"lo":3570.0},"2308.TW":{"p":1050.0,"pct":1.45,"hi":1100.0,"lo":1035.0},"2382.TW":{"p":281.0,"pct":3.88,"hi":282.5,"lo":272.5},"2881.TW":{"p":128.5,"pct":-1.53,"hi":132.5,"lo":126.0},"2882.TW":{"p":94.2,"pct":-0.32,"hi":96.9,"lo":93.6},"2891.TW":{"p":52.8,"pct":-3.3,"hi":55.9,"lo":52.8},"2412.TW":{"p":172.5,"pct":0.88,"hi":172.5,"lo":169.0},"2303.TW":{"p":86.0,"pct":-0.12,"hi":90.2,"lo":84.2},"3711.TW":{"p":526.0,"pct":-1.5,"hi":560.0,"lo":525.0},"3034.TW":{"p":439.0,"pct":1.27,"hi":449.0,"lo":437.0},"2379.TW":{"p":703.0,"pct":3.38,"hi":745.0,"lo":678.0},"3231.TW":{"p":148.5,"pct":3.13,"hi":152.5,"lo":146.5},"2357.TW":{"p":768.0,"pct":1.19,"hi":805.0,"lo":765.0},"2395.TW":{"p":776.0,"pct":9.92,"hi":776.0,"lo":723.0},"2886.TW":{"p":44.75,"pct":-3.14,"hi":46.95,"lo":44.75},"2884.TW":{"p":38.0,"pct":0.13,"hi":38.9,"lo":38.0},"1216.TW":{"p":77.2,"pct":1.05,"hi":77.7,"lo":76.3},"1301.TW":{"p":57.7,"pct":0.17,"hi":59.0,"lo":56.1},"2002.TW":{"p":17.5,"pct":2.34,"hi":17.6,"lo":17.25},"2603.TW":{"p":251.5,"pct":-0.2,"hi":257.0,"lo":251.0},"2615.TW":{"p":98.5,"pct":-0.91,"hi":100.5,"lo":98.1},"3008.TW":{"p":4030.0,"pct":-5.84,"hi":4455.0,"lo":3965.0},"6669.TW":{"p":1600.0,"pct":2.24,"hi":1670.0,"lo":1575.0},"2345.TW":{"p":1840.0,"pct":0.55,"hi":1890.0,"lo":1815.0},"0700.HK":{"p":341.0,"pct":-0.29,"hi":347.6,"lo":339.0},"9988.HK":{"p":81.45,"pct":-0.67,"hi":83.2,"lo":80.55},"3690.HK":{"p":67.35,"pct":-1.03,"hi":68.85,"lo":66.5},"1810.HK":{"p":24.22,"pct":0.25,"hi":24.78,"lo":24.14},"1299.HK":{"p":69.7,"pct":0.58,"hi":70.45,"lo":69.55},"0005.HK":{"p":118.8,"pct":1.37,"hi":119.7,"lo":118.6},"0388.HK":{"p":351.6,"pct":0.57,"hi":354.0,"lo":350.2},"2318.HK":{"p":49.62,"pct":0.2,"hi":50.2,"lo":49.52},"9618.HK":{"p":103.6,"pct":0.19,"hi":104.9,"lo":103.0},"1024.HK":{"p":21.32,"pct":0.66,"hi":21.32,"lo":20.78},"0883.HK":{"p":21.66,"pct":1.4,"hi":21.9,"lo":21.56},"0939.HK":{"p":10.04,"pct":1.57,"hi":10.17,"lo":9.95},"INTU":{"p":277.76,"pct":1.36,"hi":280.17,"lo":274.76},"ISRG":{"p":417.49,"pct":1.77,"hi":421.66,"lo":409.37},"AMAT":{"p":328.26,"pct":0.52,"hi":328.56,"lo":310.86},"MU":{"p":806.37,"pct":-6.22,"hi":812.74,"lo":764.38},"LRCX":{"p":197.18,"pct":-1.24,"hi":197.71,"lo":189.27},"KLAC":{"p":152.82,"pct":1.0,"hi":153.66,"lo":146.45},"SNPS":{"p":480.88,"pct":1.38,"hi":485.13,"lo":472.16},"CDNS":{"p":324.33,"pct":0.67,"hi":329.64,"lo":320.0},"MRVL":{"p":175.2,"pct":-0.84,"hi":176.91,"lo":169.47},"ARM":{"p":195.25,"pct":1.38,"hi":195.33,"lo":185.92},"SMCI":{"p":26.06,"pct":2.44,"hi":26.16,"lo":24.91},"DELL":{"p":354.25,"pct":1.28,"hi":355.48,"lo":344.39},"ANET":{"p":226.2,"pct":2.97,"hi":229.68,"lo":217.41},"PANW":{"p":487.45,"pct":4.61,"hi":503.5,"lo":479.33},"CRWD":{"p":255.14,"pct":5.82,"hi":262.9,"lo":246.86},"FTNT":{"p":189.82,"pct":5.76,"hi":196.58,"lo":183.53},"DDOG":{"p":203.12,"pct":0.94,"hi":208.55,"lo":199.11},"NET":{"p":374.83,"pct":2.4,"hi":388.6,"lo":369.0},"SNOW":{"p":294.88,"pct":3.45,"hi":297.89,"lo":280.5},"TEAM":{"p":127.69,"pct":-0.97,"hi":132.88,"lo":122.74},"WDAY":{"p":164.01,"pct":0.94,"hi":165.42,"lo":161.95},"NOW":{"p":79.49,"pct":0.44,"hi":80.71,"lo":78.21},"ADBE":{"p":205.09,"pct":1.3,"hi":205.69,"lo":201.12},"SHOP":{"p":165.71,"pct":-0.55,"hi":171.3,"lo":161.0},"XYZ":{"p":73.85,"pct":0.42,"hi":74.07,"lo":72.47},"PYPL":{"p":55.37,"pct":2.08,"hi":55.52,"lo":54.21},"COIN":{"p":93.67,"pct":0.86,"hi":93.79,"lo":89.82},"HOOD":{"p":73.14,"pct":0.98,"hi":73.71,"lo":70.83},"MSTR":{"p":59.15,"pct":0.6,"hi":59.34,"lo":55.19},"APP":{"p":491.71,"pct":9.25,"hi":496.56,"lo":447.16},"UBER":{"p":59.83,"pct":1.53,"hi":60.24,"lo":58.72},"ABNB":{"p":184.37,"pct":1.05,"hi":186.26,"lo":181.14},"DASH":{"p":171.67,"pct":1.02,"hi":174.3,"lo":170.03},"RBLX":{"p":71.85,"pct":0.52,"hi":72.83,"lo":70.4},"U":{"p":49.94,"pct":5.43,"hi":50.15,"lo":47.1},"PATH":{"p":9.12,"pct":1.45,"hi":9.17,"lo":8.99},"AI":{"p":4.81,"pct":-0.82,"hi":4.95,"lo":4.73},"SOUN":{"p":2.72,"pct":4.21,"hi":2.73,"lo":2.57},"IONQ":{"p":36.72,"pct":11.1,"hi":36.86,"lo":32.0},"RGTI":{"p":13.21,"pct":17.42,"hi":13.29,"lo":10.98},"QBTS":{"p":10.42,"pct":11.8,"hi":10.48,"lo":9.08},"MARA":{"p":5.04,"pct":7.23,"hi":5.05,"lo":4.52},"RIOT":{"p":18.39,"pct":4.97,"hi":18.48,"lo":17.08},"CLSK":{"p":5.5,"pct":8.37,"hi":5.53,"lo":4.94},"HUT":{"p":63.91,"pct":6.45,"hi":64.41,"lo":58.07},"CIFR":{"p":7.84,"pct":5.38,"hi":7.95,"lo":7.25},"TTD":{"p":15.5,"pct":5.66,"hi":15.62,"lo":14.61},"SNAP":{"p":5.56,"pct":-0.36,"hi":5.69,"lo":5.51},"PINS":{"p":19.77,"pct":-0.3,"hi":20.12,"lo":19.65},"EA":{"p":2.22,"pct":0.0,"hi":0.0,"lo":0.0},"TTWO":{"p":210.01,"pct":2.2,"hi":212.88,"lo":205.4},"GS":{"p":822.92,"pct":1.03,"hi":833.84,"lo":814.0},"MS":{"p":168.21,"pct":0.24,"hi":170.49,"lo":167.72},"C":{"p":110.44,"pct":2.0,"hi":111.11,"lo":108.8},"SCHW":{"p":92.78,"pct":0.89,"hi":93.66,"lo":92.25},"AXP":{"p":302.22,"pct":1.38,"hi":305.53,"lo":298.87},"USB":{"p":52.4,"pct":1.1,"hi":52.76,"lo":51.92},"PNC":{"p":199.09,"pct":1.57,"hi":200.82,"lo":195.9},"TFC":{"p":42.1,"pct":0.53,"hi":42.51,"lo":41.99},"COF":{"p":170.95,"pct":0.99,"hi":172.45,"lo":169.6},"AIG":{"p":74.48,"pct":0.98,"hi":74.94,"lo":74.05},"MET":{"p":89.32,"pct":0.52,"hi":90.29,"lo":88.99},"PRU":{"p":107.65,"pct":1.02,"hi":108.02,"lo":107.01},"TRV":{"p":380.27,"pct":0.73,"hi":384.42,"lo":376.7},"ALL":{"p":256.24,"pct":1.69,"hi":260.13,"lo":253.23},"CB":{"p":354.56,"pct":0.49,"hi":358.27,"lo":353.1},"AON":{"p":320.01,"pct":1.11,"hi":323.21,"lo":316.86},"ICE":{"p":176.31,"pct":1.35,"hi":178.09,"lo":173.87},"CME":{"p":312.28,"pct":1.83,"hi":313.9,"lo":306.81},"NDAQ":{"p":112.26,"pct":1.64,"hi":113.61,"lo":110.63},"MCO":{"p":471.27,"pct":1.17,"hi":476.88,"lo":464.93},"FIS":{"p":24.19,"pct":0.88,"hi":24.44,"lo":23.94},"GPN":{"p":87.83,"pct":2.51,"hi":88.41,"lo":85.69},"ADP":{"p":311.02,"pct":1.47,"hi":315.32,"lo":308.55},"PAYX":{"p":109.81,"pct":1.83,"hi":111.28,"lo":108.22},"GILD":{"p":156.56,"pct":1.29,"hi":156.9,"lo":153.16},"VRTX":{"p":524.96,"pct":-0.64,"hi":531.02,"lo":520.24},"REGN":{"p":1029.9,"pct":0.6,"hi":1035.37,"lo":1012.29},"BSX":{"p":45.01,"pct":-0.73,"hi":46.19,"lo":44.96},"ELV":{"p":370.79,"pct":1.05,"hi":374.32,"lo":366.18},"CI":{"p":254.72,"pct":0.38,"hi":257.27,"lo":253.16},"HUM":{"p":431.75,"pct":0.62,"hi":433.94,"lo":425.06},"CVS":{"p":79.01,"pct":0.95,"hi":79.11,"lo":78.0},"MCK":{"p":1058.97,"pct":2.72,"hi":1077.65,"lo":1044.02},"COP":{"p":129.81,"pct":2.16,"hi":129.98,"lo":127.52},"SLB":{"p":44.82,"pct":3.25,"hi":44.9,"lo":43.48},"EOG":{"p":141.44,"pct":2.05,"hi":141.7,"lo":138.81},"MPC":{"p":359.81,"pct":1.93,"hi":364.25,"lo":355.0},"PSX":{"p":246.47,"pct":2.08,"hi":248.97,"lo":242.58},"VLO":{"p":357.36,"pct":2.84,"hi":359.29,"lo":350.61},"OXY":{"p":50.14,"pct":1.83,"hi":50.17,"lo":49.4},"HAL":{"p":29.4,"pct":2.58,"hi":29.58,"lo":28.73},"BKR":{"p":47.2,"pct":3.19,"hi":47.33,"lo":45.82},"FANG":{"p":169.85,"pct":2.02,"hi":170.08,"lo":167.04},"DVN":{"p":40.93,"pct":2.63,"hi":41.15,"lo":39.98},"SBUX":{"p":104.88,"pct":2.04,"hi":105.88,"lo":102.9},"NKE":{"p":31.75,"pct":-6.65,"hi":33.45,"lo":31.71},"TJX":{"p":140.01,"pct":0.87,"hi":141.6,"lo":138.9},"MAR":{"p":402.97,"pct":1.19,"hi":404.83,"lo":396.23},"HLT":{"p":350.59,"pct":0.02,"hi":354.7,"lo":349.04},"YUM":{"p":165.65,"pct":1.05,"hi":168.43,"lo":163.9},"CMG":{"p":35.73,"pct":3.3,"hi":36.29,"lo":34.52},"DPZ":{"p":368.28,"pct":1.89,"hi":374.0,"lo":363.9},"LULU":{"p":90.66,"pct":-1.85,"hi":92.39,"lo":90.44},"DECK":{"p":75.7,"pct":1.72,"hi":76.69,"lo":74.68},"ROST":{"p":199.29,"pct":0.54,"hi":201.84,"lo":197.22},"DG":{"p":141.21,"pct":0.55,"hi":143.54,"lo":140.93},"DLTR":{"p":151.14,"pct":2.47,"hi":152.04,"lo":148.02},"TGT":{"p":166.83,"pct":2.23,"hi":168.19,"lo":163.58},"KR":{"p":68.76,"pct":2.05,"hi":68.96,"lo":67.74},"LMT":{"p":601.16,"pct":3.18,"hi":601.56,"lo":583.55},"NOC":{"p":560.67,"pct":2.55,"hi":562.3,"lo":546.09},"GD":{"p":367.42,"pct":2.27,"hi":367.88,"lo":359.43},"BA":{"p":156.34,"pct":2.72,"hi":156.84,"lo":151.66},"MMM":{"p":185.43,"pct":2.08,"hi":187.82,"lo":182.06},"EMR":{"p":162.52,"pct":2.02,"hi":163.54,"lo":159.7},"ETN":{"p":335.34,"pct":1.1,"hi":337.55,"lo":329.0},"ITW":{"p":273.67,"pct":0.9,"hi":278.33,"lo":272.35},"CSX":{"p":48.13,"pct":1.97,"hi":48.24,"lo":47.35},"NSC":{"p":317.45,"pct":1.15,"hi":320.29,"lo":314.11},"FDX":{"p":301.16,"pct":0.5,"hi":304.36,"lo":299.72},"UPS":{"p":109.9,"pct":0.68,"hi":111.21,"lo":109.61},"DE":{"p":622.73,"pct":1.5,"hi":631.33,"lo":614.72},"CMI":{"p":433.24,"pct":-0.46,"hi":439.39,"lo":433.03},"PCAR":{"p":103.61,"pct":2.12,"hi":104.68,"lo":101.22},"WM":{"p":236.37,"pct":0.5,"hi":239.05,"lo":235.57},"RSG":{"p":242.76,"pct":0.78,"hi":245.49,"lo":241.23},"CTAS":{"p":224.49,"pct":-0.4,"hi":228.94,"lo":222.78},"SHW":{"p":340.77,"pct":1.27,"hi":344.08,"lo":335.44},"APD":{"p":289.32,"pct":0.17,"hi":292.43,"lo":287.33},"ECL":{"p":302.02,"pct":1.08,"hi":303.38,"lo":297.65},"NEM":{"p":106.12,"pct":1.35,"hi":106.48,"lo":102.11},"FCX":{"p":50.89,"pct":0.79,"hi":51.04,"lo":49.51},"NUE":{"p":266.66,"pct":5.1,"hi":267.24,"lo":252.95},"DOW":{"p":25.62,"pct":-0.5,"hi":26.18,"lo":25.55},"DD":{"p":154.17,"pct":1.35,"hi":155.43,"lo":151.9},"DUK":{"p":125.48,"pct":0.16,"hi":126.08,"lo":124.89},"SO":{"p":91.78,"pct":0.09,"hi":92.27,"lo":91.39},"D":{"p":65.38,"pct":1.24,"hi":65.62,"lo":64.45},"AEP":{"p":124.0,"pct":0.37,"hi":124.38,"lo":122.74},"EXC":{"p":43.43,"pct":0.35,"hi":43.52,"lo":42.74},"XEL":{"p":77.96,"pct":0.52,"hi":78.31,"lo":77.53},"SRE":{"p":78.0,"pct":-0.94,"hi":79.22,"lo":77.86},"PEG":{"p":73.47,"pct":1.02,"hi":73.82,"lo":72.42},"ED":{"p":114.96,"pct":0.97,"hi":115.43,"lo":113.29},"T":{"p":23.62,"pct":3.78,"hi":23.64,"lo":22.8},"TMUS":{"p":164.96,"pct":5.42,"hi":165.08,"lo":158.89},"AMT":{"p":198.26,"pct":1.09,"hi":199.89,"lo":196.97},"PLD":{"p":128.86,"pct":-0.15,"hi":130.75,"lo":128.52},"EQIX":{"p":1054.31,"pct":0.45,"hi":1069.5,"lo":1045.35},"SPG":{"p":221.65,"pct":-0.13,"hi":224.05,"lo":220.77},"O":{"p":58.14,"pct":-0.82,"hi":59.01,"lo":58.14},"PSA":{"p":324.05,"pct":0.23,"hi":326.96,"lo":322.81},"CCI":{"p":90.03,"pct":2.18,"hi":90.78,"lo":88.31},"WELL":{"p":253.47,"pct":-0.39,"hi":258.03,"lo":253.17},"DLR":{"p":172.85,"pct":0.41,"hi":175.38,"lo":170.14},"QCOM":{"p":168.85,"pct":0.5,"hi":170.63,"lo":164.22},"INTC":{"p":58.8,"pct":0.36,"hi":58.88,"lo":55.8},"NXPI":{"p":273.59,"pct":0.3,"hi":275.92,"lo":267.69},"MCHP":{"p":64.51,"pct":1.43,"hi":64.83,"lo":61.94},"ON":{"p":71.8,"pct":1.41,"hi":71.91,"lo":68.68},"SWKS":{"p":81.02,"pct":2.96,"hi":81.54,"lo":77.51},"MPWR":{"p":1537.67,"pct":-0.15,"hi":1545.93,"lo":1478.88},"ENTG":{"p":159.95,"pct":-0.94,"hi":161.83,"lo":153.94},"TER":{"p":245.48,"pct":-3.81,"hi":253.33,"lo":241.73},"ASML":{"p":1434.43,"pct":2.74,"hi":1441.13,"lo":1383.57},"ZS":{"p":284.45,"pct":5.78,"hi":293.5,"lo":275.01},"OKTA":{"p":223.88,"pct":5.22,"hi":229.0,"lo":216.91},"MDB":{"p":270.38,"pct":0.23,"hi":275.88,"lo":268.8},"ESTC":{"p":79.44,"pct":3.69,"hi":79.66,"lo":74.38},"GTLB":{"p":51.44,"pct":3.75,"hi":51.74,"lo":49.22},"HUBS":{"p":160.56,"pct":-1.23,"hi":166.67,"lo":156.26},"BILL":{"p":61.55,"pct":-0.47,"hi":61.9,"lo":61.55},"DT":{"p":51.7,"pct":2.44,"hi":52.01,"lo":50.6},"MELI":{"p":1456.64,"pct":0.78,"hi":1463.49,"lo":1436.0},"SE":{"p":74.94,"pct":4.18,"hi":75.23,"lo":70.81},"PDD":{"p":87.51,"pct":1.41,"hi":88.15,"lo":85.55},"BABA":{"p":83.64,"pct":0.07,"hi":84.25,"lo":82.16},"SPX":{"p":7301.33,"pct":1.46,"hi":7317.13,"lo":7181.06,"h":[7015.6,7019,6996,7023,7032,7049.6,7040.2,7051.7,7031.2,7020.4,7019.4,7043.7,7021.4,6963.9,6955.7,6931.9,6946.2,6931.2,6900,6884.8,6871,6877.4,6941.4,6942.2,6934.4,6934.9,6941.6,6943.3,6933.6,6936.6,6940.6,6900.1,6894.6,6927.6,6982.6,6984.9,6978.2,6987,6982.2,7000.2,7005.6,7011.6,7014.4,7015.4,7030.5,7043,7060,7059.8]},"NAS100":{"p":27826.762,"pct":1.53,"hi":27838.785,"lo":27245.527,"h":[26103,26112.9,25982.4,26069,26076.4,26171.1,26141,26197.5,26126.2,26084.7,26098.6,26226.2,26178.6,25996,26050.6,25960,25991.4,25907.8,25771.5,25673.8,25609.8,25671.5,25995.6,26029.2,26001.7,25989.2,26008.3,26014.6,25996.6,26040,26113.1,25930.4,25831,25955.8,26272,26299.6,26281.1,26335.3,26313.9,26426,26476.6,26515.1,26554.4,26561,26607.4,26698.6,26754.9,26754.3]},"US30":{"p":49574.63,"pct":1.23,"hi":49850.11,"lo":49019.63,"h":[48660.4,48670.4,48596.4,48758.4,48842.9,48911.1,48878.4,48930.8,48825.8,48758.8,48704.4,48830.4,48650.4,48150.4,47990.4,47863,47955.4,47925.4,47709.1,47631.5,47550,47533.7,47877,47857.2,47848,47865,47898.8,47866,47798,47792.8,47745.2,47584.6,47639.6,47817,48044,48027.6,47958,47990.3,47975.8,48064.8,48034.8,48028.3,48031,48042.8,48130.6,48131.8,48210.8,48218]},"US2000":{"p":2687.168,"pct":0.72,"hi":2702.074,"lo":2654.669,"h":[2629.97,2630.97,2624.92,2631.72,2632.82,2637.02,2634.72,2639.525,2634.025,2630.775,2630.875,2638.125,2632.525,2611.02,2609.22,2609.62,2608.27,2596.12,2587.02,2581.99,2579.34,2578.49,2597.19,2596.99,2595.89,2596.595,2596.095,2595.595,2592.895,2596.795,2596.645,2581.09,2575.79,2593.09,2609.99,2611.44,2608.49,2609.45,2608.05,2613.05,2611.95,2611.8,2612.4,2613.45,2616.355,2618.605,2620.555,2623.005]},"VIX":{"p":17.39,"pct":-14.67,"hi":21.19,"lo":17.15},"SPY":{"p":727.39,"pct":1.48,"hi":728.45,"lo":714.69,"h":[700,699.05,700.7,700.45,702.5,703.14,702.9,704.75,702.22,702.3299,700.81,702.85,702.06,697.69,695.59,692.96,691.63,693.215,689.6176,689.1814,687.69,687.7,691.53,692.75,692.6607,692.5498,693.2,694.08,692,692.46,693.21,691.89,690.1,692.23,692.81,697.42,696.11,696.98,697.94,697.12,700.42,700,700,700.64,701.04,702.2026,704.5803,704.22]},"QQQ":{"p":677.9,"pct":1.57,"hi":678.0,"lo":663.33,"h":[635.02,633.44,635.6,634.34,635.7,635.79,636.63,638.36,636.29,636.51,635.2,637.8,637.96,633.63,634.59,632.67,630.27,631.83,628.15,627.9,625.1719,625.47,631.14,632.53,633.1,632.7,632.9,634.19,632.0089,633.43,635.81,635.3,631.65,633.04,633.5821,639.83,638.85,639.91,641.22,639.86,645.66,645.14,645.7733,646.93,646.41,647.9,650.73,650.38]},"DIA":{"p":495.34,"pct":1.28,"hi":497.79,"lo":489.37},"IWM":{"p":266.81,"pct":0.71,"hi":268.25,"lo":263.77},"VTI":{"p":359.8,"pct":1.43,"hi":360.5,"lo":353.94},"VOO":{"p":670.7,"pct":1.48,"hi":671.8,"lo":659.1},"TAIEX":{"p":38437.38,"pct":0.44,"hi":39409.04,"lo":38131.29},"DAX":{"p":25464.88,"pct":1.15,"hi":25483.46,"lo":25156.29},"FTSE":{"p":10684.84,"pct":0.84,"hi":10712.59,"lo":10588.37},"N225":{"p":60482.35,"pct":1.2,"hi":60915.44,"lo":60168.13},"HSI":{"p":22006.64,"pct":0.61,"hi":22194.42,"lo":21929.93},"STOXX50E":{"p":6120.59,"pct":1.15,"hi":6126.81,"lo":6037.41},"FCHI":{"p":8154.31,"pct":0.99,"hi":8168.9,"lo":8057.04},"KS11":{"p":5150.48,"pct":-0.06,"hi":5236.44,"lo":5113.76},"AXJO":{"p":8788.3,"pct":0.73,"hi":8799.1,"lo":8724.4},"GSPTSE":{"p":34779.31,"pct":0.72,"hi":34945.42,"lo":34446.75},"BVSP":{"p":165061.41,"pct":0.02,"hi":165255.08,"lo":163721.63},"IBEX":{"p":19003.5,"pct":0.88,"hi":19050.0,"lo":18763.0},"AEX":{"p":1116.69,"pct":1.33,"hi":1117.45,"lo":1100.61},"XLK":{"p":168.27,"pct":1.69,"hi":168.39,"lo":164.3},"XLF":{"p":54.91,"pct":1.22,"hi":55.27,"lo":54.38},"XLE":{"p":60.05,"pct":2.32,"hi":60.18,"lo":58.98},"XLV":{"p":178.04,"pct":0.13,"hi":179.33,"lo":175.96},"XLI":{"p":165.98,"pct":1.43,"hi":166.99,"lo":163.71},"XLY":{"p":117.67,"pct":2.0,"hi":118.33,"lo":115.3},"XLP":{"p":89.14,"pct":1.27,"hi":89.84,"lo":88.22},"XLU":{"p":42.97,"pct":0.59,"hi":43.14,"lo":42.62},"XLB":{"p":48.96,"pct":1.01,"hi":49.3,"lo":48.33},"XLRE":{"p":44.3,"pct":0.2,"hi":44.83,"lo":44.18},"XLC":{"p":113.99,"pct":2.58,"hi":114.05,"lo":111.5},"SMH":{"p":470.61,"pct":0.5,"hi":471.09,"lo":453.92},"ARKK":{"p":76.7,"pct":2.31,"hi":76.84,"lo":74.21},"EEM":{"p":57.05,"pct":-0.83,"hi":57.25,"lo":56.43},"EFA":{"p":97.66,"pct":0.33,"hi":97.94,"lo":97.28},"FXI":{"p":30.6,"pct":0.56,"hi":30.75,"lo":30.36},"XAUUSD":{"p":3657.2,"pct":0.0,"hi":3657.2,"lo":3657.2,"h":[3660.085,3682.79,3670.85,3687.225,3695.875,3702.71,3696.04,3707.3,3698.405,3701.815,3697.17,3705.475,3683.975,3691.9,3700.35,3719.745,3713.385,3711.5,3703.68,3694.81,3685.27,3673.995,3690.175,3689.47,3679.76,3685.85,3665.85,3664.1,3656.55,3658.23,3641.945,3646.42,3617.42,3622.43,3634.805,3647.01,3660.05,3670.91,3656.555,3672.165,3679.305,3681.04,3676.26,3678.695,3672.255,3683.91,3677.47,3677.9]},"XAGUSD":{"p":42.889,"pct":-1.2253,"hi":0.0,"lo":0.0,"h":[41.9065,42.139,41.9045,42.2565,42.415,42.5745,42.6015,42.877,42.7015,42.8175,42.6235,42.8955,42.5415,42.8335,42.9255,43.236,43.1395,43.032,42.7795,42.4925,42.3295,42.0905,42.7145,42.7075,42.289,42.506,42.0845,42.0045,42.0695,42.2275,42.1665,41.936,41.436,41.6705,42.08,42.2425,42.4475,42.7015,42.4535,42.636,42.806,42.951,42.9995,43.1285,43.087,43.4105,43.2295,43.2205]},"XPT":{"p":1325.42,"pct":0.02,"hi":0.0,"lo":0.0},"XPDUSD":{"p":923.5,"pct":0.6,"hi":0.0,"lo":0.0},"GCF":{"p":3675.1,"pct":-1.59,"hi":3731.8,"lo":3644.2},"SIF":{"p":43.105,"pct":-1.41,"hi":43.655,"lo":42.325},"CLF":{"p":81.6,"pct":0.11,"hi":82.15,"lo":80.33},"NGF":{"p":3.571,"pct":-1.0,"hi":3.653,"lo":3.523},"HGF":{"p":5.4665,"pct":-0.26,"hi":5.5085,"lo":5.4255},"PLF":{"p":1321.1,"pct":0.14,"hi":1323.1,"lo":1291.7},"PAF":{"p":924.5,"pct":0.11,"hi":925.0,"lo":900.0},"CF":{"p":442.0,"pct":0.11,"hi":443.25,"lo":438.5},"WF":{"p":551.75,"pct":-0.14,"hi":555.0,"lo":547.25},"SF":{"p":1269.75,"pct":0.99,"hi":1270.75,"lo":1256.5},"KCF":{"p":287.25,"pct":2.92,"hi":289.75,"lo":281.45},"SBF":{"p":17.76,"pct":0.0,"hi":17.96,"lo":17.7},"CCF":{"p":5595.0,"pct":3.65,"hi":5655.0,"lo":5370.0},"CTF":{"p":91.81,"pct":2.41,"hi":91.87,"lo":89.7},"LCF":{"p":221.45,"pct":1.05,"hi":222.45,"lo":219.3},"LHF":{"p":58.475,"pct":1.08,"hi":58.65,"lo":57.5},"RBF":{"p":2.465,"pct":0.12,"hi":2.4789,"lo":2.4379},"HOF":{"p":3.3523,"pct":0.24,"hi":3.3623,"lo":3.2964},"GLD":{"p":333.99,"pct":-1.53,"hi":335.53,"lo":332.18},"SLV":{"p":38.51,"pct":-1.99,"hi":38.88,"lo":38.04},"PPLT":{"p":11.94,"pct":-0.75,"hi":12.01,"lo":11.86},"PALL":{"p":16.62,"pct":-0.54,"hi":16.71,"lo":16.4},"USO":{"p":136.62,"pct":0.44,"hi":137.6,"lo":136.07,"h":[130.01,129.58,129.5,129.51,129.29,129.73,129.87,130.54,130.39,130.16,129.37,128.13,129.1,129.27,128.49,128.3,127.31,127.49,127.75,127.8525,127.79,127.8,127.47,128.22,128.69,128.29,128.57,127.73,129.02,129.07,130.77,130.88,130.69,130.96,131.43,131.54,132.36,132.12,132.1,132.1356,133.53,134.15,134.21,134.39,133.92,133.87,133.88,134.95]},"BNO":{"p":59.1,"pct":0.97,"hi":59.35,"lo":58.74,"h":[56.43,56.2,56.04,55.83,56.06,55.655,55.77,55.54,55.48,55.375,55.51,55.38,55.75,55.75,55.19,55.17,54.8,54.98,55.01,54.81,54.535,54.37,54.4,54.52,54.415,54.57,54.8,55,54.84,54.9418,54.7,55.23,55.52,56.14,55.91,55.96,56.33,56.42,56.66,56.785,56.72,56.7961,57.61,57.69,57.58,57.41,57.31,57.4]},"UNG":{"p":10.17,"pct":-1.07,"hi":10.23,"lo":10.09,"h":[11,10.995,10.97,10.97,10.91,10.89,10.96,11.04,10.9,10.91,10.95,10.93,10.87,11.01,11.0601,10.91,10.795,10.75,10.845,10.8589,10.8868,10.87,11.03,10.96,10.9,10.94,11.05,11.03,11.07,10.98,10.9699,11.19,10.96,10.9901,10.98,10.95,10.9,10.95,10.95,10.9523,11.03,11.03,10.96,10.859,10.85,10.89,10.9207,10.84]},"CPER":{"p":32.37,"pct":-0.83,"hi":32.51,"lo":32.27,"h":[32.56,32.7,32.74,32.26,32.28,32.46,32.38,32.44,32.58,32.54,32.5,32.49,32.49,32,32.01,31.82,31.86,31.81,31.6,31.53,31.54,31.53,31.53,31.47,31.8,31.27,31.22,31.565,31.58,31.52,31.56,31.6,31.68,31.621,32.13,31.59,31.5399,31.39,31.39,31.43,31.56,31.68,31.68,32.0888,32.1336,32.21,32.45,32.35]},"DBA":{"p":26.24,"pct":0.73,"hi":26.31,"lo":26.15},"WEAT":{"p":20.11,"pct":0.4,"hi":20.17,"lo":19.93},"CORN":{"p":16.83,"pct":0.66,"hi":16.91,"lo":16.68},"SOYB":{"p":26.68,"pct":1.02,"hi":26.68,"lo":26.47},"URA":{"p":30.29,"pct":0.66,"hi":30.45,"lo":29.62},"LIT":{"p":55.65,"pct":-0.57,"hi":55.84,"lo":55.02},"REMX":{"p":46.03,"pct":-0.93,"hi":46.17,"lo":45.25},"GDX":{"p":77.07,"pct":-0.25,"hi":77.64,"lo":74.94},"SIL":{"p":69.64,"pct":0.12,"hi":70.4,"lo":67.26},"COPX":{"p":60.99,"pct":-0.65,"hi":61.34,"lo":60.16},"EURUSD":{"p":1.0665,"pct":0.0,"hi":0.0,"lo":0.0,"h":[1.07412,1.07415,1.07406,1.07378,1.07375,1.07298,1.07405,1.07304,1.07408,1.07314,1.07344,1.07454,1.07486,1.0761,1.07751,1.0772,1.07661,1.07621,1.07628,1.07609,1.07573,1.07452,1.07418,1.07382,1.07382,1.0738,1.0719,1.07163,1.07037,1.07063,1.071,1.06923,1.06741,1.06664,1.06661,1.06661,1.06673,1.06688,1.0672,1.06764,1.06788,1.06798,1.06773,1.06792,1.06788,1.07,1.07018,1.06983]},"USDJPY":{"p":161.78,"pct":0.17,"hi":0.0,"lo":0.0,"h":[161.868,161.851,161.76,161.81,161.878,161.85,161.808,161.87,161.914,162.019,162.034,161.932,161.942,161.818,161.766,161.776,161.766,161.828,161.802,161.78,161.817,161.952,162.003,161.99,162.067,162.15,162.064,162.116,162.042,162.038,161.871,162.124,162.221,162.2,162.243,162.195,162.157,162.153,162.09,162.116,162.142,162.152,162.116,162.161,162.095,161.962,161.938,161.937]},"GBPUSD":{"p":1.2771,"pct":-0.1175,"hi":0.0,"lo":0.0,"h":[1.28444,1.28426,1.28422,1.28417,1.28379,1.28268,1.28346,1.28419,1.28258,1.28239,1.28211,1.28318,1.284,1.28494,1.28485,1.28516,1.28494,1.28442,1.28402,1.28386,1.2823,1.2823,1.28176,1.28134,1.2787,1.27746,1.27824,1.2762,1.27408,1.27629,1.27716,1.274,1.2741,1.2739,1.27472,1.27562,1.27556,1.27582,1.27587,1.27643,1.27704,1.27679,1.27676,1.27664,1.27669,1.27897,1.27839,1.27852]},"AUDUSD":{"p":0.646,"pct":0.19,"hi":0.0,"lo":0.0,"h":[0.64504,0.64485,0.64413,0.64448,0.645,0.64602,0.64474,0.64457,0.6442,0.64421,0.64384,0.64445,0.64452,0.64401,0.64387,0.64434,0.64372,0.64374,0.64299,0.64334,0.64195,0.6424,0.64243,0.64141,0.64142,0.64044,0.64073,0.64002,0.63979,0.64026,0.63949,0.63826,0.63811,0.63789,0.63848,0.63882,0.63899,0.6389,0.64056,0.6409,0.64038,0.64061,0.6403,0.64051,0.64026,0.64176,0.64212,0.64172]},"USDCHF":{"p":0.8691,"pct":0.0,"hi":0.0,"lo":0.0,"h":[0.86678,0.86716,0.86744,0.86788,0.86822,0.86799,0.86652,0.8675,0.8683,0.86876,0.86902,0.86856,0.86822,0.86786,0.86736,0.86734,0.86725,0.86738,0.86805,0.8677,0.86904,0.86938,0.87024,0.87022,0.87004,0.87112,0.87092,0.87126,0.87144,0.8714,0.87113,0.87197,0.87362,0.87403,0.87358,0.87294,0.87268,0.87274,0.87249,0.87271,0.87242,0.87285,0.87276,0.87297,0.8726,0.86895,0.86877,0.86894]},"USDCAD":{"p":1.4423,"pct":-0.1179,"hi":0.0,"lo":0.0,"h":[1.44276,1.44279,1.44304,1.44313,1.44324,1.44274,1.44291,1.44252,1.44333,1.44413,1.44259,1.44081,1.4405,1.44118,1.44138,1.44087,1.44165,1.44174,1.44243,1.44207,1.44374,1.44387,1.44433,1.4447,1.44441,1.44538,1.44565,1.44664,1.44566,1.44434,1.44559,1.44724,1.44862,1.44867,1.44801,1.44798,1.44812,1.44817,1.44776,1.44731,1.44634,1.44657,1.44666,1.44681,1.44684,1.44414,1.44547,1.44477]},"NZDUSD":{"p":0.5345,"pct":0.0,"hi":0.0,"lo":0.0,"h":[0.53472,0.5352,0.53486,0.5349,0.53474,0.53514,0.53504,0.53498,0.53509,0.53522,0.53462,0.53582,0.53632,0.53626,0.53629,0.5367,0.53665,0.53658,0.536,0.53562,0.53508,0.53526,0.53485,0.53452,0.53442,0.53359,0.53397,0.53339,0.53314,0.5339,0.53357,0.53216,0.53176,0.53165,0.53198,0.5327,0.53176,0.53164,0.53163,0.53162,0.53211,0.53185,0.53186,0.5312,0.53092,0.53218,0.53239,0.53217]},"EURGBP":{"p":0.835,"pct":-0.3832,"hi":0.0,"lo":0.0,"h":[0.8363,0.8362,0.83617,0.83605,0.83582,0.8368,0.8367,0.83646,0.83718,0.83691,0.83731,0.83794,0.8375,0.83778,0.83814,0.83829,0.83834,0.83796,0.83796,0.83813,0.83788,0.83776,0.83808,0.83814,0.83998,0.8397,0.83878,0.83926,0.83968,0.83878,0.83826,0.83857,0.8376,0.83726,0.83664,0.83626,0.83665,0.83634,0.8367,0.83638,0.83616,0.8363,0.8363,0.83616,0.83726,0.83712,0.83717,0.83708]},"EURJPY":{"p":172.54,"pct":-0.3767,"hi":0.0,"lo":0.0},"GBPJPY":{"p":206.61,"pct":0.05,"hi":0.0,"lo":0.0},"AUDJPY":{"p":104.51,"pct":0.35,"hi":0.0,"lo":0.0},"EURCHF":{"p":0.9269,"pct":-0.3021,"hi":0.0,"lo":0.0},"EURAUD":{"p":1.6507,"pct":-0.7148,"hi":0.0,"lo":0.0},"EURNZD":{"p":1.9935,"pct":-0.5418,"hi":0.0,"lo":0.0},"GBPAUD":{"p":1.9766,"pct":-0.2884,"hi":0.0,"lo":0.0},"GBPCHF":{"p":1.1099,"pct":0.13,"hi":0.0,"lo":0.0},"AUDNZD":{"p":1.2075,"pct":0.19,"hi":0.0,"lo":0.0},"CADJPY":{"p":112.16,"pct":0.29,"hi":0.0,"lo":0.0},"CHFJPY":{"p":186.08,"pct":-0.0752,"hi":0.0,"lo":0.0},"NZDJPY":{"p":86.47,"pct":0.1,"hi":0.0,"lo":0.0},"EURCAD":{"p":1.5382,"pct":-0.6631,"hi":0.0,"lo":0.0},"GBPCAD":{"p":1.842,"pct":-0.2334,"hi":0.0,"lo":0.0},"AUDCAD":{"p":0.9317,"pct":0.06,"hi":0.0,"lo":0.0},"USDCNY":{"p":6.703,"pct":-0.0328,"hi":0.0,"lo":0.0},"USDHKD":{"p":7.8352,"pct":0.0,"hi":7.8352,"lo":7.8354},"USDSGD":{"p":1.3024,"pct":0.0,"hi":0.0,"lo":0.0},"USDKRW":{"p":1344.04,"pct":0.0752,"hi":1344.04,"lo":1345.7},"USDTWD":{"p":33.072,"pct":-0.0967,"hi":33.072,"lo":33.131},"USDINR":{"p":92.305,"pct":0.0,"hi":0.0,"lo":0.0},"USDMXN":{"p":20.11,"pct":1.02,"hi":0.0,"lo":0.0},"USDBRL":{"p":5.6782,"pct":0.19,"hi":0.0,"lo":0.0},"USDZAR":{"p":17.7238,"pct":0.35,"hi":0.0,"lo":0.0},"USDSEK":{"p":10.5399,"pct":-0.0901,"hi":0.0,"lo":0.0},"USDNOK":{"p":9.9872,"pct":-0.3274,"hi":0.0,"lo":0.0},"USDDKK":{"p":7.0078,"pct":0.54,"hi":0.0,"lo":0.0},"USDPLN":{"p":4.1464,"pct":0.07,"hi":0.0,"lo":0.0},"USDTRY":{"p":51.365,"pct":0.02,"hi":51.365,"lo":51.425},"USDTHB":{"p":34.2,"pct":0.0,"hi":34.2,"lo":34.29},"USDIDR":{"p":18395.0,"pct":-0.1359,"hi":0.0,"lo":0.0},"USDPHP":{"p":64.045,"pct":-0.0265,"hi":0.0,"lo":0.0},"USDMYR":{"p":4.182,"pct":0.05,"hi":0.0,"lo":0.0},"USDILS":{"p":3.3178,"pct":-0.0181,"hi":0.0,"lo":0.0},"USDHUF":{"p":342.78,"pct":0.003,"hi":342.78,"lo":343.59},"USDCZK":{"p":22.939,"pct":0.0,"hi":22.939,"lo":22.979},"BTC":{"p":47165.79,"pct":5.612,"hi":47478.0,"lo":43817.8,"h":[45524.88,45666.32,45191.16,44750.24,44070.31,44196.56,44577.49,44931.47,45408.52,45645.99,45808.68,45063.62,44880.89,44919.59,45360.05,45474.36,45281.6,45313.82,44306.35,44472.42,44576.98,44690.55,45060.34,44756.42,44243.55,44559.11,43821,43736.03,44223.89,43935.8,43445.97,42846.71,42915.94,42690.25,43788.79,43832.99,44127.71,44008.79,44373.33,45042.04,44858.99,45071.67,45107.72,45112.64,45160.3,44977.24,45428.95,45763.13]},"ETH":{"p":1567.03,"pct":8.617,"hi":1589.97,"lo":1419.53,"h":[1389.01,1393.61,1381.12,1379.93,1369.21,1368.18,1368.74,1374.31,1385.67,1395.15,1398.36,1390.43,1383.92,1387.77,1403.24,1408.16,1406.67,1406.14,1381.24,1389.55,1386.16,1398.67,1410.25,1405.67,1393.48,1387.48,1368.89,1367.78,1375.03,1373.71,1338.48,1315.1,1315.76,1321.21,1352.19,1354.25,1353.91,1356.44,1370.29,1393.23,1394.14,1398.41,1403.28,1405.83,1406.93,1412.55,1423.44,1434.62]},"SOL":{"p":59.9,"pct":7.928,"hi":60.66,"lo":54.66,"h":[55.54,55.66,55.29,55.49,55.02,55.22,55.48,55.56,55.78,55.99,56.3,55.84,55.33,55.46,55.85,56.16,55.79,55.79,54.89,55.05,55.14,55.71,56.04,55.79,55.36,55.81,55.18,55.29,55.4,55.1,54.47,53.67,53.62,53.17,53.84,53.93,54.31,54.28,54.45,55.22,55.26,55.58,55.7,55.95,56.29,56.47,56.82,57.06]},"XRP-USD":{"p":0.798,"pct":4.491,"hi":0.8028,"lo":0.7483,"h":[0.748,0.7485,0.7425,0.742,0.7353,0.7356,0.7385,0.7425,0.7501,0.7526,0.7566,0.7502,0.7432,0.7451,0.7519,0.7527,0.7555,0.7547,0.7415,0.7385,0.7417,0.7448,0.7478,0.7419,0.7403,0.7446,0.7366,0.7369,0.7372,0.734,0.7279,0.7208,0.7209,0.718,0.7319,0.7301,0.7327,0.7329,0.7345,0.742,0.7413,0.7453,0.7489,0.7543,0.7564,0.7578,0.7627,0.7678]},"BNB":{"p":455.5,"pct":4.93,"hi":457.63,"lo":428.1,"h":[434.6,435.96,433.7,429.33,422,422.04,423.55,425.7,429.64,432.73,437.06,432.15,431.1,432.11,435.6,437.96,437.39,437.96,430.75,430.65,431.6,433.76,435.37,434.19,431.07,430.86,426.62,426.2,428.31,426.49,422.88,418.76,419.1,417.95,426.8,426.95,429.76,429.13,431.44,435.05,433.61,434.55,434.5,434.2,433.8,432.5,434.7,436.8]},"DOGE":{"p":0.05043,"pct":9.654,"hi":0.05059,"lo":0.04531},"ADA":{"p":0.1353,"pct":6.368,"hi":0.1365,"lo":0.125,"h":[0.1177,0.118,0.118,0.1181,0.1171,0.1175,0.1185,0.1198,0.1201,0.1216,0.1225,0.121,0.1209,0.1206,0.1209,0.1215,0.1212,0.1216,0.1196,0.1201,0.1201,0.1219,0.122,0.1209,0.1204,0.1213,0.1198,0.1203,0.1198,0.1198,0.1189,0.1176,0.1173,0.1173,0.1197,0.1197,0.1199,0.1201,0.1202,0.1216,0.1215,0.1224,0.1239,0.1248,0.125,0.1259,0.1273,0.1289]},"TRX":{"p":0.283,"pct":0.569,"hi":0.2831,"lo":0.2803,"h":[0.2783,0.2789,0.2789,0.2784,0.2768,0.2766,0.2775,0.2775,0.2785,0.2778,0.279,0.2788,0.2791,0.279,0.2796,0.2802,0.2801,0.2802,0.2792,0.2797,0.2795,0.2804,0.2816,0.2814,0.2822,0.2828,0.2816,0.2815,0.2816,0.2815,0.2803,0.2794,0.2788,0.2794,0.2795,0.2797,0.2812,0.2801,0.2802,0.2797,0.28,0.2798,0.2793,0.2804,0.2797,0.2792,0.2778,0.2786]},"LINK":{"p":7.991,"pct":5.186,"hi":8.088,"lo":7.474},"AVAX":{"p":6.178,"pct":4.836,"hi":6.218,"lo":5.823,"h":[5.538,5.526,5.521,5.514,5.471,5.484,5.465,5.513,5.524,5.562,5.588,5.535,5.513,5.509,5.581,5.603,5.584,5.579,5.502,5.518,5.536,5.578,5.611,5.608,5.58,5.642,5.59,5.635,5.585,5.61,5.522,5.512,5.459,5.492,5.592,5.598,5.646,5.669,5.733,5.802,5.816,5.821,5.86,5.86,5.887,5.9,5.892,5.956]},"DOT":{"p":0.595,"pct":4.938,"hi":0.601,"lo":0.561,"h":[0.534,0.534,0.54,0.546,0.543,0.544,0.542,0.544,0.54,0.557,0.553,0.546,0.543,0.538,0.54,0.544,0.541,0.543,0.534,0.537,0.542,0.549,0.545,0.544,0.546,0.548,0.541,0.545,0.539,0.536,0.531,0.525,0.522,0.523,0.532,0.53,0.527,0.53,0.533,0.543,0.544,0.549,0.551,0.549,0.555,0.558,0.558,0.567]},"LTC-USD":{"p":43.26,"pct":6.186,"hi":43.87,"lo":40.11,"h":[39.98,39.51,39.53,39.47,39.15,38.99,38.72,38.59,38.58,38.91,39.71,39.49,39.23,39.51,39.82,40.23,40.1,39.89,40.67,40.68,41.6,42.34,42.73,42.43,41.9,42.02,41.24,41.13,41.05,41.07,40.73,40.39,40.26,40.31,40.98,40.61,40.13,40.25,39.88,40.29,40.34,40.2,40.19,39.97,40.17,40.03,40.46,40.94]},"BCH":{"p":185.7,"pct":5.872,"hi":188.8,"lo":171.6},"NEAR":{"p":2.415,"pct":7.286,"hi":2.464,"lo":2.227,"h":[2.253,2.274,2.273,2.305,2.3,2.278,2.275,2.297,2.309,2.329,2.339,2.294,2.292,2.272,2.317,2.368,2.364,2.351,2.335,2.328,2.352,2.358,2.326,2.305,2.282,2.284,2.254,2.265,2.223,2.211,2.168,2.153,2.141,2.137,2.193,2.22,2.238,2.242,2.246,2.279,2.278,2.299,2.308,2.298,2.304,2.311,2.323,2.339]},"UNI":{"p":4.472,"pct":10.995,"hi":4.5,"lo":3.958},"APT":{"p":0.3818,"pct":11.053,"hi":0.3892,"lo":0.3416},"ICP":{"p":1.535,"pct":6.376,"hi":1.545,"lo":1.431},"ETC":{"p":5.05,"pct":7.906,"hi":5.14,"lo":4.63},"XLM":{"p":0.1199,"pct":2.391,"hi":0.1222,"lo":0.1142,"h":[0.1182,0.1184,0.1183,0.1185,0.1176,0.1178,0.1179,0.1182,0.1191,0.1189,0.1196,0.1191,0.1178,0.1179,0.1186,0.1187,0.1188,0.1187,0.1168,0.1173,0.1172,0.1173,0.1169,0.1165,0.1161,0.1163,0.1156,0.1156,0.1151,0.1149,0.1138,0.1128,0.1124,0.1119,0.1133,0.1132,0.1133,0.1137,0.1132,0.1144,0.1146,0.1153,0.1167,0.1177,0.1175,0.1173,0.1188,0.1194]},"HBAR":{"p":0.04862,"pct":3.911,"hi":0.04918,"lo":0.04605},"FIL":{"p":0.4668,"pct":9.887,"hi":0.4827,"lo":0.4193},"ARB":{"p":0.1111,"pct":6.011,"hi":0.1126,"lo":0.1032},"OP":{"p":0.0653,"pct":2.512,"hi":0.0664,"lo":0.0631},"INJ":{"p":5.038,"pct":6.579,"hi":5.1,"lo":4.68},"SUI":{"p":0.6169,"pct":9.632,"hi":0.6249,"lo":0.556},"SEI":{"p":0.03143,"pct":4.453,"hi":0.0318,"lo":0.02962},"TIA":{"p":0.2559,"pct":4.877,"hi":0.2617,"lo":0.241},"ATOM":{"p":0.993,"pct":7.235,"hi":1.002,"lo":0.921},"IMX":{"p":0.0755,"pct":4.716,"hi":0.0769,"lo":0.0718},"STX":{"p":0.1978,"pct":5.719,"hi":0.2024,"lo":0.184},"PEPE":{"p":4e-06,"pct":10.582,"hi":4e-06,"lo":4e-06},"WIF":{"p":0.1212,"pct":8.021,"hi":0.1223,"lo":0.1105},"BONK":{"p":2e-06,"pct":6.218,"hi":2e-06,"lo":2e-06},"FLOKI":{"p":1.6e-05,"pct":4.528,"hi":1.7e-05,"lo":1.5e-05},"SHIB":{"p":3e-06,"pct":5.047,"hi":3e-06,"lo":3e-06},"RENDER":{"p":1.088,"pct":5.94,"hi":1.104,"lo":1.025},"FET":{"p":0.0908,"pct":0.889,"hi":0.0925,"lo":0.0862},"TAO":{"p":178.5,"pct":12.194,"hi":180.9,"lo":155.2},"WLD":{"p":0.2564,"pct":14.515,"hi":0.2734,"lo":0.2187},"JUP":{"p":0.2043,"pct":6.24,"hi":0.2068,"lo":0.1904},"PYTH":{"p":0.04425,"pct":10.075,"hi":0.04432,"lo":0.03977},"ENA":{"p":0.1231,"pct":7.793,"hi":0.125,"lo":0.1126},"ONDO":{"p":0.223,"pct":8.622,"hi":0.2261,"lo":0.2028},"PENDLE":{"p":0.94,"pct":9.685,"hi":0.954,"lo":0.851},"ETHFI":{"p":0.3865,"pct":3.039,"hi":0.3944,"lo":0.371},"LDO":{"p":0.2247,"pct":8.972,"hi":0.2278,"lo":0.2044},"AAVE":{"p":96.45,"pct":4.394,"hi":100.02,"lo":90.95},"CRV":{"p":0.1364,"pct":5.491,"hi":0.1384,"lo":0.1278},"SNX":{"p":0.1171,"pct":4.181,"hi":0.1181,"lo":0.1112},"COMP":{"p":10.54,"pct":3.74,"hi":10.78,"lo":9.96},"SUSHI":{"p":0.1288,"pct":4.715,"hi":0.1301,"lo":0.121},"GRT":{"p":0.01462,"pct":3.835,"hi":0.01485,"lo":0.01384},"SAND":{"p":0.03026,"pct":6.737,"hi":0.03059,"lo":0.02806},"MANA":{"p":0.0506,"pct":3.055,"hi":0.0513,"lo":0.0484},"AXS":{"p":0.55,"pct":3.774,"hi":0.555,"lo":0.525},"GALA":{"p":0.001004,"pct":-8.81,"hi":0.001149,"lo":0.000887},"ENJ":{"p":0.01598,"pct":2.305,"hi":0.01615,"lo":0.01545},"CHZ":{"p":0.00687,"pct":4.091,"hi":0.00695,"lo":0.00653},"FLOW":{"p":0.01159,"pct":4.509,"hi":0.01166,"lo":0.01102},"XTZ":{"p":0.1901,"pct":5.787,"hi":0.194,"lo":0.1789},"EOS":{"p":0.7799,"pct":-0.662,"hi":0.7996,"lo":0.768},"NEO":{"p":1.415,"pct":5.993,"hi":1.432,"lo":1.325},"IOTA":{"p":0.0259,"pct":1.969,"hi":0.0263,"lo":0.023},"KAVA":{"p":0.02767,"pct":5.45,"hi":0.02797,"lo":0.0248},"RUNE":{"p":0.453,"pct":3.899,"hi":0.461,"lo":0.429},"THETA":{"p":0.1191,"pct":4.749,"hi":0.1204,"lo":0.1127},"ALGO":{"p":0.1051,"pct":0.864,"hi":0.1084,"lo":0.1002},"VET":{"p":0.004304,"pct":10.218,"hi":0.00436,"lo":0.00388},"QNT":{"p":122.71,"pct":4.666,"hi":125.64,"lo":115.24},"EGLD":{"p":2.492,"pct":3.146,"hi":2.606,"lo":2.408},"MINA":{"p":0.03863,"pct":7.246,"hi":0.03989,"lo":0.03558},"ROSE":{"p":0.00369,"pct":5.429,"hi":0.00376,"lo":0.00348},"CELO":{"p":0.05,"pct":5.285,"hi":0.05088,"lo":0.04703},"ZIL":{"p":0.000885,"pct":6.755,"hi":0.000974,"lo":0.000816},"HOT":{"p":0.000299,"pct":4.545,"hi":0.000303,"lo":0.000283},"BAT":{"p":0.069,"pct":12.013,"hi":0.0705,"lo":0.0613},"ZRX":{"p":0.0669,"pct":4.044,"hi":0.0675,"lo":0.0634},"TON":{"p":1.6,"pct":-0.187,"hi":1.614,"lo":1.585},"HYPE":{"p":66.48,"pct":4.364,"hi":67.25,"lo":63.09},"VIRTUAL":{"p":0.315,"pct":16.322,"hi":0.3353,"lo":0.2677},"PENGU":{"p":0.00342,"pct":5.166,"hi":0.003479,"lo":0.003209},"NOT":{"p":0.000287,"pct":1.413,"hi":0.000295,"lo":0.000274},"AR":{"p":2.179,"pct":15.597,"hi":2.189,"lo":1.858},"KAIA":{"p":0.02804,"pct":4.122,"hi":0.02829,"lo":0.02656},"MKR":{"p":1813.7,"pct":0.761,"hi":1830.0,"lo":1780.6},"SKY":{"p":0.04673,"pct":2.276,"hi":0.04764,"lo":0.04453},"GNO":{"p":67.17,"pct":0.932,"hi":68.73,"lo":64.22},"LRC":{"p":0.01879,"pct":-4.23,"hi":0.01999,"lo":0.0183},"ENS":{"p":3.09,"pct":8.042,"hi":3.15,"lo":2.83},"SSV":{"p":1.803,"pct":8.094,"hi":1.809,"lo":1.651},"FXS":{"p":0.812,"pct":-4.807,"hi":0.855,"lo":0.811},"YFI":{"p":1490.0,"pct":6.81,"hi":1503.0,"lo":1378.0},"BAL":{"p":0.967,"pct":-3.685,"hi":1.004,"lo":0.921},"CVX-USD":{"p":0.918,"pct":6.993,"hi":0.931,"lo":0.849},"GMX":{"p":7.23,"pct":6.953,"hi":7.24,"lo":6.68},"DYDX":{"p":0.05616,"pct":2.109,"hi":0.05692,"lo":0.05374},"PERP":{"p":0.125,"pct":4.69,"hi":0.1273,"lo":0.1188},"BLUR":{"p":0.00292,"pct":0.69,"hi":0.00298,"lo":0.00285},"MAGIC":{"p":0.0786,"pct":11.807,"hi":0.082,"lo":0.0701},"APE":{"p":0.0528,"pct":2.524,"hi":0.0533,"lo":0.0499}};
+    var MCAP_SNAPSHOT_TIME = "2026-12-19 23:45";
+    var MCAP_SNAPSHOT = {"NVDA":3389000000000,"ANT":2073000000000,"AAPL":4908000000000,"MSFT":3358000000000,"AMZN":2859000000000,"GOOGL":3388000000000,"META":1850000000000,"TSLA":1555000000000,"AMD":841102000000,"AVGO":1871000000000,"NFLX":252662000000,"TSM":1842000000000,"JPM":807916000000,"BRK.B":1242000000000,"LLY":1237000000000,"V":793424000000,"MA":570446000000,"UNH":311171000000,"XOM":629465000000,"COST":461977000000,"HD":331487000000,"PG":403943000000,"JNJ":611722000000,"ABBV":504071000000,"WMT":964311000000,"BAC":321274000000,"ORCL":378178000000,"CRM":125497000000,"CVX":394205000000,"KO":401712000000,"PEP":189925000000,"MRK":335323000000,"ACN":131232000000,"MCD":199455000000,"CSCO":516342000000,"ABT":181733000000,"LIN":226856000000,"TMO":263952000000,"DHR":164042000000,"WFC":235345000000,"DIS":220541000000,"VZ":207686000000,"TXN":274040000000,"PM":282023000000,"NEE":172482000000,"AMGN":257225000000,"HON":72199000000,"IBM":261402000000,"CAT":261337000000,"GE":350761000000,"UNP":167531000000,"RTX":272182000000,"LOW":122421000000,"SPGI":133740000000,"BLK":179256000000,"BKNG":113950000000,"SYK":110534000000,"MDT":114312000000,"ADI":177215000000,"PLTR":492164000000,"2330.TW":1666243347847,"2317.TW":94702467344,"2454.TW":176161103048,"2308.TW":82456458636,"2382.TW":34893565554,"2881.TW":60655539429,"2882.TW":46141751330,"2891.TW":32202467344,"2412.TW":40457184325,"2303.TW":32686260281,"3711.TW":71389695210,"3034.TW":8117259313,"2379.TW":10958061200,"3231.TW":15400701500,"2357.TW":17248427673,"2395.TW":20391267537,"2886.TW":20071178036,"2884.TW":20364447267,"1216.TW":13263546202,"1301.TW":11106162313,"2002.TW":8346335269,"2603.TW":16464320271,"2615.TW":8357674165,"3008.TW":15938467586,"6669.TW":28254747218,"2345.TW":31779148524,"0700.HK":395650398203,"9988.HK":207014498673,"3690.HK":53083648152,"1810.HK":79570527874,"1299.HK":92042704717,"0005.HK":259342454564,"0388.HK":56893378599,"2318.HK":114674928528,"9618.HK":37264524198,"1024.HK":11702190116,"0883.HK":131330406371,"0939.HK":335154176026,"INTU":73181000000,"ISRG":144720000000,"AMAT":258383000000,"MU":1033000000000,"LRCX":246312000000,"KLAC":199119000000,"SNPS":91620000000,"CDNS":88989000000,"MRVL":153861000000,"ARM":208918000000,"SMCI":17179000000,"DELL":220886000000,"ANET":285782000000,"PANW":400196000000,"CRWD":262947000000,"FTNT":139463000000,"DDOG":73335000000,"NET":134336000000,"SNOW":105036000000,"TEAM":32159000000,"WDAY":39034000000,"NOW":82504000000,"ADBE":79821000000,"SHOP":213190000000,"XYZ":44644000000,"PYPL":45994000000,"COIN":24800000000,"HOOD":65862000000,"MSTR":25441000000,"APP":162914000000,"UBER":122167000000,"ABNB":110021000000,"DASH":74844000000,"RBLX":51424000000,"U":22165000000,"PATH":4783000000,"AI":785765000,"SOUN":1328000000,"IONQ":16997000000,"RGTI":4528000000,"QBTS":3960000000,"MARA":1953000000,"RIOT":6900000000,"CLSK":1433000000,"HUT":7822000000,"CIFR":3578000000,"TTD":7330000000,"SNAP":9600000000,"PINS":11338000000,"EA":482076023,"TTWO":39317000000,"GS":237359000000,"MS":262920000000,"C":182800000000,"SCHW":160139000000,"AXP":202654000000,"USB":81650000000,"PNC":78995000000,"TFC":50456000000,"COF":102832000000,"AIG":38613000000,"MET":56132000000,"PRU":36924000000,"TRV":77935000000,"ALL":63406000000,"CB":135470000000,"AON":67892000000,"ICE":98532000000,"CME":111775000000,"NDAQ":62300000000,"MCO":81247000000,"FIS":12469000000,"GPN":23243000000,"ADP":122778000000,"PAYX":39090000000,"GILD":194187000000,"VRTX":133097000000,"REGN":106541000000,"BSX":65241000000,"ELV":80111000000,"CI":67119000000,"HUM":51855000000,"CVS":101091000000,"MCK":122265000000,"COP":153479000000,"SLB":66156000000,"EOG":73334000000,"MPC":97970000000,"PSX":96141000000,"VLO":99662000000,"OXY":50135000000,"HAL":24318000000,"BKR":46873000000,"FANG":47417000000,"DVN":46648000000,"SBUX":119574000000,"NKE":47159000000,"TJX":153191000000,"MAR":103767000000,"HLT":78008000000,"YUM":44437000000,"CMG":45198000000,"DPZ":12115000000,"LULU":10248000000,"DECK":10104000000,"ROST":63383000000,"DG":30839000000,"DLTR":28100000000,"TGT":75531000000,"KR":40080000000,"LMT":138871000000,"NOC":79651000000,"GD":99286000000,"BA":123892000000,"MMM":95817000000,"EMR":89158000000,"ETN":130280000000,"ITW":77777000000,"CSX":88723000000,"NSC":71305000000,"FDX":70531000000,"UPS":93576000000,"DE":167904000000,"CMI":59388000000,"PCAR":54551000000,"WM":93989000000,"RSG":73954000000,"CTAS":89139000000,"SHW":82326000000,"APD":64430000000,"ECL":84707000000,"NEM":110279000000,"FCX":73024000000,"NUE":59984000000,"DOW":18546000000,"DD":20433000000,"DUK":97838000000,"SO":106856000000,"D":57506000000,"AEP":67521000000,"EXC":44946000000,"XEL":50041000000,"SRE":51021000000,"PEG":36626000000,"ED":42671000000,"T":159116000000,"TMUS":174738000000,"AMT":91946000000,"PLD":122490000000,"EQIX":104364000000,"SPG":71476000000,"O":55291000000,"PSA":60547000000,"CCI":38306000000,"WELL":185948000000,"DLR":65394000000,"QCOM":180670000000,"INTC":312522000000,"NXPI":68959000000,"MCHP":35108000000,"ON":27951000000,"SWKS":19028000000,"MPWR":74989000000,"ENTG":24440000000,"TER":38326000000,"ASML":556771000000,"ZS":46686000000,"OKTA":39171000000,"MDB":21768000000,"ESTC":8397000000,"GTLB":8554000000,"HUBS":7841000000,"BILL":5296000000,"DT":14835000000,"MELI":73847000000,"SE":42488000000,"PDD":124561000000,"BABA":208223000000,"BTC":952869862108,"ETH":191204816176,"SOL":35958165576,"XRP-USD":50824650865,"BNB":59967871419,"DOGE":7886328898,"ADA":5045997274,"TRX":26877095315,"LINK":6206435060,"AVAX":2744118389,"DOT":1018197126,"LTC-USD":3354213994,"BCH":3731109306,"NEAR":3139721592,"UNI":2704657259,"APT":337710986,"ICP":859492798,"ETC":800159557,"XLM":4273486604,"HBAR":2142978685,"FIL":399444332,"ARB":796004937,"OP":147095521,"INJ":505342801,"SUI":2505821420,"SEI":210178473,"TIA":255646106,"ATOM":543408969,"IMX":68092212,"STX":379159209,"PEPE":1737624844,"WIF":120028803,"BONK":180012002,"FLOKI":159094254,"SHIB":1947955721,"RENDER":607159108,"FET":210224415,"TAO":2106949869,"WLD":997576607,"JUP":671184654,"PYTH":347108360,"ENA":1725725256,"ONDO":1081438767,"PENDLE":163639736,"ETHFI":384747437,"LDO":183700178,"AAVE":1478594026,"CRV":216521655,"SNX":67456669,"COMP":104473818,"SUSHI":36869512,"GRT":161567735,"SAND":88058166,"MANA":98509431,"AXS":96114799,"GALA":52538003,"ENJ":32185023,"CHZ":72957110,"FLOW":19797272,"XTZ":215049678,"NEO":99522333,"IOTA":122194583,"KAVA":29544855,"RUNE":149316268,"THETA":118925117,"ALGO":961170312,"VET":383895333,"QNT":1777713292,"EGLD":78362704,"MINA":49781095,"ROSE":30137516,"CELO":30259298,"ZIL":17185478,"HOT":52889721,"BAT":102146438,"ZRX":56580250,"TON":2227269696,"HYPE":15561370226,"VIRTUAL":208064849,"PENGU":214553205,"NOT":29319960,"AR":143006660,"KAIA":181112418,"SKY":1138718588,"GNO":235380436,"LRC":7372913,"ENS":130829326,"SSV":27273039,"FXS":34000283,"YFI":53430447,"BAL":8504177,"CVX-USD":84363050,"GMX":77943490,"DYDX":47294580,"PERP":1569573,"BLUR":8639299,"MAGIC":27220834,"APE":52080254};
     var items = CATALOG.map(function (c, i) {
       var snap = SNAPSHOT[c[1]] || {};
       return {
@@ -880,6 +986,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         high: snap.hi != null ? snap.hi : null,
         low: snap.lo != null ? snap.lo : null,
         history: snap.h || [],
+        /* 市值：只有股票（CNBC）與加密（CoinGecko）有；指數／外匯／金屬一律 null 顯示 —。
+           快照先以 US$ 存入，live 後改存原幣別金額，顯示時依當下匯率換算 US$。 */
+        mcapLocal: MCAP_SNAPSHOT[c[1]] != null ? MCAP_SNAPSHOT[c[1]] : null,
+        mcapCur: MCAP_SNAPSHOT[c[1]] != null ? "USD" : null,
+        mcapLive: false,
         source: "snapshot", live: false, asOf: SNAPSHOT_TIME
       };
     });
@@ -900,6 +1011,37 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function fmtPct(pct) {
       if (pct == null || !isFinite(pct)) return "—";
       return (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+    }
+    /* ---- 市值（US$ 統一單位）---- */
+    function mcapUsd(it) {
+      if (!it || (it.cat !== "stocks" && it.cat !== "crypto")) return null;
+      if (it.mcapLocal == null || !(it.mcapLocal > 0)) return null;
+      if (!it.mcapCur || it.mcapCur === "USD") return it.mcapLocal;
+      var fx = byKey["USD" + it.mcapCur]; // USDTWD / USDHKD / USDTHB…
+      if (!fx || !(fx.price > 0)) return null;
+      return it.mcapLocal / fx.price;
+    }
+    function fmtMcap(usd) {
+      if (usd == null || !isFinite(usd) || usd <= 0) return "—";
+      var units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
+      for (var i = 0; i < units.length; i++) {
+        if (usd >= units[i][0]) {
+          var v = usd / units[i][0];
+          var digits = units[i][1] === "T" ? 2 : v >= 100 ? 0 : v >= 10 ? 1 : 2;
+          return "$" + v.toFixed(digits) + units[i][1];
+        }
+      }
+      return "$" + Math.round(usd);
+    }
+    /* 股票與加密各自排名，互不混排；無市值者不給名次 */
+    function mcapRanks() {
+      var ranks = {};
+      ["stocks", "crypto"].forEach(function (cat) {
+        items.filter(function (it) { return it.cat === cat && mcapUsd(it) != null; })
+          .sort(function (a, b) { return mcapUsd(b) - mcapUsd(a) || a.idx - b.idx; })
+          .forEach(function (it, i) { ranks[it.key] = i + 1; });
+      });
+      return ranks;
     }
     </script>
     <script>
@@ -936,12 +1078,28 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return new Date(ts).toLocaleTimeString(LANG === "en" ? "en-GB" : "zh-TW",
         { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
-    function applyQuote(it, price, pct, high, low, source) {
+    function parseMktCapView(v) {
+      if (v == null) return null;
+      var m = String(v).trim().match(/^([\d,.]+)\s*([KMBT])?$/i);
+      if (!m) return null;
+      var mult = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[(m[2] || "").toUpperCase()] || 1;
+      var n = parseFloat(m[1].replace(/,/g, "")) * mult;
+      return isFinite(n) && n > 0 ? n : null;
+    }
+    function applyMcap(it, mcapLocal, mcapCur) {
+      if ((it.cat !== "stocks" && it.cat !== "crypto") ||
+          mcapLocal == null || !(mcapLocal > 0)) return;
+      it.mcapLocal = mcapLocal;
+      it.mcapCur = mcapCur || "USD";
+      it.mcapLive = true;
+    }
+    function applyQuote(it, price, pct, high, low, source, mcapLocal, mcapCur) {
       if (price == null || pct == null || !isFinite(price) || !isFinite(pct)) return false;
       it.tickDir = (it.price != null && price !== it.price) ? (price > it.price ? 1 : -1) : 0;
       it.price = price; it.pct = pct;
       if (high != null) it.high = high;
       if (low != null) it.low = low;
+      applyMcap(it, mcapLocal, mcapCur);
       it.source = source; it.live = true; it.asOf = nowTime();
       it.lastOk = Date.now();
       lastQuoteAt = it.lastOk;
@@ -963,7 +1121,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           if (!q || q.code !== 0) return;
           var price = num(q.last), pct = num(q.change_pct);
           if (price == null || pct == null) return;
-          got[it.key] = { price: price, pct: pct, high: num(q.high), low: num(q.low) };
+          got[it.key] = { price: price, pct: pct, high: num(q.high), low: num(q.low),
+            /* 市值只取股票；指數／ETF／金屬即使 CNBC 有欄位也不計，維持 — 分開排名 */
+            mcapLocal: it.cat === "stocks" ? parseMktCapView(q.mktcapView) : null,
+            mcapCur: q.currencyCode || "USD" };
         });
         return got;
       });
@@ -1054,7 +1215,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return Promise.all(chunks.map(function (chunk) {
         var ids = chunk.map(function (it) { return it.gecko; }).join(",");
         return fetchJSON("https://api.coingecko.com/api/v3/simple/price?ids=" + ids +
-          "&vs_currencies=usd&include_24hr_change=true", 9000)
+          "&vs_currencies=usd&include_24hr_change=true&include_market_cap=true", 9000)
           .then(function (d) { return { chunk: chunk, d: d }; })
           .catch(function () { return { chunk: chunk, d: null }; });
       })).then(function (res) {
@@ -1063,10 +1224,45 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           r.chunk.forEach(function (it) {
             var q = r.d && r.d[it.gecko];
             if (!q) return;
-            got[it.key] = { price: num(q.usd), pct: num(q.usd_24h_change), high: null, low: null };
+            got[it.key] = { price: num(q.usd), pct: num(q.usd_24h_change), high: null, low: null,
+                            mcapLocal: num(q.usd_market_cap), mcapCur: "USD" };
           });
         });
         return got;
+      });
+    }
+    /* 加密市值：CoinGecko markets（US$），5 分鐘最多抓一次，失敗保留快照 */
+    var cryptoMcapAt = 0, cryptoMcapInFlight = false;
+    function fetchCryptoMcap(force) {
+      var now = Date.now();
+      if (cryptoMcapInFlight || (!force && now - cryptoMcapAt < 5 * 60000)) return;
+      cryptoMcapInFlight = true;
+      cryptoMcapAt = now;
+      var list = items.filter(function (it) { return it.cat === "crypto" && it.gecko; });
+      var chunks = [];
+      for (var i = 0; i < list.length; i += 50) chunks.push(list.slice(i, i + 50));
+      Promise.all(chunks.map(function (chunk) {
+        var ids = chunk.map(function (it) { return it.gecko; }).join(",");
+        return fetchJSON("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" +
+          ids + "&per_page=250&page=1&sparkline=false", 9000)
+          .then(function (d) { return { chunk: chunk, d: d }; })
+          .catch(function () { return { chunk: chunk, d: null }; });
+      })).then(function (res) {
+        var changed = false;
+        res.forEach(function (r) {
+          if (!r.d) return;
+          var byId = {};
+          r.d.forEach(function (q) { if (q && q.id) byId[q.id] = q; });
+          r.chunk.forEach(function (it) {
+            var q = byId[it.gecko];
+            if (q && q.market_cap > 0) { applyMcap(it, q.market_cap, "USD"); changed = true; }
+          });
+        });
+        cryptoMcapInFlight = false;
+        if (changed && typeof renderList === "function" &&
+            document.getElementById("listPanel").classList.contains("open")) {
+          renderList({ keepScroll: true });
+        }
       });
     }
     // Coinbase 備援：主流幣逐檔 stats（開高低收）
@@ -1189,7 +1385,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
             it.detailFallback !== "cnbc" && Date.now() - (it.lastOk || 0) < 45000) return;
         if (source === "Kraken" && it.detailFallback === "cnbc" &&
             typeof selectedKey !== "undefined" && it.key === selectedKey) return;
-        if (applyQuote(it, q.price, q.pct, q.high, q.low, source)) n++;
+        if (applyQuote(it, q.price, q.pct, q.high, q.low, source, q.mcapLocal, q.mcapCur)) n++;
       });
       return n;
     }
@@ -1380,7 +1576,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         list.forEach(function (it) {
           var q = got && got[it.key];
           if (q && !(it.live && Date.now() - (it.lastOk || 0) < 100000) &&
-              applyQuote(it, q.price, q.pct, q.high, q.low, source)) return;
+              applyQuote(it, q.price, q.pct, q.high, q.low, source, q.mcapLocal, q.mcapCur)) return;
           remain.push(it);
         });
         return remain;
@@ -1618,6 +1814,23 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var floors = BASE_FLOORS + pct / PCT_PER_FLOOR;
       return Math.max(6, Math.min(62, floors * FLOOR_H));
     }
+    /* 樓高 = 市值（對數拉對比）＋漲跌：巨頭明顯高大、小型股明顯低矮；
+       指數／外匯／金屬以漲跌為主，地標再加高。 */
+    var STYLE_H = { needle: 1.28, spiral: 1.22, lighthouse: 1.25, twisted: 1.15,
+      twin: 1.08, bridge: 1.08, fin: 1.12, diag: 1.05, arch: 1.02,
+      warehouse: 0.6, tank: 0.62, silo: 0.72, industrial: 0.78,
+      temple: 0.82, classical: 0.88, colonnade: 0.85, rotunda: 0.9,
+      dome: 0.92, sphere: 0.95, pagoda: 1.05, pyramid: 0.9, pyramidStep: 0.92 };
+    function buildingTargetHeight(it, b) {
+      var pctPart = Math.max(-8, Math.min(12, it.pct || 0)) * 2.3;
+      var base;
+      var mcap = (typeof mcapUsd === "function") ? mcapUsd(it) : null;
+      if (mcap) base = 24 + (Math.log10(mcap) - 8) * 7.5;
+      else base = 30 + Math.min(Math.abs(it.pct || 0), 6) * 1.6;
+      var h = (base + pctPart + (b && b.landmark ? 17 : 0)) *
+        ((b && STYLE_H[b.style]) || 1) * ((b && b.hScale) || 1);
+      return Math.max(10, Math.min(98, h));
+    }
     var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function seeded(seed) {
       var s = seed % 2147483647; if (s <= 0) s += 2147483646;
@@ -1635,7 +1848,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var glow = document.createElement("canvas"); glow.width = W; glow.height = H;
       var g = map.getContext("2d"), e = glow.getContext("2d");
       var grad = g.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, tint); grad.addColorStop(0.55, "#4a3f7d"); grad.addColorStop(1, "#5d4f96");
+      grad.addColorStop(0, "#8d7fc4"); grad.addColorStop(0.55, "#7768b4"); grad.addColorStop(1, "#9788cc");
       g.fillStyle = grad; g.fillRect(0, 0, W, H);
       e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
       var rand = seeded(seed);
@@ -1734,9 +1947,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var tt = Math.min(1, Math.max(0, (1 - aspect) / 0.55));
       return {
         portrait: true, aspect: aspect,
-        fov: 56 + 14 * tt,
-        az: 58 * tt * Math.PI / 180,
-        el: (44 + 14 * tt) * Math.PI / 180
+        fov: 54 + 10 * tt,
+        az: 34 * tt * Math.PI / 180,
+        el: (42 + 10 * tt) * Math.PI / 180
       };
     }
     function boundsPoints(cats, topY) {
@@ -1804,9 +2017,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       // 手機預設先近看股票市中心：代號與建築差異一眼可見；點「全城」才拉遠
       var closeUp = vp.portrait && !full;
       var tgt = closeUp ? new THREE.Vector3(0, 10, 6) : new THREE.Vector3(8, 8, 6);
-      var pts = boundsPoints(closeUp ? ["stocks"] : Object.keys(DISTRICTS), 58);
+      var pts = boundsPoints(closeUp ? ["stocks"] : Object.keys(DISTRICTS), 54);
       var fit = fitDistance(pts, tgt, vp.az, vp.el, vp.fov, vp.aspect,
-        vp.portrait ? 1.96 : 1.9, vp.portrait ? 1.42 : 1.5, 220);
+        vp.portrait ? 2.65 : 2.15, vp.portrait ? 1.9 : 1.7, 135);
       return { pos: camPosAt(tgt, fit.dist, vp.az, vp.el), tgt: tgt, off: framingOffset(fit, vp.portrait ? -0.13 : -0.03) };
     }
     var home = homeView();
@@ -1954,7 +2167,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var glowTex = new THREE.CanvasTexture(fc.glow);
       glowTex.wrapS = glowTex.wrapT = THREE.RepeatWrapping;
       var mat = new THREE.MeshStandardMaterial({
-        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.2,
+        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.36,
         roughness: 0.32, metalness: 0.55
       });
       mat.onBeforeCompile = function (shader) {
@@ -2109,7 +2322,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
 
     /* ---- 建築模組：依街區風格組合零件 ---- */
     var LANDMARKS = { NVDA:1, AAPL:1, MSFT:1, AMZN:1, GOOGL:1, META:1, TSLA:1, TSM:1,
-      "2330.TW":1, BTC:1, ETH:1, SOL:1, XRP:1, SPX:1, NDX:1, DJI:1, TWII:1, HSI:1,
+      "2330.TW":1, BTC:1, ETH:1, SOL:1, "XRP-USD":1, SPX:1, NAS100:1, US30:1, TAIEX:1, HSI:1,
       EURUSD:1, USDJPY:1, XAUUSD:1, XAGUSD:1 };
     /* 地標專屬造型與招牌色（其餘依地塊座標輪換，相鄰大樓不同型） */
     var LANDMARK_STYLE = {
@@ -2117,34 +2330,41 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       AMZN:["warehouse","#ff9900"], GOOGL:["bridge","#4285f4"], META:["arch","#0082fb"],
       TSLA:["diag","#e82127"], TSM:["stepped","#e60012"], "2330.TW":["stepped","#e60012"],
       BTC:["lighthouse","#f7931a"], ETH:["hex","#627eea"], SOL:["spiral","#9945ff"],
-      XRP:["rings","#25a4e9"], SPX:["temple","#ffc14d"], NDX:["dome","#38bdf8"],
-      DJI:["classical","#7dd3fc"], TWII:["pagoda","#e60012"], HSI:["pagoda","#c8102e"],
+      "XRP-USD":["rings","#25a4e9"], SPX:["temple","#ffc14d"], NAS100:["dome","#38bdf8"],
+      US30:["classical","#7dd3fc"], TAIEX:["pagoda","#e60012"], HSI:["pagoda","#c8102e"],
       EURUSD:["arch","#60a5fa"], USDJPY:["twin","#f87171"],
       XAUUSD:["pyramid","#ffd700"], XAGUSD:["silo","#c0c8d8"]
     };
+    /* 相鄰不得同輪廓：造型清單刻意交錯對比（圓頂旁尖塔、斜切旁圓筒…），
+       分配公式 (col + row*5) 保證上下左右與對角都不同型。 */
     var STYLES = {
-      stocks:  ["stepped","fin","needle","slab","twin","twisted","cyl","hex","diag","pyramidStep","bridge","notch"],
-      indices: ["temple","dome","classical","colonnade","pyramidStep","arch","pagoda","stepped","lighthouse","rotunda"],
-      forex:   ["spiral","hex","arch","rings","twin","diag","cyl","stepped","needle","bridge","twisted","notch"],
-      metals:  ["silo","warehouse","pyramid","industrial","hex","stepped","tank","diag","dome","slab"],
-      crypto:  ["sphere","rings","lighthouse","hex","spiral","dome","arch","pagoda","pyramidStep","twin","diag","needle"]
+      stocks:  ["needle","dome","diag","twisted","stepped","cyl","twin","arch",
+                "pagoda","sphere","rings","classical","warehouse","hex","slab","pyramidStep"],
+      indices: ["temple","dome","pagoda","rotunda","colonnade","arch",
+                "pyramidStep","hex","twin","diag","stepped","cyl"],
+      forex:   ["spiral","arch","hex","diag","rings","needle","twisted",
+                "sphere","cyl","pagoda","twin","stepped","slab","notch"],
+      metals:  ["silo","warehouse","pyramid","industrial","tank","diag",
+                "stepped","cyl","hex","arch","twin","notch"],
+      crypto:  ["sphere","rings","lighthouse","hex","spiral","dome","pagoda",
+                "arch","twisted","needle","cyl","diag","twin","stepped"]
     };
     function buildSpecs(it) {
       var d = DISTRICTS[it.cat];
       var lot = lotByKey[it.key];
       var rand = seeded(7000 + it.idx * 97);
       var landmark = !!LANDMARKS[it.key];
-      /* 寬深比例拉開：窄塔、寬板、方塔混排，街道留白更多 */
-      var w = (6.3 + rand() * 3.1) * (landmark ? 1.22 : 1);
-      var depth = w * (0.62 + rand() * 0.63);
-      var variant = Math.floor(rand() * 5);
-      var hScale = (0.66 + rand() * 0.72) * (landmark ? 1.22 : 1);
+      /* 整體放大：更寬更深，地標再放大一號；手機上輪廓看得出差異 */
+      var w = Math.min(10.4, (7.6 + rand() * 2.9) * (landmark ? 1.2 : 1));
+      var depth = Math.min(11.2, w * (0.68 + rand() * 0.52));
       var gridCol = Math.round((lot.x - d.cx) / LOT + (d.cols - 1) / 2);
       var gridRow = Math.round((lot.z - d.cz) / LOT + (d.rows - 1) / 2);
+      var variant = Math.abs(gridCol * 2 + gridRow) % 5; // 立面相鄰不同
+      var hScale = 0.84 + rand() * 0.34;
       var neon = new THREE.Color(d.neon);
       var b = {
         item: it, x: lot.x, z: lot.z, w: w, depth: depth, landmark: landmark,
-        curH: targetHeight(it.pct) * hScale * 0.3, tgtH: targetHeight(it.pct) * hScale,
+        curH: 8, tgtH: 30,
         hScale: hScale, gridCol: gridCol, gridRow: gridRow, kenney: null,
         parts: [], crownSpecs: [], beaconSpecs: [], bodySpecs: [], neonSpecs: [],
         rubbleSpecs: [], sign: null, dimmed: null,
@@ -2182,16 +2402,18 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         return spec;
       }
       // 基座 + 霓虹邊框
-      part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 10.6, sz: 10.6,
+      part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 11.7, sz: 11.7,
                        color: new THREE.Color(0x171130) });
-      var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 10.7, sz: 10.7 });
+      var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 11.8, sz: 11.8 });
       trim.color = neon.clone().multiplyScalar(0.4);
 
       var styles = STYLES[it.cat];
       var lmStyle = LANDMARK_STYLE[it.key];
       var style = lmStyle ? lmStyle[0]
-        : styles[Math.abs(gridCol * 3 + gridRow * 5 + variant) % styles.length];
+        : styles[Math.abs(gridCol + gridRow * 5) % styles.length];
       b.style = style;
+      b.tgtH = buildingTargetHeight(it, b);
+      b.curH = b.tgtH * 0.35;
       /* 建築語言配色：白石材古典 / 紅磚工業 / 玻璃藍 / 黑金 / 銅綠 / 銀白未來 / 東方紅金 */
       var FAMILY = {
         temple:[0xf2ead8,0x3f8f7a], classical:[0xe9e2d0,0x8a6a42], colonnade:[0xf5f0e2,0x3f8f7a],
@@ -2426,13 +2648,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         neonPart("trim", { yMode: "body", y0: 0.515, sy: 1.0, sx: w * 1.17, sz: depth * 1.06 });
         crownW = w * 0.7;
       }
-      // 立面招牌牌：位置/高度/方向逐棟不同，地標用專屬色，其餘約四成有牌
-      if (landmark || rand() < 0.4) {
+      // 立面霓虹招牌：幾乎每棟都有，位置/高度/方向逐棟不同，地標更大更亮
+      if (landmark || rand() < 0.88) {
         var signCol = lmStyle ? new THREE.Color(lmStyle[1])
           : neon.clone().lerp(new THREE.Color(0xffffff), 0.25);
         var side = Math.floor(rand() * 4);
-        var signW2 = (landmark ? 4.6 : 2.4 + rand() * 1.6);
-        var sp = { yMode: "body", y0: 0.52 + rand() * 0.36, sy: landmark ? 1.15 : 0.8,
+        var signW2 = (landmark ? 6.2 : 3.4 + rand() * 2.0);
+        var sp = { yMode: "body", y0: 0.55 + rand() * 0.34, sy: landmark ? 1.5 : 1.05,
                    color: signCol.multiplyScalar(landmark ? 1.25 : 0.8) };
         if (side === 0) { sp.z = depth / 2 + 0.16; sp.sx = signW2; sp.sz = 0.18; }
         else if (side === 1) { sp.z = -depth / 2 - 0.16; sp.sx = signW2; sp.sz = 0.18; }
@@ -2467,10 +2689,12 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         part("roofBox", { x: -w * 0.22, z: depth * 0.2, yMode: "roof", y0: 0, sy: 1.1,
                           sx: 1.9, sz: 1.7, color: new THREE.Color(0x2e2a4e) });
       }
-      // 屋頂冠冕：漲跌色光框
-      var crown = part("crown", { x: b.crownX || 0, yMode: "roof", y0: 0.55, sy: 7,
-                                  sx: crownW, sz: crownW * (depth / w) });
-      b.crownSpecs.push(crown);
+      // 屋頂冠冕：漲跌色光框只給地標與約 1/3 建築，避免每棟同框線洗掉輪廓
+      if (b.landmark || Math.abs(gridCol + gridRow) % 3 === 0) {
+        var crown = part("crown", { x: b.crownX || 0, yMode: "roof", y0: 0.55, sy: 3.2,
+                                    sx: crownW, sz: crownW * (depth / w) });
+        b.crownSpecs.push(crown);
+      }
       // 瓦礫（跌深時出現，矩陣在 applyData 控制）
       for (var ri = 0; ri < 4; ri++) {
         var ang = rand() * Math.PI * 2;
@@ -2534,11 +2758,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       flatBox(w, 0.55, d.cx, d.cz + dep / 2, neon, 0.9);
       flatBox(0.55, dep, d.cx - w / 2, d.cz, neon, 0.9);
       flatBox(0.55, dep, d.cx + w / 2, d.cz, neon, 0.9);
-      var signW = cat === "stocks" ? 36 : 24;
+      var signW = cat === "stocks" ? 50 : 34;
       var sign = new THREE.Sprite(new THREE.SpriteMaterial({
         map: signTexture(districtLabel(cat), d.neon), transparent: true, depthWrite: false }));
       sign.scale.set(signW, signW / 4, 1);
-      sign.position.set(d.cx, 6.5, d.cz + dep / 2 + 6);
+      sign.position.set(d.cx, 9, d.cz + dep / 2 + 7);
       scene.add(sign);
       districtSigns[cat] = { sprite: sign, neon: d.neon, label: districtLabel(cat) };
     });
@@ -2806,19 +3030,20 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var rank = catRank[it.cat];
         var rand = seeded(31000 + it.idx * 131);
         var setName = null;
-        if (it.cat === "stocks" && !b.landmark && rank % 4 !== 0)
-          setName = rank <= 26 && !lowPowerGL ? "sky" : "low";
-        else if (it.cat === "indices" && !b.landmark && rank % 5 !== 0) setName = "mod";
-        else if (it.cat === "metals" && !b.landmark && rank % 5 !== 0)
+        /* Kenney 只佔少數點綴，其餘程序化造型才有明顯輪廓差異 */
+        if (it.cat === "stocks" && !b.landmark && rank % 5 === 0)
+          setName = rank <= 30 && !lowPowerGL ? "sky" : "low";
+        else if (it.cat === "indices" && !b.landmark && rank % 5 === 0) setName = "mod";
+        else if (it.cat === "metals" && !b.landmark && rank % 4 === 0)
           setName = lowPowerGL ? "mod" : "ind";
         if (!setName) return;
         var set = KENNEY_SETS[setName];
-        var model = set[Math.abs(b.gridCol * 5 + b.gridRow * 7 + rank) % set.length];
+        var model = set[Math.abs(b.gridCol + b.gridRow * 3) % set.length];
         var wide = model.indexOf("wide") >= 0;
         if (it.cat === "metals" || wide) {
-          b.hScale *= it.cat === "metals" ? 0.74 : 0.84;
-          b.curH = targetHeight(it.pct) * b.hScale * 0.3;
-          b.tgtH = targetHeight(it.pct) * b.hScale;
+          b.hScale *= it.cat === "metals" ? 0.8 : 0.9;
+          b.tgtH = buildingTargetHeight(it, b);
+          b.curH = b.tgtH * 0.35;
         }
         var PALETTES = {
           stocks:  [0x3a7bd5, 0xe8e0cc, 0xd95f76, 0x2a9d8f, 0xe9b44c, 0x7a6fd0, 0x4aa8c8, 0xc85a3a, 0x5a8f5a, 0x384860],
@@ -2832,8 +3057,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         b.kenneyPlan = {
           model: model,
           rot: Math.floor(rand() * 4) * Math.PI / 2,
-          tw: wide ? 10.8 : 7.0 + rand() * 3.8,
-          td: wide ? 7.6 : 7.0 + rand() * 3.8,
+          tw: wide ? 11.6 : 8.8 + rand() * 2.6,
+          td: wide ? 8.6 : 8.8 + rand() * 2.6,
           tint: tint
         };
         (kenneyPlanByModel[model] = kenneyPlanByModel[model] || []).push(b);
@@ -3288,8 +3513,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       items.forEach(function (it) {
         var b = buildings[it.key];
         if (!b) return;
-        b.tgtH = targetHeight(it.pct) * (b.hScale || 1);
-        _col.set(pctColor(it.pct)).multiplyScalar(1.12);
+        b.tgtH = buildingTargetHeight(it, b);
+        _col.set(pctColor(it.pct)).multiplyScalar(0.72);
         b.crownSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         var dim = it.price == null;
@@ -3336,19 +3561,21 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       labelsDirty = true;
     }
 
-    /* ---------- 代號牌：永遠「代號 + 漲跌幅」，碰撞避讓，依距離分級 ----------
-       總覽只標地標與各區漲跌最大幾檔（看得清、不糊）；放大、進街區或切
-       「代號：更多」才逐級增加。想找特定代號用搜尋或代號清單直接飛過去。 */
-    var labelMode = "key";
+    /* ---------- 代號牌：少而清楚，碰撞避讓，引線指樓 ----------
+       預設「中」：滿城招牌融入屋頂，遠看是天際線燈火、拉近看清誰是誰；
+       地標與重要公司招牌更大更亮，碰撞避讓不重疊。密度可切 少／中／多／關。 */
+    var labelDensity = "mid"; // few | mid | many | off（預設適中偏多但有序）
     var labelPool = [];
     (function makeLabels() {
       var layer = document.getElementById("labels");
       for (var i = 0; i < 110; i++) {
         var el = document.createElement("div");
         el.className = "blabel";
-        el.innerHTML = "<span class=\"sym\"></span><span class=\"pct\"></span>";
+        el.innerHTML = "<span class=\"sym\"></span><span class=\"pct\"></span>" +
+          "<span class=\"lname\"></span>";
         layer.appendChild(el);
-        labelPool.push({ el: el, symEl: el.querySelector(".sym"), pctEl: el.querySelector(".pct"), key: null });
+        labelPool.push({ el: el, symEl: el.querySelector(".sym"),
+          pctEl: el.querySelector(".pct"), nameEl: el.querySelector(".lname"), key: null });
       }
     })();
     var labelsDirty = true;
@@ -3356,84 +3583,354 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function updateLabels() {
       var W = window.innerWidth, H = window.innerHeight;
       var mobile = W < 760;
+      /* 手機數字表開著時標籤收起；桌面表在中央，兩側城市招牌照常顯示 */
+      if (mobile && document.getElementById("listPanel").classList.contains("open")) {
+        labelPool.forEach(function (slot) { slot.el.style.display = "none"; slot.key = null; });
+        window.__labelCount = 0;
+        return;
+      }
       var camDist = camera.position.distanceTo(controls.target);
-      var overview = activeCat === "all" && camDist > 380;
-      var more = labelMode === "more";
-      var cap = overview ? (more ? (mobile ? 22 : 30) : (mobile ? 14 : 18))
-        : camDist > 240 ? (more ? (mobile ? 38 : 52) : (mobile ? 22 : 30))
-        : (more ? (mobile ? 60 : 84) : (mobile ? 38 : 52));
-      // 各區漲最多/跌最多前 3 名（總覽候選）
-      var moverKeys = {};
+      var tier = (activeCat === "all" && camDist > 380) ? 0 : camDist > 240 ? 1 : 2;
+      var caps = {
+        few:  mobile ? [10, 18, 30]  : [14, 26, 42],
+        mid:  mobile ? [24, 36, 56]  : [32, 52, 80],
+        many: mobile ? [36, 60, 88]  : [52, 80, 108],
+        off:  [0, 0, 0]
+      };
+      var cap = caps[labelDensity][tier];
+      var ranks = mcapRanks();
+      /* 重點集合：地標＋市值前段＋各區漲跌前幾名 */
+      var keyKeys = {}, expandedKeys = {}, moverScore = {};
+      items.forEach(function (it) {
+        var b = buildings[it.key];
+        if (b && b.landmark) { keyKeys[it.key] = 1; expandedKeys[it.key] = 1; }
+        var r = ranks[it.key];
+        if (r && ((it.cat === "stocks" && r <= 8) || (it.cat === "crypto" && r <= 4))) {
+          keyKeys[it.key] = 1;
+        }
+        if (r && ((it.cat === "stocks" && r <= 44) || (it.cat === "crypto" && r <= 18))) {
+          expandedKeys[it.key] = 1;
+        }
+      });
       Object.keys(DISTRICTS).forEach(function (cat) {
         var inCat = items.filter(function (it) { return it.cat === cat && it.price != null; });
         inCat.sort(function (a, b2) { return b2.pct - a.pct; });
-        inCat.slice(0, 3).forEach(function (it) { moverKeys[it.key] = 1; });
-        inCat.slice(-3).forEach(function (it) { moverKeys[it.key] = 1; });
+        var n = labelDensity === "few" ? 2 : 4;
+        inCat.slice(0, n).concat(inCat.slice(-n)).forEach(function (it, i) {
+          keyKeys[it.key] = 1;
+          expandedKeys[it.key] = 1;
+          moverScore[it.key] = Math.max(moverScore[it.key] || 0, n - (i % n));
+        });
       });
       var hudEl = document.getElementById("hud");
-      var topSafe = (hudEl ? hudEl.offsetHeight : 120) + 14;
+      var topSafe = (hudEl ? hudEl.offsetHeight : 120) + 16;
+      var sheetOpen = document.getElementById("sheet").classList.contains("open");
       var cands = [];
       items.forEach(function (it) {
         var b = buildings[it.key];
         if (!b) return;
-        if (overview && !b.landmark && !moverKeys[it.key] && it.key !== selectedKey) return;
-        if (activeCat !== "all" && it.cat !== activeCat && camDist > 240 &&
-            it.key !== selectedKey && !more) return;
+        var isSel = it.key === selectedKey;
+        if (!isSel) {
+          if (labelDensity === "off") return;
+          if (tier === 0 && labelDensity === "few" && !keyKeys[it.key]) return;
+          if (tier === 0 && labelDensity === "mid" && !expandedKeys[it.key]) return;
+          if (tier === 1 && activeCat === "all" && labelDensity === "few" &&
+              !expandedKeys[it.key]) return;
+          if (activeCat !== "all" && it.cat !== activeCat && labelDensity !== "many") return;
+          if (activeCat !== "all" && it.cat !== activeCat && tier === 0) return;
+        }
         _proj.set(b.x, b.curH + 5.5, b.z).project(camera);
         if (_proj.z > 1 || _proj.x < -1.02 || _proj.x > 1.02 || _proj.y < -1.02 || _proj.y > 1.02) return;
         var sx = (_proj.x * 0.5 + 0.5) * W, sy = (-_proj.y * 0.5 + 0.5) * H;
-        var labelW = 58 + it.sym.length * 7.5;
-        if (sy < topSafe || sy > H - 92 || sx < labelW / 2 + 6 || sx > W - labelW / 2 - 6) return;
-        if (it.key !== selectedKey && sx > W - 196 && sy > H - 320) return; // 避開右下控制鈕
+        var labelW = isSel ? Math.max(150, 84 + it.sym.length * 9)
+          : (tier === 0 ? 50 : tier === 2 ? 66 : 56) + it.sym.length * (tier === 0 ? 6 : 7);
+        if (sy < topSafe || sy > H - 96 || sx < labelW / 2 + 4 || sx > W - labelW / 2 - 4) return;
+        if (!isSel && sx > W - 196 && sy > H - 330) return; // 避開右下控制鈕
+        if (!isSel && sheetOpen && sy > H - 380) return;    // 避開詳情面板
         var distToCam = camera.position.distanceTo(new THREE.Vector3(b.x, b.curH, b.z));
         var centerDist = Math.hypot(sx - W / 2, sy - H / 2);
-        var score = Math.abs(it.pct) * 30 - distToCam * 0.07 - centerDist * 0.32
-          + (b.landmark ? 520 : 0)
-          + (moverKeys[it.key] ? 340 : 0)
-          + (it.key === selectedKey ? 100000 : 0)
-          + (activeCat !== "all" && it.cat === activeCat ? 170 : 0);
+        var r2 = ranks[it.key];
+        var score = Math.min(Math.abs(it.pct), 15) * 18
+          - distToCam * 0.05 - centerDist * 0.22 + b.curH * 1.1
+          + (b.landmark ? 900 : 0)
+          + (r2 && it.cat === "stocks" && r2 <= 30 ? (31 - r2) * 22 : 0)
+          + (r2 && it.cat === "crypto" && r2 <= 15 ? (16 - r2) * 26 : 0)
+          + (moverScore[it.key] ? moverScore[it.key] * 170 : 0)
+          + (activeCat !== "all" && it.cat === activeCat ? 260 : 0)
+          + (isSel ? 1000000 : 0);
         cands.push({ it: it, b: b, sx: sx, sy: sy, score: score,
-                     w: labelW, h: 30 });
+                     w: labelW, h: isSel ? 54 : tier === 0 ? 24 : 27 });
       });
       cands.sort(function (a, b2) { return b2.score - a.score; });
-      var placed = [];
-      for (var i = 0; i < cands.length && placed.length < cap; i++) {
+      var padX = labelDensity === "few" ? 10 : labelDensity === "mid" ? 3 : 2;
+      var padY = labelDensity === "few" ? 8 : labelDensity === "mid" ? 2 : 2;
+      var placed = [], blockers = [];
+      if (!mobile && document.getElementById("listPanel").classList.contains("open")) {
+        var pr = document.getElementById("listPanel").getBoundingClientRect();
+        blockers.push({ x0: pr.left - 6, y0: pr.top - 6, x1: pr.right + 6, y1: pr.bottom + 6 });
+      }
+      for (var i = 0; i < cands.length && placed.length < cap + (selectedKey ? 1 : 0); i++) {
         var c = cands[i], clash = false;
+        for (var bj = 0; bj < blockers.length; bj++) {
+          var br = blockers[bj];
+          if (c.sx + c.w / 2 > br.x0 && c.sx - c.w / 2 < br.x1 &&
+              c.sy > br.y0 && c.sy - c.h < br.y1) { clash = true; break; }
+        }
+        if (clash && c.it.key !== selectedKey) continue;
+        clash = false;
         for (var j = 0; j < placed.length; j++) {
           var q = placed[j];
-          if (Math.abs(c.sx - q.sx) < (c.w + q.w) / 2 + 4 &&
-              Math.abs(c.sy - q.sy) < (c.h + q.h) / 2 + 5) { clash = true; break; }
+          if (Math.abs(c.sx - q.sx) < (c.w + q.w) / 2 + padX &&
+              Math.abs(c.sy - q.sy) < (c.h + q.h) / 2 + padY) { clash = true; break; }
         }
         if (clash && c.it.key !== selectedKey) continue;
         placed.push(c);
       }
       window.__labelCount = placed.length;
+      window.__labelDensity = labelDensity;
       labelPool.forEach(function (slot, i2) {
         var c2 = placed[i2];
         if (!c2) { slot.el.style.display = "none"; slot.key = null; return; }
         var it2 = c2.it;
+        var isSel = it2.key === selectedKey;
         if (slot.key !== it2.key) {
           slot.key = it2.key;
           slot.symEl.textContent = it2.sym;
         }
+        slot.nameEl.textContent = isSel ? itemName(it2) : "";
         var pctText = it2.price == null ? "···" : fmtPct(it2.pct);
         if (slot.pctEl.textContent !== pctText) slot.pctEl.textContent = pctText;
         slot.pctEl.style.color = pctColor(it2.pct);
-        slot.el.style.borderColor = it2.key === selectedKey ? "#ffffff" : pctColor(it2.pct);
-        slot.el.className = "blabel" + (it2.key === selectedKey ? " sel" : "") +
+        var neon = DISTRICTS[it2.cat].neon;
+        slot.el.style.borderColor = isSel ? "#ffffff"
+          : c2.b.landmark ? "rgba(255,214,120,.95)" : neon;
+        slot.el.style.boxShadow = "0 3px 12px rgba(0,0,0,.7), 0 0 " +
+          (c2.b.landmark ? "14px " : "8px ") + neon + "66";
+        slot.el.className = "blabel tier" + tier + (isSel ? " sel" : "") +
           (c2.b.landmark ? " landmark" : "");
         slot.el.style.display = "flex";
-        slot.el.style.transform = "translate(" + Math.round(c2.sx) + "px," + Math.round(c2.sy) +
-          "px) translate(-50%,-100%)";
+        slot.el.style.transform = "translate(" + Math.round(c2.sx) + "px," +
+          Math.round(c2.sy - 10) + "px) translate(-50%,-100%)";
       });
     }
 
     /* ---------- 檢視控制：代號密度 / 清單 / 縮放 ---------- */
     /* ---------- Table chart：街區平均漲跌圖 + 可搜尋/篩選/排序表格 ---------- */
-    var tableCat = "all", tableSortKey = "pct", tableSortDir = -1, tableQuery = "";
-    var tableMode = "movers"; // 預設重點：漲跌幅最大的先看，少滑動
-    var filterOpen = false; // 街區/排序/平均圖收在篩選展開區，首屏只留一列 chips
+    /* 預設：股票分類、市值由大到小排名；指數／外匯／金屬／加密各自一頁，不混排 */
+    var TABLE_CATS = ["stocks", "indices", "forex", "metals", "crypto"];
+    var tableCat = "stocks", tableSortKey = "mcap", tableSortDir = -1, tableQuery = "";
+    var tableMode = "all";
+    var filterOpen = false;
+    var mcapSortSuspended = false; // 切到無市值分類時暫停市值排序，切回來自動恢復
+    /* ---- 時間區間漲跌：5分…月。「天」用既有日漲跌；其餘由免費 K 線
+       （CNBC／Binance／Kraken）以區間起點收盤價計算，查不到顯示 —。
+       逐檔排隊載入（同時 4 檔、顯示列優先），不卡畫面；同組區間共用一次抓取。 */
+    var TF_DEFS = [
+      { key: "5m", ms: 5 * 60000, group: "intra" },
+      { key: "15m", ms: 15 * 60000, group: "intra" },
+      { key: "30m", ms: 30 * 60000, group: "intra" },
+      { key: "1h", ms: 3600000, group: "intra" },
+      { key: "4h", ms: 4 * 3600000, group: "intra" },
+      { key: "12h", ms: 12 * 3600000, group: "intra" },
+      { key: "1d", ms: 86400000, group: "day" },
+      { key: "3d", ms: 3 * 86400000, group: "daily" },
+      { key: "1w", ms: 7 * 86400000, group: "daily" },
+      { key: "1mo", ms: 30 * 86400000, group: "daily" }
+    ];
+    var tableTf = "1d";
+    function tfDef(key) {
+      for (var i = 0; i < TF_DEFS.length; i++) if (TF_DEFS[i].key === key) return TF_DEFS[i];
+      return TF_DEFS[6];
+    }
+    function tfPctOf(it) {
+      if (tableTf === "1d") return it.price == null ? null : it.pct;
+      var v = it._tfPct ? it._tfPct[tableTf] : undefined;
+      return v === undefined ? undefined : v; // undefined=載入中, null=查不到
+    }
+    var tfQueue = [], tfActive = 0, tfRenderTimer = null;
+    function tfState(it, group) {
+      it._tf = it._tf || {};
+      if (!it._tf[group]) it._tf[group] = { state: "idle", at: 0 };
+      return it._tf[group];
+    }
+    function tfRefsFromBars(it, bars, group) {
+      var out = {};
+      var wins = TF_DEFS.filter(function (d) { return d.group === group; });
+      if (!bars || bars.length < 2) {
+        wins.forEach(function (d) { out[d.key] = null; });
+        return out;
+      }
+      var last = bars[bars.length - 1];
+      var latest = it.price != null ? it.price : last.c;
+      wins.forEach(function (d) {
+        var target = last.t - d.ms;
+        var tol = group === "intra"
+          ? (d.ms <= 3600000 ? 20 * 60000 : d.ms <= 4 * 3600000 ? 90 * 60000 : 3 * 3600000)
+          : (d.key === "3d" ? 2 * 86400000 : d.key === "1w" ? 3 * 86400000 : 5 * 86400000);
+        var ref = null;
+        for (var i = bars.length - 1; i >= 0; i--) {
+          if (bars[i].t <= target) { ref = bars[i]; break; }
+        }
+        out[d.key] = (ref && ref.c > 0 && target - ref.t <= tol)
+          ? (latest / ref.c - 1) * 100 : null;
+      });
+      return out;
+    }
+    function fetchTfBars(it, group) {
+      if (it.cat === "crypto" && it.binance) {
+        var interval = group === "intra" ? "5m" : "1d";
+        var limit = group === "intra" ? 220 : 45;
+        return fetchJSON("https://data-api.binance.vision/api/v3/klines?symbol=" +
+          encodeURIComponent(it.binance) + "&interval=" + interval + "&limit=" + limit, 12000)
+          .then(function (arr) {
+            return (arr || []).map(function (k) { return { t: k[6], c: num(k[4]) }; })
+              .filter(function (b) { return isFinite(b.t) && b.c > 0; });
+          });
+      }
+      if (it.cat === "forex" && it.kraken) {
+        var mins = group === "intra" ? 5 : 1440;
+        return fetchJSON("https://api.kraken.com/0/public/OHLC?pair=" +
+          encodeURIComponent(it.kraken) + "&interval=" + mins, 12000)
+          .then(function (d) {
+            if (!d || !d.result || (d.error && d.error.length)) throw new Error("kraken ohlc");
+            var pairKey = Object.keys(d.result).filter(function (k) { return k !== "last"; })[0];
+            var rows = pairKey ? d.result[pairKey] : [];
+            return rows.map(function (k) {
+              return { t: (k[0] + mins * 60) * 1000, c: num(k[4]) };
+            }).filter(function (b) { return isFinite(b.t) && b.c > 0; });
+          });
+      }
+      var range = group === "intra" ? "1D" : "1M";
+      return fetchJSON("https://ts-api.cnbc.com/harmony/app/charts/" + range +
+        ".json?symbol=" + encodeURIComponent(it.cnbc), 15000)
+        .then(function (d) {
+          var rows = (d && d.barData && d.barData.priceBars) || [];
+          return rows.map(function (b) {
+            return { t: b.tradeTimeinMills, c: num(b.close) };
+          }).filter(function (b) { return isFinite(b.t) && b.c > 0; })
+            .sort(function (a, b2) { return a.t - b2.t; });
+        });
+    }
+    function tfScheduleRender() {
+      if (tfRenderTimer) return;
+      tfRenderTimer = setTimeout(function () {
+        tfRenderTimer = null;
+        if (document.getElementById("listPanel").classList.contains("open")) {
+          renderTableControls();
+          renderList({ keepScroll: true });
+        }
+      }, 1200);
+    }
+    function tfPump() {
+      while (tfActive < 4 && tfQueue.length) {
+        (function (job) {
+          tfActive++;
+          var st = tfState(job.it, job.group);
+          st.state = "loading";
+          fetchTfBars(job.it, job.group).then(function (bars) {
+            job.it._tfPct = job.it._tfPct || {};
+            var refs = tfRefsFromBars(job.it, bars, job.group);
+            Object.keys(refs).forEach(function (k) { job.it._tfPct[k] = refs[k]; });
+            st.state = "done"; st.at = Date.now();
+          }).catch(function () {
+            job.it._tfPct = job.it._tfPct || {};
+            TF_DEFS.forEach(function (d) {
+              if (d.group === job.group) job.it._tfPct[d.key] = null;
+            });
+            st.state = "error"; st.at = Date.now();
+          }).then(function () {
+            tfActive--;
+            tfScheduleRender();
+            tfPump();
+          });
+        })(tfQueue.shift());
+      }
+    }
+    var lastDisplayed = [];
+    function ensureTfData(priorityItems, restItems) {
+      var def = tfDef(tableTf);
+      if (def.group === "day") return;
+      var group = def.group;
+      var freshMs = group === "intra" ? 5 * 60000 : 30 * 60000;
+      var seen = {};
+      function enqueue(it) {
+        if (!it || seen[it.key]) return;
+        seen[it.key] = 1;
+        var st = tfState(it, group);
+        if (st.state === "loading" || st.state === "queued") return;
+        if ((st.state === "done" || st.state === "error") &&
+            Date.now() - st.at < (st.state === "error" ? 60000 : freshMs)) return;
+        st.state = "queued";
+        tfQueue.push({ it: it, group: group });
+      }
+      (priorityItems || []).forEach(enqueue);
+      (restItems || []).forEach(enqueue);
+      tfPump();
+    }
+    function tfProgressText() {
+      var def = tfDef(tableTf);
+      if (def.group === "day") return "";
+      var pool = tableQuery.trim()
+        ? items.filter(function (it) { return it._tf && it._tf[def.group]; })
+        : items.filter(function (it) { return it.cat === tableCat; });
+      var done = pool.filter(function (it) {
+        var st = it._tf && it._tf[def.group];
+        return st && (st.state === "done" || st.state === "error");
+      }).length;
+      if (done >= pool.length) return t("tfDone", { tf: t("tf_" + tableTf) });
+      return t("tfLoading", { tf: t("tf_" + tableTf), done: done, total: pool.length });
+    }
+    function catHasMcap(cat) { return cat === "stocks" || cat === "crypto"; }
+    function setTableCat(cat) {
+      if (TABLE_CATS.indexOf(cat) < 0) cat = "stocks";
+      tableCat = cat;
+      if (!catHasMcap(cat) && tableSortKey === "mcap") {
+        mcapSortSuspended = true;
+        tableSortKey = "pct"; tableSortDir = -1;
+      } else if (catHasMcap(cat) && mcapSortSuspended) {
+        mcapSortSuspended = false;
+        tableSortKey = "mcap"; tableSortDir = -1;
+      }
+      if (cat === "crypto" && typeof fetchCryptoMcap === "function") fetchCryptoMcap(false);
+    }
+    function setTableSort(key) {
+      if (key === "mcap" && !catHasMcap(tableCat) && !tableQuery.trim()) return;
+      if (tableSortKey === key) tableSortDir *= -1;
+      else { tableSortKey = key; tableSortDir = key === "sym" ? 1 : -1; }
+      if (key === "mcap") mcapSortSuspended = false;
+      if (tableMode === "movers") tableMode = "all";
+      renderTableControls();
+      renderList();
+    }
     function renderTableControls() {
+      var catsEl = document.getElementById("listCats");
+      catsEl.innerHTML = "";
+      TABLE_CATS.forEach(function (cat) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = t("catShort_" + cat);
+        btn.setAttribute("aria-pressed", tableCat === cat ? "true" : "false");
+        btn.addEventListener("click", function () {
+          setTableCat(cat);
+          renderTableControls();
+          renderList();
+        });
+        catsEl.appendChild(btn);
+      });
+      var tfEl = document.getElementById("listTf");
+      tfEl.innerHTML = "";
+      TF_DEFS.forEach(function (d) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = t("tf_" + d.key);
+        btn.setAttribute("aria-pressed", tableTf === d.key ? "true" : "false");
+        btn.addEventListener("click", function () {
+          tableTf = d.key;
+          renderTableControls();
+          renderList();
+        });
+        tfEl.appendChild(btn);
+      });
       var modesEl = document.getElementById("listModes");
       modesEl.innerHTML = "";
       ["movers", "all", "up", "down"].forEach(function (mode) {
@@ -3448,39 +3945,41 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         });
         modesEl.appendChild(btn);
       });
-      var catsEl = document.getElementById("listCats");
-      catsEl.innerHTML = "";
-      ["all", "stocks", "indices", "forex", "metals", "crypto"].forEach(function (cat) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = t("catShort_" + cat);
-        btn.setAttribute("aria-pressed", tableCat === cat ? "true" : "false");
-        btn.addEventListener("click", function () {
-          tableCat = cat;
-          renderTableControls();
-          renderList();
-        });
-        catsEl.appendChild(btn);
-      });
+      var mcapSortOk = catHasMcap(tableCat) || !!tableQuery.trim();
       var sortEl = document.getElementById("listSort");
       sortEl.innerHTML = "";
-      [["pct", "sortPct"], ["price", "sortPrice"], ["sym", "sortSym"]].forEach(function (pair) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        var active = tableSortKey === pair[0];
-        btn.textContent = t(pair[1]) + (active ? (tableSortDir < 0 ? " ↓" : " ↑") : "");
-        btn.setAttribute("aria-pressed", active ? "true" : "false");
-        btn.addEventListener("click", function () {
-          if (tableSortKey === pair[0]) tableSortDir *= -1;
-          else { tableSortKey = pair[0]; tableSortDir = pair[0] === "sym" ? 1 : -1; }
-          if (tableMode === "movers") tableMode = "all";
-          renderTableControls();
-          renderList();
+      [["mcap", "sortMcap"], ["pct", "sortPct"], ["price", "sortPrice"], ["sym", "sortSym"]]
+        .forEach(function (pair) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var active = tableSortKey === pair[0];
+          btn.textContent = t(pair[1]) + (active ? (tableSortDir < 0 ? " ↓" : " ↑") : "");
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+          if (pair[0] === "mcap" && !mcapSortOk) btn.disabled = true;
+          btn.addEventListener("click", function () { setTableSort(pair[0]); });
+          sortEl.appendChild(btn);
         });
-        sortEl.appendChild(btn);
+      /* 表頭同步排序狀態，點表頭也能排序 */
+      [["colSym", "sym", "colSym"], ["colMcap", "mcap", "colMcap"],
+       ["colPrice", "price", "colPrice"], ["colPct", "pct", "colPct"]].forEach(function (h) {
+        var el = document.getElementById(h[0]);
+        var active = tableSortKey === h[1];
+        el.textContent = (h[1] === "pct" ? t("tf_" + tableTf) + "%" : t(h[2])) +
+          (active ? (tableSortDir < 0 ? " ↓" : " ↑") : "");
+        el.className = (h[1] === "sym" ? "" : "r") + (active ? " sorted" : "");
+        el.disabled = h[1] === "mcap" && !mcapSortOk;
       });
+      var noteEl = document.getElementById("listMcapNote");
+      var note = tableQuery.trim() ? t("mcapNoteSearch")
+        : tableCat === "stocks" ? t("mcapNoteStocks", { time: MCAP_SNAPSHOT_TIME })
+        : tableCat === "crypto" ? t("mcapNoteCrypto", { time: MCAP_SNAPSHOT_TIME })
+        : t("mcapNoteNone", { cat: districtLabel(tableCat) });
+      note = note + tfProgressText();
+      noteEl.textContent = note;
+      noteEl.title = note;
       var filterBtn = document.getElementById("filterBtn");
-      var filterActive = tableCat !== "all" || tableSortKey !== "pct" || tableSortDir !== -1;
+      var defaultSort = catHasMcap(tableCat) ? "mcap" : "pct";
+      var filterActive = tableSortKey !== defaultSort || tableSortDir !== -1;
       filterBtn.textContent = t("filter") + (filterActive ? " ●" : "") +
         (filterOpen ? " ▴" : " ▾");
       filterBtn.setAttribute("aria-expanded", filterOpen ? "true" : "false");
@@ -3491,11 +3990,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var wrap = document.getElementById("listChartRows");
       wrap.innerHTML = "";
       var stats = Object.keys(DISTRICTS).map(function (cat) {
-        var inCat = items.filter(function (it) { return it.cat === cat && it.price != null; });
-        var avg = inCat.length
-          ? inCat.reduce(function (a, it) { return a + it.pct; }, 0) / inCat.length : 0;
-        var up = inCat.filter(function (it) { return it.pct > 0.0001; }).length;
-        var down = inCat.filter(function (it) { return it.pct < -0.0001; }).length;
+        var vals = items.filter(function (it) { return it.cat === cat; })
+          .map(function (it) { return tfPctOf(it); })
+          .filter(function (v) { return v != null && isFinite(v); });
+        var avg = vals.length
+          ? vals.reduce(function (a, v) { return a + v; }, 0) / vals.length : 0;
+        var up = vals.filter(function (v) { return v > 0.0001; }).length;
+        var down = vals.filter(function (v) { return v < -0.0001; }).length;
         return { cat: cat, avg: avg, up: up, down: down };
       });
       var maxAbs = Math.max(0.6, Math.max.apply(null, stats.map(function (x) { return Math.abs(x.avg); })));
@@ -3518,7 +4019,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           "<span style=\"color:" + pctColor(x.avg) + "\">" + fmtPct(x.avg) + "</span> " +
           "<span class=\"breadth\">" + t("breadth", { up: x.up, down: x.down }) + "</span>";
         row.addEventListener("click", function () {
-          tableCat = tableCat === x.cat ? "all" : x.cat;
+          setTableCat(x.cat);
           renderTableControls();
           renderList();
         });
@@ -3532,71 +4033,121 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var subEl = document.getElementById("listSub");
       var keepScroll = opts.keepScroll ? rowsEl.scrollTop : 0;
       var q = tableQuery.trim().toLowerCase();
-      var list = items.filter(function (it) {
-        if (tableCat !== "all" && it.cat !== tableCat) return false;
-        if (!q) {
-          if (tableMode === "up" && !(it.price != null && it.pct > 0.0001)) return false;
-          if (tableMode === "down" && !(it.price != null && it.pct < -0.0001)) return false;
-          return true;
-        }
+      var ranks = mcapRanks();
+      function sortList(list) {
+        list.sort(function (a, b2) {
+          if (!q && tableMode === "down" && tableSortKey === "pct") {
+            var pa = tfPctOf(a), pb = tfPctOf(b2);
+            if (pa == null && pb == null) return a.idx - b2.idx;
+            if (pa == null) return 1;
+            if (pb == null) return -1;
+            return pa - pb || a.idx - b2.idx; // 跌最多排最前
+          }
+          if (tableSortKey === "sym") return tableSortDir * a.sym.localeCompare(b2.sym);
+          var va = tableSortKey === "mcap" ? mcapUsd(a)
+            : tableSortKey === "price" ? a.price : tfPctOf(a);
+          var vb = tableSortKey === "mcap" ? mcapUsd(b2)
+            : tableSortKey === "price" ? b2.price : tfPctOf(b2);
+          if (va == null && vb == null) return a.idx - b2.idx;
+          if (va == null) return 1; // 無市值（指數等）永遠排最後，不混入排名
+          if (vb == null) return -1;
+          return tableSortDir * (va - vb) || a.idx - b2.idx;
+        });
+        return list;
+      }
+      function matches(it) {
         return it.sym.toLowerCase().indexOf(q) >= 0 ||
           it.key.toLowerCase().indexOf(q) >= 0 ||
           it.name.toLowerCase().indexOf(q) >= 0 ||
           (it.nameEn || "").toLowerCase().indexOf(q) >= 0;
-      });
-      if (!q && tableMode === "movers") {
-        list = list.filter(function (it) { return it.price != null; });
-        list.sort(function (a, b2) {
-          return Math.abs(b2.pct) - Math.abs(a.pct) || a.idx - b2.idx;
-        });
-        list = list.slice(0, 60);
-      } else {
-        list.sort(function (a, b2) {
-          if (!q && tableMode === "down" && tableSortKey === "pct") {
-            return a.pct - b2.pct || a.idx - b2.idx; // 跌最多排最前
-          }
-          if (tableSortKey === "sym") return tableSortDir * a.sym.localeCompare(b2.sym);
-          var va = tableSortKey === "price" ? a.price : a.pct;
-          var vb = tableSortKey === "price" ? b2.price : b2.pct;
-          if (va == null && vb == null) return a.idx - b2.idx;
-          if (va == null) return 1;
-          if (vb == null) return -1;
-          return tableSortDir * (va - vb) || a.idx - b2.idx;
-        });
       }
-      subEl.textContent = t("listCount", { n: list.length });
-      subEl.title = (!q && tableMode === "movers" && tableCat === "all")
-        ? t("listSubMovers", { n: list.length })
-        : (tableCat === "all"
-          ? t("listSubAll", { n: list.length })
-          : t("listSubCat", { cat: districtLabel(tableCat), n: list.length }));
       rowsEl.innerHTML = "";
-      var selRow = null;
-      list.forEach(function (it) {
+      var selRow = null, total = 0, displayed = [];
+      function addRow(it) {
+        total++;
+        displayed.push(it);
         var btn = document.createElement("button");
         btn.type = "button";
         if (it.key === selectedKey) { btn.className = "sel"; selRow = btn; }
-        btn.innerHTML = "<span class=\"l-sym\"></span><span class=\"l-name\"></span>" +
-          "<span class=\"l-price\"></span><span class=\"l-pct\"></span>";
+        btn.innerHTML = "<span class=\"l-rank\"></span>" +
+          "<span class=\"l-main\"><span class=\"l-sym\"></span><span class=\"l-name\"></span></span>" +
+          "<span class=\"l-mcap\"></span><span class=\"l-price\"></span><span class=\"l-pct\"></span>";
+        var rank = ranks[it.key];
+        btn.querySelector(".l-rank").textContent = rank ? "#" + rank : "—";
         var symEl = btn.querySelector(".l-sym");
         symEl.textContent = it.sym;
         if (it.sym.length > 6) symEl.className = "l-sym long";
-        var nameEl = btn.querySelector(".l-name");
-        nameEl.textContent = itemName(it);
-        var small = document.createElement("small");
-        small.textContent = districtLabel(it.cat);
-        small.style.color = DISTRICTS[it.cat].neon;
-        nameEl.appendChild(small);
+        btn.querySelector(".l-name").textContent = itemName(it);
+        var mcap = mcapUsd(it);
+        var mcapEl = btn.querySelector(".l-mcap");
+        mcapEl.textContent = fmtMcap(mcap);
+        if (mcap == null) mcapEl.className = "l-mcap none";
         btn.querySelector(".l-price").textContent = fmtPrice(it.price);
         var pctEl = btn.querySelector(".l-pct");
-        pctEl.textContent = it.price == null ? "···" : fmtPct(it.pct);
-        pctEl.style.color = pctColor(it.pct);
+        var tfv = tfPctOf(it);
+        pctEl.textContent = it.price == null ? "···"
+          : tfv === undefined ? "…" : tfv == null ? "—" : fmtPct(tfv);
+        pctEl.style.color = tfv == null ? "#8f88c4" : pctColor(tfv);
+        btn.setAttribute("aria-label", it.sym + " " + itemName(it) + " · " +
+          districtLabel(it.cat) + (rank ? " · #" + rank : "") +
+          (mcap != null ? " · " + fmtMcap(mcap) : ""));
         btn.addEventListener("click", function () {
           closeList();
           selectItem(it.key, true);
         });
         rowsEl.appendChild(btn);
-      });
+      }
+      if (q) {
+        /* 搜尋跨分類找，但依股票／指數／外匯／金屬／加密分段顯示，永不混排 */
+        TABLE_CATS.forEach(function (cat) {
+          var group = sortList(items.filter(function (it) {
+            return it.cat === cat && matches(it);
+          }));
+          if (!group.length) return;
+          var head = document.createElement("div");
+          head.className = "listSection";
+          head.style.color = DISTRICTS[cat].neon;
+          head.textContent = t("sectionCount", { cat: districtLabel(cat), n: group.length });
+          rowsEl.appendChild(head);
+          group.forEach(addRow);
+        });
+      } else {
+        var list = items.filter(function (it) {
+          if (it.cat !== tableCat) return false;
+          var v = tfPctOf(it);
+          if (tableMode === "up" && !(v != null && v > 0.0001)) return false;
+          if (tableMode === "down" && !(v != null && v < -0.0001)) return false;
+          return true;
+        });
+        if (tableMode === "movers") {
+          list = list.filter(function (it) { return tfPctOf(it) != null; });
+          list.sort(function (a, b2) {
+            return Math.abs(tfPctOf(b2)) - Math.abs(tfPctOf(a)) || a.idx - b2.idx;
+          });
+          list = list.slice(0, 60);
+        } else {
+          sortList(list);
+        }
+        list.forEach(addRow);
+      }
+      if (!total) {
+        var empty = document.createElement("div");
+        empty.className = "listEmpty";
+        empty.textContent = t("searchNone");
+        rowsEl.appendChild(empty);
+      }
+      /* 時間區間資料：先載入前 90 列；依百分比排序／重點模式才補齊全分類，
+         其餘捲動到附近再載入，避免一次抓 276 檔 K 線卡住畫面 */
+      lastDisplayed = displayed;
+      var needAll = tableSortKey === "pct" || tableMode !== "all";
+      ensureTfData(displayed.slice(0, 90), needAll
+        ? (q ? displayed : items.filter(function (it) { return it.cat === tableCat; }))
+        : []);
+      subEl.textContent = t("listCount", { n: total });
+      subEl.title = q ? t("listSubSearch", { n: total })
+        : (!q && tableMode === "movers")
+          ? t("listSubMovers", { n: total })
+          : t("listSubCat", { cat: districtLabel(tableCat), n: total });
       if (opts.scrollToSelected && selRow) {
         requestAnimationFrame(function () {
           selRow.scrollIntoView({ block: "center" });
@@ -3611,7 +4162,6 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       document.getElementById("viewCityBtn").setAttribute("aria-pressed", open ? "false" : "true");
     }
     function openList() {
-      tableCat = activeCat;
       renderTableControls();
       renderList({ scrollToSelected: true });
       document.getElementById("listPanel").classList.add("open");
@@ -3620,18 +4170,28 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function closeList() {
       document.getElementById("listPanel").classList.remove("open");
       syncViewSwitch();
+      labelsDirty = true;
+      updateLabels();
     }
     document.getElementById("listSearch").addEventListener("input", function () {
       tableQuery = this.value;
       var main = document.getElementById("search");
       if (main.value !== this.value) main.value = this.value;
+      renderTableControls();
       renderList();
     });
     document.getElementById("labelBtn").addEventListener("click", function () {
-      labelMode = labelMode === "more" ? "key" : "more";
-      this.textContent = labelMode === "more" ? t("labelMore") : t("labelKey");
-      this.setAttribute("aria-pressed", labelMode === "more" ? "true" : "false");
+      var order = ["few", "mid", "many", "off"];
+      labelDensity = order[(order.indexOf(labelDensity) + 1) % order.length];
+      this.textContent = t("labelDensity", { level: t("label_" + labelDensity) });
+      this.setAttribute("aria-pressed", labelDensity === "off" ? "true" : "false");
       labelsDirty = true;
+      updateLabels();
+    });
+    document.querySelectorAll("#listHeadRow button[data-sort]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setTableSort(btn.getAttribute("data-sort"));
+      });
     });
     document.getElementById("viewTableBtn").addEventListener("click", openList);
     document.getElementById("viewCityBtn").addEventListener("click", closeList);
@@ -3673,8 +4233,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     function focusDistrict(cat) {
       activeCat = cat;
+      if (cat !== "all") setTableCat(cat);
       if (document.getElementById("listPanel").classList.contains("open")) {
-        tableCat = cat; renderTableControls(); renderList();
+        renderTableControls(); renderList();
       }
       labelsDirty = true;
       document.querySelectorAll(".tab").forEach(function (tab) {
@@ -3684,11 +4245,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       prioritizeDistrict(cat);
       var d = DISTRICTS[cat];
       var vp = viewParams();
-      var tgt = new THREE.Vector3(d.cx, 12, d.cz);
+      var tgt = new THREE.Vector3(d.cx, 16, d.cz);
       var el = vp.portrait ? Math.max(0.72, vp.el - 0.04) : 0.72;
-      var pts = boundsPoints([cat], 58);
+      var pts = boundsPoints([cat], 60);
       var fit = fitDistance(pts, tgt, vp.az, el, vp.fov, vp.aspect,
-        vp.portrait ? 1.74 : 1.8, vp.portrait ? 1.34 : 1.52, 80);
+        vp.portrait ? 2.45 : 2.1, vp.portrait ? 1.85 : 1.72, 65);
       flyTo(camPosAt(tgt, fit.dist, vp.az, el), tgt, framingOffset(fit, vp.portrait ? -0.03 : 0));
     }
     function focusItem(it) {
@@ -3699,9 +4260,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (dir.lengthSq() < 1) dir.set(0, 0, 1);
       dir.normalize();
       var portrait = window.innerWidth < window.innerHeight;
-      var tgt = new THREE.Vector3(b.x, Math.min(b.tgtH * 0.55, 34), b.z);
-      var pos = tgt.clone().add(dir.multiplyScalar(portrait ? 58 : 74));
-      pos.y = tgt.y + (portrait ? 32 : 40);
+      var tgt = new THREE.Vector3(b.x, Math.min(b.tgtH * 0.55, 42), b.z);
+      var pos = tgt.clone().add(dir.multiplyScalar(portrait ? 48 : 62));
+      pos.y = tgt.y + (portrait ? 28 : 36);
       flyTo(pos, tgt);
     }
 
@@ -3798,7 +4359,15 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       }
       var hl = (it.high != null && it.low != null)
         ? t("highLow", { high: fmtPrice(it.high), low: fmtPrice(it.low) }) : "";
-      document.getElementById("shMeta").innerHTML = hl + badge;
+      var mcap = mcapUsd(it);
+      var mcapLine = "";
+      if (mcap != null) {
+        var rank = mcapRanks()[it.key];
+        mcapLine = rank
+          ? t("mcapDetail", { v: fmtMcap(mcap), cat: districtLabel(it.cat), rank: rank })
+          : t("mcapDetailNoRank", { v: fmtMcap(mcap) });
+      }
+      document.getElementById("shMeta").innerHTML = mcapLine + hl + badge;
       ensureChart(it);
     }
 
@@ -3865,7 +4434,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       tableQuery = searchInput.value;
       var ls = document.getElementById("listSearch");
       if (ls.value !== searchInput.value) ls.value = searchInput.value;
-      if (document.getElementById("listPanel").classList.contains("open")) renderList();
+      if (document.getElementById("listPanel").classList.contains("open")) {
+        renderTableControls();
+        renderList();
+      }
     });
     searchInput.addEventListener("focus", renderSearchResults);
     searchInput.addEventListener("keydown", function (e) {
@@ -4727,7 +5299,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       refreshQuotes(true);
       fetchSentiment();
       fetchWeather();
+      fetchCryptoMcap(false);
     }, 80);
+    setInterval(function () { if (!document.hidden) fetchCryptoMcap(false); }, 5 * 60000);
     setInterval(function () {
       if (document.hidden) return;
       maybeFallbacks(false);
