@@ -374,10 +374,16 @@
         border: 1px solid currentColor; vertical-align: 1px;
       }
       #sheet .spark-note { font-size: 10.5px; color: #8f88c4; margin-top: 5px; line-height: 1.5; }
-      .chart-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+      .chart-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; align-items: center; }
       .seg {
         display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
         background: rgba(255,255,255,.06); border: 1px solid rgba(150,130,255,.3);
+      }
+      /* 週期切換小巧一列：秒鐘到周共 9 顆等寬，不換行不擠壓 */
+      #periodSeg { display: flex; width: 100%; }
+      #periodSeg button {
+        flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 1px;
+        font-size: 12px; white-space: nowrap;
       }
       .seg button {
         min-height: 32px; padding: 5px 11px; border: 0; border-radius: 999px; cursor: pointer;
@@ -481,6 +487,7 @@
         #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 84px); }
         #sheet .price { font-size: 26px; }
         .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
+        #periodSeg button { min-height: 29px; padding: 3px 0; font-size: 10.5px; }
         .ma-legend { margin-left: 0; }
         #kchart { height: 248px; }
         #ohlcReadout { font-size: 11.5px; }
@@ -596,11 +603,15 @@
       <div class="meta" id="shMeta"></div>
       <div class="chart-controls">
         <div class="seg" id="periodSeg" role="group" aria-label="K 線週期">
-          <button data-period="intra" aria-pressed="false">分時</button>
+          <button data-period="sec" aria-pressed="false">秒鐘</button>
+          <button data-period="1m" aria-pressed="false">1分</button>
+          <button data-period="5m" aria-pressed="false">5分</button>
           <button data-period="15m" aria-pressed="false">15分</button>
+          <button data-period="30m" aria-pressed="false">30分</button>
           <button data-period="1h" aria-pressed="false">1小時</button>
-          <button data-period="1d" aria-pressed="true">日K</button>
-          <button data-period="1w" aria-pressed="false">週K</button>
+          <button data-period="4h" aria-pressed="false">4小時</button>
+          <button data-period="1d" aria-pressed="true">天</button>
+          <button data-period="1w" aria-pressed="false">周</button>
         </div>
         <div class="seg" id="typeSeg" role="group" aria-label="圖表類型">
           <button data-type="line" aria-pressed="false">走勢線</button>
@@ -670,7 +681,14 @@
         searchPh: "搜尋代號或名稱…", searchAria: "搜尋標的",
         searchResults: "搜尋結果", searchNone: "找不到這個標的",
         sheet: "大樓詳情", close: "關閉詳情", periodGroup: "K 線週期", typeGroup: "圖表類型",
-        period_intra: "分時", "period_15m": "15分", "period_1h": "1小時", "period_1d": "日K", "period_1w": "週K",
+        period_sec: "秒鐘", "period_1m": "1分", "period_5m": "5分", "period_15m": "15分",
+        "period_30m": "30分", "period_1h": "1小時", "period_4h": "4小時", "period_1d": "天", "period_1w": "周",
+        secWaiting: "秒級走勢等待即時報價連上…連上後每秒累積一筆",
+        secWaitingCanvas: "秒級走勢等待即時報價…",
+        secAccumulatingCanvas: "秒級走勢累積中… {n} 秒",
+        secAccumulating: "秒級走勢累積中… 已累積 {n} 秒（開啟詳情後以每秒即時報價累積）",
+        secReadout: "<b>{time}</b> 價 <b>{c}</b>",
+        secNote: "秒級走勢 · 開啟詳情後以每秒即時報價累積 {n} 秒 · {source} · 最後 {time} · 非歷史 K 線，關閉詳情後停止累積 · 拖曳圖表查每一秒價格",
         type_line: "走勢線", type_candle: "K線", maLegend: "均線圖例",
         chartLoading: "載入 K 線中…", chartAria: "價格 K 線圖",
         error: "頁面發生錯誤：{msg}。重新整理通常可以解決。", unknownError: "未知錯誤",
@@ -696,7 +714,7 @@
         noChartCanvas: "暫無 K 線資料（免費來源暫時連不上）", noChart: "暫無 K 線資料",
         noChartNote: "連上免費行情來源後，重新點開大樓即可載入真 K 線。",
         snapshotStart: "快照起", snapshotEnd: "快照訖", volLabel: "量",
-        snapshotNote: "免費 K 線來源暫時連不上，先顯示 {time} 的快照收盤走勢（非 K 線）；連上後切換週期即可載入真 K 線。",
+        snapshotNote: "{period}暫查不到真 K 線（免費來源暫時連不上），先顯示 {time} 的快照收盤走勢（非 K 線）；連上後切換週期即可載入真 K 線。",
         chartNote: "{source} 真實 OHLC · {period} {n} 根 · 最後一根 {time}{vol}{tick} · 拖曳圖表查每根開高低收",
         chartNoteVol: " · 下方為成交量", chartNoteNoVol: " · 此來源無成交量欄位",
         chartNoteTick: " · 最後一根每秒隨報價跳動",
@@ -760,7 +778,14 @@
         searchPh: "Search symbol or name…", searchAria: "Search instruments",
         searchResults: "Search results", searchNone: "No matching instrument",
         sheet: "Building details", close: "Close details", periodGroup: "Chart period", typeGroup: "Chart type",
-        period_intra: "Intraday", "period_15m": "15m", "period_1h": "1H", "period_1d": "1D", "period_1w": "1W",
+        period_sec: "Sec", "period_1m": "1m", "period_5m": "5m", "period_15m": "15m",
+        "period_30m": "30m", "period_1h": "1H", "period_4h": "4H", "period_1d": "1D", "period_1w": "1W",
+        secWaiting: "Second-by-second line waiting for the live quote… it accumulates one tick per second once connected",
+        secWaitingCanvas: "Waiting for live quote…",
+        secAccumulatingCanvas: "Accumulating ticks… {n}s",
+        secAccumulating: "Accumulating second-by-second ticks… {n}s so far (live quote sampled every second while details are open)",
+        secReadout: "<b>{time}</b> Price <b>{c}</b>",
+        secNote: "Second-by-second line · {n}s accumulated from the live quote (1 tick/sec) since details opened · {source} · Last {time} · Not historical candles; stops when details close · Drag to inspect each second",
         type_line: "Line", type_candle: "Candles", maLegend: "Moving average legend",
         chartLoading: "Loading chart…", chartAria: "Price candlestick chart",
         error: "Something went wrong: {msg}. Reloading usually fixes it.", unknownError: "unknown error",
@@ -786,7 +811,7 @@
         noChartCanvas: "No chart data yet (free sources temporarily unreachable)", noChart: "No chart data yet",
         noChartNote: "Once a free quote source connects, reopen the building to load the real candlestick chart.",
         snapshotStart: "Start", snapshotEnd: "End", volLabel: "Vol",
-        snapshotNote: "Free chart sources are temporarily unreachable, so this shows snapshot closes from {time} (not candlesticks). Switch period once connected to load the real chart.",
+        snapshotNote: "No real {period} candles available right now (free sources unreachable), so this shows snapshot closes from {time} (not candlesticks). Switch period once connected to load the real chart.",
         chartNote: "{source} real OHLC · {period} · {n} bars · Last bar {time}{vol}{tick} · Drag the chart to inspect each bar's OHLC",
         chartNoteVol: " · Volume below", chartNoteNoVol: " · No volume from this source",
         chartNoteTick: " · Last bar ticks every second with the quote",
@@ -4368,6 +4393,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           : t("mcapDetailNoRank", { v: fmtMcap(mcap) });
       }
       document.getElementById("shMeta").innerHTML = mcapLine + hl + badge;
+      if (typeof recordTick === "function") recordTick(it);
       ensureChart(it);
     }
 
@@ -4487,18 +4513,51 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       atmoChanged: function () { drawMoonTexture(); }
     };
     /* ================= 真 K 線 =================
-       加密 Binance klines（備援 OKX、Coinbase）、外匯 Kraken OHLC（備援 CNBC）、
-       股票／指數／金屬 CNBC 圖表 bars；全部是來源的真實 OHLC，
-       15分／1小時／週K 由較小週期真實 bars 聚合（開=首根開、高=最高、
-       低=最低、收=末根收、量=總和），不造假蠟燭。抓不到時只秀
-       標明快照的收盤走勢線，絕不把快照畫成 K 線。 */
+       週期：秒鐘／1分／5分／15分／30分／1小時／4小時／天／周。
+       秒鐘＝開啟詳情後以每秒即時報價累積的秒級走勢線（標明累積秒數，
+       非歷史 K 線）；其餘週期：加密 Binance klines（備援 OKX、Coinbase）、
+       外匯 Kraken OHLC（備援 CNBC）、股票／指數／金屬 CNBC 圖表 bars
+       （1D range 為 1 分鐘 bars、5D 為 5 分鐘 bars、1M 為日 bars），
+       全部是來源的真實 OHLC；CNBC 15分／30分／1小時／4小時與週K 由
+       較小週期真實 bars 聚合（開=首根開、高=最高、低=最低、收=末根收、
+       量=總和），不造假蠟燭。某週期抓不到時只秀標明狀態的快照收盤
+       走勢線，絕不把快照畫成 K 線。 */
     var PERIODS = {
-      "intra": { label: "分時", labelEn: "Intraday", count: 120 },
-      "15m":   { label: "15分K", labelEn: "15-minute", count: 96 },
-      "1h":    { label: "1小時K", labelEn: "1-hour", count: 96 },
-      "1d":    { label: "日K", labelEn: "Daily", count: 140 },
-      "1w":    { label: "週K", labelEn: "Weekly", count: 104 }
+      "sec": { label: "秒級走勢", labelEn: "Second-by-second", count: 300 },
+      "1m":  { label: "1分鐘K", labelEn: "1-minute", count: 180 },
+      "5m":  { label: "5分鐘K", labelEn: "5-minute", count: 144 },
+      "15m": { label: "15分鐘K", labelEn: "15-minute", count: 96 },
+      "30m": { label: "30分鐘K", labelEn: "30-minute", count: 96 },
+      "1h":  { label: "1小時K", labelEn: "1-hour", count: 96 },
+      "4h":  { label: "4小時K", labelEn: "4-hour", count: 84 },
+      "1d":  { label: "日K", labelEn: "Daily", count: 140 },
+      "1w":  { label: "週K", labelEn: "Weekly", count: 104 }
     };
+    /* 秒級走勢：詳情開啟期間每秒報價到達就記一筆（以 lastOk 去重，
+       來源停滯不補假 tick）；間隔超過 20 秒視為中斷、重新累積，
+       最多保留最近 10 分鐘。 */
+    var tickHist = {}, tickLastOk = {};
+    function recordTick(it) {
+      if (!it || !it.live || it.price == null || !isFinite(it.price) || !it.lastOk) return;
+      if (tickLastOk[it.key] === it.lastOk) return;
+      tickLastOk[it.key] = it.lastOk;
+      var arr = tickHist[it.key] || (tickHist[it.key] = []);
+      if (arr.length && it.lastOk - arr[arr.length - 1].t > 20000) arr.length = 0;
+      arr.push({ t: it.lastOk, p: it.price, src: it.source });
+      while (arr.length > 600 || (arr.length && it.lastOk - arr[0].t > 600000)) arr.shift();
+    }
+    function secView(it) {
+      var arr = (tickHist[it.key] || []).slice(-PERIODS.sec.count);
+      return {
+        key: it.key, period: "sec", sec: true, snapshot: false,
+        source: (arr.length && arr[arr.length - 1].src) || it.source || "live",
+        waiting: !it.live,
+        bars: arr.map(function (tk) {
+          return { t: tk.t, o: tk.p, h: tk.p, l: tk.p, c: tk.p, v: 0,
+                   ma5: null, ma10: null, ma20: null };
+        })
+      };
+    }
     function periodLabel(period) {
       return LANG === "en" ? PERIODS[period].labelEn : PERIODS[period].label;
     }
@@ -4570,7 +4629,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return { key: it.key, period: period, bars: shown, source: source, snapshot: false };
     }
     function fetchBinanceBars(it, period) {
-      var interval = { "intra": "5m", "15m": "15m", "1h": "1h", "1d": "1d", "1w": "1w" }[period];
+      var interval = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m",
+                       "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w" }[period];
       var limit = PERIODS[period].count + 30;
       var url = "https://data-api.binance.vision/api/v3/klines?symbol=" +
         encodeURIComponent(it.binance) + "&interval=" + interval + "&limit=" + limit;
@@ -4581,7 +4641,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       });
     }
     function fetchKrakenBars(it, period) {
-      var interval = { "intra": 5, "15m": 15, "1h": 60, "1d": 1440, "1w": 10080 }[period];
+      var interval = { "1m": 1, "5m": 5, "15m": 15, "30m": 30,
+                       "1h": 60, "4h": 240, "1d": 1440, "1w": 10080 }[period];
       var url = "https://api.kraken.com/0/public/OHLC?pair=" +
         encodeURIComponent(it.kraken) + "&interval=" + interval;
       return fetchJSON(url, 12000).then(function (d) {
@@ -4619,14 +4680,21 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
             period === "1w" ? aggregateWeekly(daily) : daily, "CNBC");
         });
       }
+      if (period === "1m") {
+        // CNBC 1D range 即 1 分鐘 bars（實測股票／指數／外匯／金屬皆然）
+        return fetchCNBCRaw(it, "1D").then(function (oneMin) {
+          return prepareView(it, period, oneMin, "CNBC");
+        });
+      }
       return fetchCNBCRaw(it, "5D").then(function (fiveMin) {
-        var bars = period === "intra" ? fiveMin
-          : aggregateBars(fiveMin, period === "15m" ? 15 * 60000 : 60 * 60000);
+        var bucket = { "5m": 0, "15m": 15, "30m": 30, "1h": 60, "4h": 240 }[period];
+        var bars = bucket ? aggregateBars(fiveMin, bucket * 60000) : fiveMin;
         return prepareView(it, period, bars, "CNBC");
       });
     }
     function fetchCoinbaseBars(it, period) {
-      var gran = { "intra": 300, "15m": 900, "1h": 3600, "1d": 86400, "1w": 86400 }[period];
+      var gran = { "1m": 60, "5m": 300, "15m": 900, "30m": 900,
+                   "1h": 3600, "4h": 3600, "1d": 86400, "1w": 86400 }[period];
       var url = "https://api.exchange.coinbase.com/products/" + it.sym +
         "-USD/candles?granularity=" + gran;
       return fetchJSON(url, 12000).then(function (arr) {
@@ -4634,11 +4702,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           return { t: k[0] * 1000, o: num(k[3]), h: num(k[2]), l: num(k[1]), c: num(k[4]), v: num(k[5]) };
         });
         if (period === "1w") bars = aggregateWeekly(cleanBars(bars));
+        else if (period === "30m") bars = aggregateBars(cleanBars(bars), 30 * 60000);
+        else if (period === "4h") bars = aggregateBars(cleanBars(bars), 4 * 3600000);
         return prepareView(it, period, bars, "Coinbase");
       });
     }
     function fetchOKXBars(it, period) {
-      var bar = { "intra": "5m", "15m": "15m", "1h": "1H", "1d": "1D", "1w": "1W" }[period];
+      var bar = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m",
+                  "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W" }[period];
       var url = "https://www.okx.com/api/v5/market/candles?instId=" + it.sym +
         "-USDT&bar=" + bar + "&limit=300";
       return fetchJSON(url, 12000).then(function (d) {
@@ -4675,6 +4746,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     function ensureChart(it) {
       syncChartControls();
+      if (chartPeriod === "sec") {
+        chartView = secView(it);
+        drawChart();
+        return;
+      }
       var cacheKey = it.key + ":" + chartPeriod;
       var hit = chartCache[cacheKey];
       if (hit) {
@@ -4735,9 +4811,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var d = new Date(ts);
       var date = d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
       var time = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      if (period === "sec") return time + ":" + pad2(d.getSeconds());
       if (full) return (period === "1d" || period === "1w") ? date : date + " " + time;
-      if (period === "intra" || period === "15m") return time;
-      if (period === "1h") return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
+      if (period === "1m" || period === "5m" || period === "15m" || period === "30m") return time;
+      if (period === "1h" || period === "4h") return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
       if (period === "1w") return d.getFullYear() + "/" + pad2(d.getMonth() + 1);
       return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
     }
@@ -4784,6 +4861,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       }
       var prev = idx > 0 ? bars[idx - 1].c : b.o;
       var chg = prev ? (b.c / prev - 1) * 100 : 0;
+      if (view.sec) {
+        var first = bars[0].c;
+        var tot = first ? (b.c / first - 1) * 100 : 0;
+        el.innerHTML = t("secReadout", { time: fmtBarTime(b.t, "sec", true), c: fmtPrice(b.c) }) +
+          " <span style=\"color:" + pctColor(tot) + ";font-weight:800\">" + fmtPct(tot) + "</span>";
+        return;
+      }
       var maHtml = MA_DEFS.map(function (ma) {
         var v = b["ma" + ma.n];
         return v == null ? "" : " <span style=\"color:" + ma.color + "\">MA" + ma.n +
@@ -4797,12 +4881,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     // 最後一根 K 隨每秒報價跳動：用即時價更新收盤與高低（真實報價，非模擬）。
     // 只 tick 還在進行中的那根；已收盤的舊根（休市、週末）不動。
     function applyLiveTick(view) {
-      if (view.snapshot || !view.bars.length) return;
+      if (view.snapshot || view.sec || !view.bars.length) return;
       var it = byKey[view.key];
       if (!it || !it.live || it.price == null) return;
       var b = view.bars[view.bars.length - 1];
       if (b.t == null) return;
-      var maxAge = { "intra": 12 * 60000, "15m": 35 * 60000, "1h": 130 * 60000,
+      var maxAge = { "1m": 150000, "5m": 12 * 60000, "15m": 35 * 60000, "30m": 65 * 60000,
+                     "1h": 130 * 60000, "4h": 9 * 3600000,
                      "1d": 26 * 3600000, "1w": 6.5 * 86400000 }[view.period];
       if (Date.now() - b.t > maxAge) return;
       if (b.c === it.price) return;
@@ -4818,10 +4903,21 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var view = chartView;
       var note = document.getElementById("shSparkNote");
       var c = chartCanvasCtx(), g = c.g, W = c.w, H = c.h;
-      if (!view || !view.bars.length) {
+      if (!view || !view.bars.length || (view.sec && view.bars.length < 2)) {
         g.fillStyle = "#8f88c4";
         g.font = "700 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
         g.textAlign = "center"; g.textBaseline = "middle";
+        if (view && view.sec) {
+          var secMsg = view.waiting ? t("secWaiting")
+            : t("secAccumulating", { n: view.bars.length });
+          g.fillText(view.waiting ? t("secWaitingCanvas")
+            : t("secAccumulatingCanvas", { n: view.bars.length }), W / 2, H / 2);
+          document.getElementById("ohlcReadout").textContent = secMsg;
+          note.textContent = view.waiting ? t("secWaiting")
+            : t("secNote", { n: view.bars.length, source: sourceLabel(view.source),
+                time: fmtBarTime(view.bars[view.bars.length - 1].t, "sec", true) });
+          return;
+        }
         g.fillText(t("noChartCanvas"), W / 2, H / 2);
         document.getElementById("ohlcReadout").textContent = t("noChart");
         note.textContent = t("noChartNote");
@@ -4829,7 +4925,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       }
       applyLiveTick(view);
       var bars = view.bars, n = bars.length;
-      var isLine = chartType === "line" || view.snapshot;
+      var isLine = chartType === "line" || view.snapshot || view.sec;
       var hasVol = bars.some(function (b) { return b.v > 0; });
       var padL = 6, padR = 62, padT = 12, axisH = 20;
       var volH = hasVol ? 42 : 0, volGap = hasVol ? 8 : 0;
@@ -4950,8 +5046,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         g.lineWidth = 2; g.strokeStyle = hb.c >= hb.o ? upColor() : downColor(); g.stroke();
       }
       updateReadout(view, hover);
-      note.textContent = view.snapshot
-        ? t("snapshotNote", { time: SNAPSHOT_TIME })
+      note.textContent = view.sec
+        ? t("secNote", { n: n, source: sourceLabel(view.source),
+            time: fmtBarTime(lastBar.t, "sec", true) })
+        : view.snapshot
+        ? t("snapshotNote", { period: periodLabel(view.period), time: SNAPSHOT_TIME })
         : t("chartNote", {
             source: sourceLabel(view.source), period: periodLabel(view.period), n: n,
             time: fmtBarTime(lastBar.t, view.period, true),
