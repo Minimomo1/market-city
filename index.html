@@ -20,8 +20,8 @@
       #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
       .blabel {
         position: absolute; left: 0; top: 0; white-space: nowrap;
-        display: none; align-items: baseline; gap: 5px;
-        padding: 4px 9px 5px; border-radius: 8px;
+        display: none; align-items: baseline; gap: 3px;
+        padding: 2px 6px 3px; border-radius: 6px;
         background: linear-gradient(180deg, rgba(16,10,44,.96), rgba(5,3,18,.96));
         border: 1px solid rgba(220,212,255,.7);
         box-shadow: 0 3px 12px rgba(0,0,0,.7);
@@ -38,30 +38,30 @@
         width: 5px; height: 5px; border-radius: 999px; background: #fff;
         box-shadow: 0 0 6px rgba(255,255,255,.9);
       }
-      .blabel .badge { font-size: 12px; line-height: 1; flex: none; }
+      .blabel .badge { font-size: 9px; line-height: 1; flex: none; }
       .blabel.fav { border-color: rgba(255,209,102,.98); box-shadow: 0 3px 12px rgba(0,0,0,.7), 0 0 16px rgba(255,193,77,.55); }
-      .blabel .sym { font-size: 12.5px; font-weight: 900; letter-spacing: .03em; color: #ffffff; }
-      .blabel .pct { font-size: 12.5px; font-weight: 900; line-height: 1.1; }
+      .blabel .sym { font-size: 10.5px; font-weight: 900; letter-spacing: .03em; color: #ffffff; }
+      .blabel .pct { font-size: 10.5px; font-weight: 900; line-height: 1.1; }
       .blabel .lname { display: none; }
       .blabel.sel {
         background: rgba(38, 22, 92, .97); border: 2px solid #fff; z-index: 3;
         flex-wrap: wrap; justify-content: center; row-gap: 1px;
-        padding: 6px 13px 7px; border-radius: 14px;
+        padding: 4px 10px 5px; border-radius: 10px;
       }
-      .blabel.sel .sym { font-size: 16px; }
-      .blabel.sel .pct { font-size: 15px; }
+      .blabel.sel .sym { font-size: 13.5px; }
+      .blabel.sel .pct { font-size: 12.5px; }
       .blabel.sel .lname {
         display: block; flex-basis: 100%; text-align: center;
-        font-size: 11.5px; font-weight: 700; color: #d8d2ff;
+        font-size: 10.5px; font-weight: 700; color: #d8d2ff;
         max-width: 190px; overflow: hidden; text-overflow: ellipsis;
       }
       .blabel.landmark { border-color: rgba(255,214,120,.95); }
-      .blabel.landmark .sym { font-size: 13.5px; }
-      .blabel.tier0 { padding: 3px 7px 4px; }
-      .blabel.tier0 .sym, .blabel.tier0 .pct { font-size: 11px; }
-      .blabel.tier0.landmark .sym { font-size: 12.5px; }
-      .blabel.tier2 .sym, .blabel.tier2 .pct { font-size: 13.5px; }
-      .blabel.tier2.landmark .sym { font-size: 15px; }
+      .blabel.landmark .sym { font-size: 11px; }
+      .blabel.tier0 { padding: 2px 5px 2px; }
+      .blabel.tier0 .sym, .blabel.tier0 .pct { font-size: 9.5px; }
+      .blabel.tier0.landmark .sym { font-size: 10.5px; }
+      .blabel.tier2 .sym, .blabel.tier2 .pct { font-size: 11px; }
+      .blabel.tier2.landmark .sym { font-size: 12px; }
 
       /* top view switch: up = numbers table, down = city */
       #viewSwitch {
@@ -110,25 +110,8 @@
         border-color: #ffd166; box-shadow: 0 0 14px rgba(255,193,77,.55);
       }
       .tab[data-cat="favs"][aria-pressed="true"] { color: #3a2400; border-color: #fff; box-shadow: 0 0 20px rgba(255,193,77,.9); }
-      /* 首屏快捷入口：⭐我的最愛＋🎢遊樂園，一打開就看得到、點得到 */
-      #quickDock { display: flex; gap: 7px; margin-top: 7px; }
+      /* ⭐最愛只留街區列 Favs chip、🎢遊樂園只留右側小鈕，不重複入口 */
       #districtTabs { margin-top: 6px; }
-      #quickDock button {
-        flex: 1 1 0; min-width: 0; min-height: 42px; padding: 7px 10px; border-radius: 999px; cursor: pointer;
-        font: inherit; font-size: 15.5px; font-weight: 900; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; pointer-events: auto;
-      }
-      #quickFavBtn {
-        color: #3a2400; border: 1.5px solid #ffe29a;
-        background: linear-gradient(135deg, #ffe29a, #ffb52e);
-        box-shadow: 0 6px 20px rgba(255,181,46,.5), 0 0 18px rgba(255,193,77,.55);
-      }
-      #quickParkBtn {
-        color: #fff; border: 1.5px solid #f9a8d4;
-        background: linear-gradient(135deg, #db2777, #7c3aed);
-        box-shadow: 0 6px 20px rgba(219,39,119,.5), 0 0 18px rgba(219,39,119,.45);
-      }
-      #quickDock button:active { transform: scale(.97); }
       .tool { color: #e8e6ff; }
       .lang-seg { margin-left: auto; pointer-events: auto; border-color: rgba(180,160,255,.55); flex: none; }
       .lang-seg button { min-height: 27px; padding: 3px 11px; font-size: 12px; }
@@ -205,20 +188,6 @@
       #sentChip[data-zone="greed"] { border-color: #ffc14d; background: rgba(64,38,4,.85); box-shadow: 0 0 14px rgba(255,193,77,.5); }
       #sentChip[data-zone="extremeGreed"] { border-color: #ff5ea3; background: rgba(74,8,44,.9); box-shadow: 0 0 20px rgba(255,94,163,.65); }
       #sentLabel { font-weight: 900; color: #fff; }
-      #moodLine {
-        margin-top: 7px; display: block; width: 100%; max-width: 100%; line-height: 20px; text-overflow: ellipsis;
-        min-height: 34px; padding: 6px 13px; border-radius: 999px;
-        font-size: 13px; font-weight: 900; color: #fff; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; pointer-events: none;
-        background: rgba(16,10,40,.82); border: 1.5px solid rgba(190,170,255,.6);
-        backdrop-filter: blur(6px); text-shadow: 0 1px 3px #000;
-        transition: border-color .8s ease, box-shadow .8s ease, background .8s ease;
-      }
-      #moodLine[data-zone="extremeFear"] { border-color: #38bdf8; background: rgba(8,25,64,.88); box-shadow: 0 0 16px rgba(56,189,248,.5); }
-      #moodLine[data-zone="fear"] { border-color: #818cf8; background: rgba(18,20,64,.85); }
-      #moodLine[data-zone="neutral"] { border-color: rgba(45,230,195,.7); }
-      #moodLine[data-zone="greed"] { border-color: #ffc14d; background: rgba(64,38,4,.85); box-shadow: 0 0 14px rgba(255,193,77,.45); }
-      #moodLine[data-zone="extremeGreed"] { border-color: #ff5ea3; background: rgba(74,8,44,.9); box-shadow: 0 0 20px rgba(255,94,163,.6); }
       .starFly {
         position: fixed; z-index: 90; left: 0; top: 0; font-size: 24px; line-height: 1;
         pointer-events: none; filter: drop-shadow(0 0 8px rgba(255,209,102,.95));
@@ -235,35 +204,35 @@
       #status .live { color: #2ee6c3; font-weight: 800; }
       #status .snap { color: #ffc14d; font-weight: 800; }
 
-      /* 📈 行情跑馬燈：畫面最底邊一條，字大框小，點項目飛到大樓 */
+      /* 📈 行情跑馬燈：畫面最底邊細條，小字可讀，點項目飛到大樓 */
       #ticker {
         position: fixed; left: 0; right: 0; z-index: 9; overflow: hidden;
         bottom: 0;
-        height: calc(34px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        height: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         background: linear-gradient(180deg, rgba(20,12,52,.92), rgba(7,3,26,.97));
         border-top: 1px solid rgba(255,209,102,.55);
         box-shadow: 0 -6px 22px rgba(0,0,0,.5);
       }
       #tickerTrack {
-        display: flex; width: max-content; height: 34px; align-items: stretch;
+        display: flex; width: max-content; height: 24px; align-items: stretch;
         animation: tickerScroll 60s linear infinite; will-change: transform;
       }
       #ticker:hover #tickerTrack, #ticker:focus-within #tickerTrack,
       #ticker:active #tickerTrack, #ticker.paused #tickerTrack { animation-play-state: paused; }
       @keyframes tickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
       .tickerItem {
-        display: inline-flex; align-items: center; gap: 6px; flex: none;
-        height: 34px; padding: 0 14px; background: none; border: 0;
+        display: inline-flex; align-items: center; gap: 4px; flex: none;
+        height: 24px; padding: 0 10px; background: none; border: 0;
         border-right: 1px solid rgba(150,130,255,.22);
         color: #fff; font-family: inherit; cursor: pointer; white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
       .tickerItem:active { background: rgba(109,77,255,.35); }
-      .tickerItem .t-emo { font-size: 15px; line-height: 1; }
-      .tickerItem .t-sym { font-size: 14.5px; font-weight: 900; letter-spacing: .02em; }
-      .tickerItem .t-price { font-size: 13px; font-weight: 700; color: #cfc9ff; }
-      .tickerItem .t-pct { font-size: 14.5px; font-weight: 900; }
+      .tickerItem .t-emo { font-size: 11px; line-height: 1; }
+      .tickerItem .t-sym { font-size: 11.5px; font-weight: 900; letter-spacing: .02em; }
+      .tickerItem .t-price { font-size: 10.5px; font-weight: 700; color: #cfc9ff; }
+      .tickerItem .t-pct { font-size: 11.5px; font-weight: 900; }
       @media (prefers-reduced-motion: reduce) {
         #ticker { overflow-x: auto; }
         #tickerTrack { animation: none; }
@@ -272,7 +241,7 @@
       /* bottom bar: top mover chips + hint */
       #bottom {
         position: fixed; left: 0; right: 0; z-index: 10;
-        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 46px);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 32px);
         padding: 0 10px;
         pointer-events: none;
       }
@@ -288,7 +257,7 @@
       /* floating view controls: compass / symbol density / zoom */
       #viewCtl {
         position: fixed; right: 10px; z-index: 12;
-        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 102px);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 88px);
         display: flex; flex-direction: column; gap: 6px; align-items: stretch;
       }
       #viewCtl button {
@@ -603,17 +572,17 @@
       }
       @media (min-width: 760px) {
         #status { font-size: 12.5px; }
-        .blabel .sym { font-size: 12.5px; }
-        .blabel .pct { font-size: 12px; }
+        .blabel .sym { font-size: 10.5px; }
+        .blabel .pct { font-size: 10.5px; }
       }
       @media (max-width: 759px) {
-        .blabel { padding: 4px 8px 5px; gap: 4px; }
-        .blabel .sym { font-size: 13.5px; }
-        .blabel .pct { font-size: 13.5px; }
-        .blabel.tier0 .sym, .blabel.tier0 .pct { font-size: 12px; }
-        .blabel.sel { padding: 6px 12px 7px; }
-        .blabel.sel .sym { font-size: 15px; }
-        .blabel.sel .pct { font-size: 14px; }
+        .blabel { padding: 2px 5px 3px; gap: 3px; }
+        .blabel .sym { font-size: 10.5px; }
+        .blabel .pct { font-size: 10.5px; }
+        .blabel.tier0 .sym, .blabel.tier0 .pct { font-size: 9.5px; }
+        .blabel.sel { padding: 4px 9px 5px; }
+        .blabel.sel .sym { font-size: 13px; }
+        .blabel.sel .pct { font-size: 12px; }
         #viewSwitch button { min-height: 34px; padding: 6px 18px; font-size: 14.5px; }
         #hud { padding-left: 8px; padding-right: 8px; }
         #searchWrap { flex: 1 1 auto; }
@@ -625,7 +594,6 @@
           font-size: 11.5px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis;
         }
         #districtTabs .tab[data-cat="favs"] { flex: 1.9 1 0; font-size: 12.5px; }
-        #quickDock button { min-height: 44px; font-size: 16px; }
         #atmo { gap: 4px; overflow: hidden; }
         .chip { min-height: 26px; padding: 2px 7px; font-size: 11.5px; gap: 4px; }
         #sentK, #sentSub, #wxK, #wxSub, #moonVal, #moonCanvas { display: none; }
@@ -641,7 +609,6 @@
         #sentChip { flex: 1 1 auto; min-width: 0; overflow: hidden; }
         #wxChip, #moonChip { flex: none; }
         #sentGauge { width: 38px; }
-        #moodLine { font-size: 13.5px; min-height: 34px; padding: 6px 12px; }
         #sentGauge { width: 30px; }
         #moonCanvas { width: 14px; height: 14px; }
         #atmo .tool { min-height: 24px; padding: 2px 8px; font-size: 11px; }
@@ -651,7 +618,7 @@
         #hint { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #viewCtl {
           right: 8px;
-          bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 78px);
+          bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 64px);
         }
         #viewCtl button { min-height: 33px; font-size: 11.5px; padding: 4px 8px; }
         /* numbers table fills the screen under the view switch, ~14 rows */
@@ -727,10 +694,6 @@
           <button data-lang="en" aria-pressed="false" aria-label="English">EN</button>
         </div>
       </div>
-      <div id="quickDock" role="group" aria-label="快捷入口">
-        <button id="quickFavBtn" aria-label="⭐ 我的最愛">⭐ 我的最愛</button>
-        <button id="quickParkBtn" aria-label="🎢 遊樂園">🎢 遊樂園</button>
-      </div>
       <div class="row" id="districtTabs" role="group" aria-label="街區">
         <button class="tab" data-cat="all" aria-pressed="true">🏙️全城</button>
         <button class="tab" data-cat="favs" aria-pressed="false">⭐我的最愛</button>
@@ -759,7 +722,6 @@
         <button class="tool" id="convBtn" aria-label="切換漲跌顏色">紅漲綠跌</button>
         <button class="tool" id="refreshBtn" aria-label="立即更新行情">↻ 更新</button>
       </div>
-      <div><span id="moodLine" data-zone="neutral">😐 城市情緒載入中…</span></div>
       <div id="status">載入快照中，正在連接免費行情來源…</div>
     </div>
 
@@ -889,7 +851,7 @@
         labelDensity: "標籤：{level}", labelDensityAria: "切換城市標籤密度（少／中／多／關）",
         label_few: "少", label_mid: "中", label_many: "多", label_off: "關",
         viewSwitch: "檢視切換", viewTable: "📋數字表", viewCity: "🏙️城市",
-        quickFav: "⭐ 我的最愛", quickPark: "🎢 遊樂園", quickDock: "快捷入口", tickerLabel: "行情跑馬燈",
+        tickerLabel: "行情跑馬燈",
         viewTableAria: "▲ 展開數字表", viewCityAria: "▼ 收起數字表，看城市",
         listTitle: "數字表", listClose: "收起數字表", filter: "篩選",
         listCount: "{n} 檔",
@@ -1034,7 +996,7 @@
         labelDensity: "Labels: {level}", labelDensityAria: "Cycle city label density (few / mid / many / off)",
         label_few: "Few", label_mid: "Mid", label_many: "Many", label_off: "Off",
         viewSwitch: "View switch", viewTable: "📋Table", viewCity: "🏙️City",
-        quickFav: "⭐ Favorites", quickPark: "🎢 Park", quickDock: "Quick links", tickerLabel: "Market ticker",
+        tickerLabel: "Market ticker",
         viewTableAria: "▲ Show numbers table", viewCityAria: "▼ Hide table, view city",
         listTitle: "Table", listClose: "Hide numbers table", filter: "Filter",
         listCount: "{n}",
@@ -1257,11 +1219,7 @@
       document.getElementById("listCats").setAttribute("aria-label", t("catFilter"));
       document.getElementById("listSort").setAttribute("aria-label", t("sortGroup"));
       if (typeof renderTableControls === "function") renderTableControls();
-      document.getElementById("quickDock").setAttribute("aria-label", t("quickDock"));
       document.getElementById("ticker").setAttribute("aria-label", t("tickerLabel"));
-      var quickParkEl = document.getElementById("quickParkBtn");
-      quickParkEl.textContent = t("quickPark");
-      quickParkEl.setAttribute("aria-label", t("parkBtnAria"));
       var parkBtnEl = document.getElementById("parkBtn");
       parkBtnEl.textContent = t("parkBtn");
       parkBtnEl.setAttribute("aria-label", t("parkBtnAria"));
@@ -2347,10 +2305,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         else if (wc === 45 || wc === 48) mood += t("wxEventFog", { place: pName });
         else if (wc <= 1) mood += t(wx.isDay ? "wxEventClearDay" : "wxEventClearNight", { place: pName });
       }
-      var moodEl = document.getElementById("moodLine");
-      moodEl.textContent = mood;
-      moodEl.title = mood;
-      moodEl.setAttribute("data-zone", zone);
+      document.getElementById("sentChip").title = mood;
       drawMoonChip();
       if (window.__city && window.__city.atmoChanged) window.__city.atmoChanged();
     }
@@ -4594,7 +4549,6 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       });
     }
     document.getElementById("parkBtn").addEventListener("click", focusPark);
-    document.getElementById("quickParkBtn").addEventListener("click", focusPark);
     document.getElementById("parkClose").addEventListener("click", closePark);
 
     /* 噴泉水柱（中央廣場） */
@@ -4767,11 +4721,6 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         tab.textContent = t((isNarrow() ? "tabShort_" : "tab_") + "favs") +
           (favCount() ? " " + favCount() : "");
       }
-      var quick = document.getElementById("quickFavBtn");
-      if (quick) {
-        quick.textContent = t("quickFav") + (favCount() ? " · " + favCount() : "");
-        quick.setAttribute("aria-label", quick.textContent);
-      }
     }
     function updateSheetFav() {
       var btn = document.getElementById("shFav");
@@ -4784,7 +4733,6 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function flyStarToFav(sourceEl) {
       var listOpen = document.getElementById("listPanel").classList.contains("open");
       var target = (listOpen && document.querySelector('#listModes button[data-mode="favs"]')) ||
-        document.getElementById("quickFavBtn") ||
         document.querySelector('.tab[data-cat="favs"]');
       if (!target) return;
       target.classList.remove("favPulse");
@@ -4863,7 +4811,6 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       openList();
     }
     document.getElementById("colFav").addEventListener("click", openFavorites);
-    document.getElementById("quickFavBtn").addEventListener("click", openFavorites);
     document.getElementById("shFav").addEventListener("click", function () {
       if (typeof selectedKey !== "undefined" && selectedKey) toggleFav(selectedKey, this);
     });
@@ -4970,7 +4917,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var tier = (activeCat === "all" && camDist > 380) ? 0 : camDist > 240 ? 1 : 2;
       var caps = {
         few:  mobile ? [10, 18, 30]  : [14, 26, 42],
-        mid:  mobile ? [24, 36, 56]  : [32, 52, 80],
+        mid:  mobile ? [16, 24, 36]  : [22, 36, 52],
         many: mobile ? [36, 60, 88]  : [52, 80, 108],
         off:  [0, 0, 0]
       };
@@ -5034,9 +4981,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         _proj.set(b.x, b.curH + 5.5, b.z).project(camera);
         if (_proj.z > 1 || _proj.x < -1.02 || _proj.x > 1.02 || _proj.y < -1.02 || _proj.y > 1.02) return;
         var sx = (_proj.x * 0.5 + 0.5) * W, sy = (-_proj.y * 0.5 + 0.5) * H;
-        var labelW = (isSel ? Math.max(150, 84 + it.sym.length * 9)
-          : (tier === 0 ? 50 : tier === 2 ? 66 : 56) + it.sym.length * (tier === 0 ? 6 : 7))
-          + (badge ? badge.length * 9 + 8 : 0);
+        var labelW = (isSel ? Math.max(120, 66 + it.sym.length * 7)
+          : (tier === 0 ? 40 : tier === 2 ? 52 : 44) + it.sym.length * (tier === 0 ? 5 : 5.5))
+          + (badge ? badge.length * 7 + 6 : 0);
         if (sy < topSafe || sy > H - 96 || sx < labelW / 2 + 4 || sx > W - labelW / 2 - 4) return;
         if (!isSel && sx > W - 196 && sy > H - 330) return; // 避開右下控制鈕
         if (!isSel && sheetOpen && sy > H - 380) return;    // 避開詳情面板
@@ -5054,11 +5001,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           + (it.key === topKey || it.key === bottomKey ? 520 : 0)
           + (isSel ? 1000000 : 0);
         cands.push({ it: it, b: b, sx: sx, sy: sy, score: score, badge: badge, fav: fav,
-                     w: labelW, h: isSel ? 54 : tier === 0 ? 24 : 27 });
+                     w: labelW, h: isSel ? 44 : tier === 0 ? 18 : 20 });
       });
       cands.sort(function (a, b2) { return b2.score - a.score; });
-      var padX = labelDensity === "few" ? 10 : labelDensity === "mid" ? 3 : 2;
-      var padY = labelDensity === "few" ? 8 : labelDensity === "mid" ? 2 : 2;
+      var padX = labelDensity === "few" ? 10 : labelDensity === "mid" ? 6 : 3;
+      var padY = labelDensity === "few" ? 8 : labelDensity === "mid" ? 4 : 3;
       var placed = [], blockers = [];
       if (!mobile && document.getElementById("listPanel").classList.contains("open")) {
         var pr = document.getElementById("listPanel").getBoundingClientRect();
