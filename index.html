@@ -507,9 +507,9 @@
       #sheet {
         position: fixed; left: 8px; right: 8px; z-index: 20;
         bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
-        width: min(920px, calc(100vw - 16px));
-        height: min(700px, calc(100dvh - 76px));
-        margin: 0 auto; padding: 6px 16px 12px;
+        width: min(1040px, calc(100vw - 12px));
+        height: min(860px, calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - 24px));
+        margin: 0 auto; padding: 1px 10px 6px;
         overflow: hidden;
         background: rgba(14, 8, 38, .94); border: 1px solid rgba(160,140,255,.55);
         border-radius: 16px; backdrop-filter: blur(10px);
@@ -520,7 +520,7 @@
       #sheet.open { display: flex; }
       #sheet > * { flex: none; }
       #shDragBar {
-        height: 16px; margin: 0 -6px 2px; cursor: grab; touch-action: none;
+        height: 8px; margin: 0 -6px 0; cursor: grab; touch-action: none;
         display: flex; align-items: center; justify-content: center;
       }
       #shDragBar::before {
@@ -528,13 +528,13 @@
         background: linear-gradient(90deg, #2e7bff, #a855f7, #00e5ff, #ff2e88);
         opacity: .85;
       }
-      #sheet .head { display: flex; align-items: center; gap: 8px; cursor: grab; touch-action: none; }
+      #sheet .head { display: flex; align-items: center; gap: 6px; cursor: grab; touch-action: none; }
       #sheet .head button { cursor: pointer; }
       #sheet.dragging .head, #sheet.dragging #shDragBar { cursor: grabbing; }
       #shMax {
-        flex: none; width: 36px; height: 36px; border-radius: 999px; cursor: pointer;
+        flex: none; width: 26px; height: 26px; border-radius: 999px; cursor: pointer;
         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
-        color: #fff; font-size: 15px; line-height: 1;
+        color: #fff; font-size: 12px; line-height: 1;
       }
       .sh-resize { position: absolute; z-index: 6; touch-action: none; }
       .sh-resize[data-dir="n"] { top: 0; left: 24px; right: 24px; height: 10px; cursor: ns-resize; }
@@ -553,55 +553,56 @@
       #sheet .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #sheet .sym { flex: none; }
       #shFav {
-        flex: none; margin-left: auto; min-height: 34px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+        flex: none; margin-left: auto; min-height: 24px; padding: 1px 8px; border-radius: 999px; cursor: pointer;
         background: rgba(255,255,255,.07); border: 1px solid rgba(255,209,102,.55);
-        color: #ffe9b0; font: inherit; font-size: 12.5px; font-weight: 900; white-space: nowrap;
+        color: #ffe9b0; font: inherit; font-size: 11px; font-weight: 900; white-space: nowrap;
       }
       #shFav[aria-pressed="true"] { background: rgba(180,83,9,.85); border-color: #ffd166; color: #fff; box-shadow: 0 0 14px rgba(244,114,182,.55); }
-      #sheet .name { font-size: 17px; font-weight: 800; }
-      #sheet .sym { font-size: 12px; color: #a49ce0; font-weight: 700; letter-spacing: .05em; }
+      #sheet .name { font-size: 14px; font-weight: 800; }
+      #sheet .sym { font-size: 10.5px; color: #a49ce0; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
       #sheet .close {
-        flex: none; width: 36px; height: 36px; border-radius: 999px; cursor: pointer;
+        flex: none; width: 26px; height: 26px; border-radius: 999px; cursor: pointer;
         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
-        color: #fff; font-size: 16px; line-height: 1;
+        color: #fff; font-size: 12px; line-height: 1;
       }
-      #sheet .price { font-size: 30px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; transition: color .45s ease; }
-      #sheet .pct { font-size: 16px; font-weight: 800; margin-left: 8px; font-variant-numeric: tabular-nums; }
-      #sheet .meta { font-size: 12px; color: #b9b2e8; margin-top: 4px; line-height: 1.6; }
+      /* 名稱／價格／漲跌全併進標題一列；市值高低來源移到圖下一行小字，K 線上方壓到最小 */
+      #sheet .price { flex: none; font-size: 19px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; transition: color .45s ease; white-space: nowrap; }
+      #sheet .pct { flex: none; font-size: 12px; font-weight: 800; margin-left: -2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      #sheet .meta {
+        margin-top: 3px; padding-right: 36px;
+        font-size: 9.5px; color: #b9b2e8; line-height: 1.3;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
       #sheet .badge {
-        display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+        display: inline-block; padding: 0 5px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
         border: 1px solid currentColor; vertical-align: 1px;
       }
-      #sheet .spark-note { font-size: 10.5px; color: #8f88c4; margin-top: 5px; line-height: 1.5; }
-      .chart-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; align-items: center; }
+      /* 來源說明與圖下 meta 重複、OHLC 讀數與圖內圖例重複，都不佔高度 */
+      #sheet .spark-note, #ohlcReadout { display: none; }
+      .chart-controls { display: flex; flex-wrap: nowrap; gap: 4px; margin-top: 4px; align-items: center; }
       .seg {
-        display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+        display: inline-flex; gap: 1px; padding: 2px; border-radius: 999px; flex: none;
         background: rgba(255,255,255,.06); border: 1px solid rgba(150,130,255,.3);
       }
-      /* 週期切換小巧一列：秒鐘到周共 9 顆等寬，不換行不擠壓 */
-      #periodSeg { display: flex; width: 100%; }
+      /* 桌機週期＋類型＋指標擠同一列；手機週期獨佔一列、類型＋指標第二列 */
+      #periodSeg { display: flex; flex: 1 1 auto; min-width: 0; }
       #periodSeg button {
-        flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 1px;
-        font-size: 12px; white-space: nowrap;
+        flex: 1 1 0; min-width: 0; min-height: 23px; padding: 1px 1px;
+        font-size: 10.5px; white-space: nowrap;
       }
       .seg button {
-        min-height: 32px; padding: 5px 11px; border: 0; border-radius: 999px; cursor: pointer;
-        background: transparent; color: #b9b2e8; font: inherit; font-size: 13px; font-weight: 700;
-        font-variant-numeric: tabular-nums;
+        min-height: 23px; padding: 1px 7px; border: 0; border-radius: 999px; cursor: pointer;
+        background: transparent; color: #b9b2e8; font: inherit; font-size: 10.5px; font-weight: 700;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
       }
       .seg button[aria-pressed="true"] {
         background: #6d4dff; color: #fff; box-shadow: 0 0 12px -2px #8b6cff;
       }
-      .ma-legend { margin-left: auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-      .ma-legend span { margin-left: 8px; }
-      #ohlcReadout {
-        margin-top: 7px; min-height: 19px; font-size: 12px; line-height: 1.55;
-        color: #cfc9ff; font-variant-numeric: tabular-nums;
-      }
+      .ma-legend { display: none; }
       #ohlcReadout b { color: #fff; }
       #chartWrap {
         position: relative; flex: 1 1 auto; min-height: 150px;
-        margin-top: 4px; border-radius: 12px; overflow: hidden;
+        margin-top: 3px; border-radius: 12px; overflow: hidden;
         background: rgba(5, 2, 18, .6); border: 1px solid rgba(150,130,255,.28);
       }
       #kchart {
@@ -610,19 +611,19 @@
       }
       #kchart:focus-visible { box-shadow: inset 0 0 0 2px rgba(0,229,255,.7); }
       #chartTools {
-        position: absolute; bottom: 26px; right: 68px; z-index: 3;
-        display: flex; gap: 4px;
+        position: absolute; bottom: 22px; right: 62px; z-index: 3;
+        display: flex; gap: 3px;
       }
       #chartTools button {
-        width: 30px; height: 30px; border-radius: 9px; cursor: pointer;
+        width: 26px; height: 26px; border-radius: 8px; cursor: pointer;
         background: rgba(14,8,38,.78); border: 1px solid rgba(150,130,255,.5);
-        color: #ece9ff; font: inherit; font-size: 15px; font-weight: 900; line-height: 1;
+        color: #ece9ff; font: inherit; font-size: 13px; font-weight: 900; line-height: 1;
         backdrop-filter: blur(4px);
       }
       #chartTools button:active { background: rgba(109,77,255,.85); }
-      #indSeg button { padding: 5px 9px; font-size: 12px; }
+      #indSeg button { padding: 2px 7px; font-size: 10.5px; }
       #sheet .spark-note {
-        max-height: 32px; overflow: hidden; padding-right: 38px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 38px;
       }
 
       /* 🎢 遊樂園說明面板 */
@@ -1002,18 +1003,23 @@
         #listRows .l-price { font-size: 12px; }
         #listRows .l-pct { font-size: 13.5px; }
         #sheet {
-          left: 6px; right: 6px; padding: 4px 12px 10px;
-          width: calc(100vw - 12px);
-          height: min(660px, calc(100dvh - 64px));
+          left: 3px; right: 3px; padding: 1px 8px 5px;
+          width: calc(100vw - 6px);
+          height: calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - 22px);
         }
-        #sheet .price { font-size: 26px; }
-        .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
-        #periodSeg button { min-height: 29px; padding: 3px 0; font-size: 10.5px; }
-        #indSeg button { padding: 4px 7px; font-size: 11.5px; }
-        .ma-legend { margin-left: 0; }
-        #chartTools { right: 64px; }
-        #chartTools button { width: 28px; height: 28px; }
-        #ohlcReadout { font-size: 11.5px; }
+        #sheet .head { gap: 5px; }
+        #sheet .name { font-size: 13px; max-width: 82px; }
+        #sheet .sym { font-size: 10px; }
+        #sheet .price { font-size: 17px; }
+        #sheet .pct { font-size: 11px; }
+        #shFav { padding: 1px 7px; font-size: 10.5px; }
+        .chart-controls { flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+        #periodSeg { flex: 1 1 100%; }
+        .seg button { min-height: 23px; padding: 1px 6px; font-size: 10px; }
+        #periodSeg button { min-height: 23px; padding: 1px 0; font-size: 10px; }
+        #indSeg button { padding: 1px 6px; font-size: 10px; }
+        #chartTools { right: 62px; }
+        #chartTools button { width: 26px; height: 26px; }
       }
       @media (prefers-reduced-motion: reduce) {
         #sheet { transition: none; }
@@ -1163,12 +1169,11 @@
       <div class="head" id="shHead">
         <span class="name" id="shName"></span>
         <span class="sym" id="shSym"></span>
+        <span class="price" id="shPrice"></span><span class="pct" id="shPct"></span>
         <button id="shFav" aria-pressed="false" aria-label="加入最愛">☆ 最愛</button>
         <button id="shMax" aria-label="放大視窗" title="放大／還原視窗">⛶</button>
         <button class="close" id="shClose" aria-label="關閉詳情">✕</button>
       </div>
-      <div><span class="price" id="shPrice"></span><span class="pct" id="shPct"></span></div>
-      <div class="meta" id="shMeta"></div>
       <div class="chart-controls">
         <div class="seg" id="periodSeg" role="group" aria-label="K 線週期">
           <button data-period="sec" aria-pressed="false">秒鐘</button>
@@ -1203,6 +1208,7 @@
           <button type="button" id="chartReset" aria-label="重置 K 線範圍" title="重置範圍">⟲</button>
         </div>
       </div>
+      <div class="meta" id="shMeta"></div>
       <div class="spark-note" id="shSparkNote"></div>
       <div class="sh-resize" data-dir="n" aria-hidden="true"></div>
       <div class="sh-resize" data-dir="s" aria-hidden="true"></div>
@@ -8660,21 +8666,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           " <span style=\"color:" + pctColor(tot) + ";font-weight:800\">" + fmtPct(tot) + "</span>";
         return;
       }
+      /* MA／EMA／BOLL 數值已在圖內左上圖例，這列不再重複，免得擠壓 K 線高度 */
       var maHtml = "";
-      if (indOn.MA) maHtml += MA_DEFS.map(function (ma) {
-        var v = b["ma" + ma.n];
-        return v == null ? "" : " <span style=\"color:" + ma.color + "\">MA" + ma.n +
-          " " + fmtPrice(v) + "</span>";
-      }).join("");
-      if (indOn.EMA) maHtml += EMA_DEFS.map(function (ed) {
-        var v = b["ema" + ed.n];
-        return v == null ? "" : " <span style=\"color:" + ed.color + "\">EMA" + ed.n +
-          " " + fmtPrice(v) + "</span>";
-      }).join("");
-      if (indOn.BOLL && b.bollMid != null) {
-        maHtml += " <span style=\"color:#cbd5e1\">BOLL ↑" + fmtPrice(b.bollUp) +
-          " →" + fmtPrice(b.bollMid) + " ↓" + fmtPrice(b.bollDn) + "</span>";
-      }
       if (indOn.RSI && b.rsi != null) {
         maHtml += " <span style=\"color:#e879f9\">RSI " + b.rsi.toFixed(1) + "</span>";
       }
@@ -8783,11 +8776,11 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var from = chartRange.from, to = chartRange.to, spanBars = to - from;
       var i0 = Math.max(0, Math.floor(from)), i1 = Math.min(n - 1, Math.ceil(to));
 
-      var padL = 6, padR = 64, padT = 10, axisH = 20, gap = 6;
+      var padL = 4, padR = 58, padT = 6, axisH = 17, gap = 5;
       var plotW = Math.max(40, W - padL - padR);
       var subCount = (indOn.RSI ? 1 : 0) + (indOn.MACD ? 1 : 0);
-      var volH = hasVol ? Math.max(24, Math.min(subCount ? 32 : 46, H * 0.09)) : 0;
-      var subH = subCount ? Math.max(48, Math.min(104, H * 0.17)) : 0;
+      var volH = hasVol ? Math.max(20, Math.min(subCount ? 26 : 36, H * 0.07)) : 0;
+      var subH = subCount ? Math.max(42, Math.min(84, H * 0.14)) : 0;
       var priceH = H - padT - axisH - (volH ? volH + gap : 0) - subCount * (subH + gap);
       if (priceH < 110 && subCount) {
         subH = Math.max(38, subH - (110 - priceH) / subCount);
@@ -8831,7 +8824,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       function Y(v) { return padT + priceH * (1 - (v - min) / span); }
       view.geom = { padL: padL, plotW: plotW, slot: slot, from: from, to: to, n: n,
                     padT: padT, priceH: priceH, min: min, span: span };
-      var font = "10.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+      var font = "9.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
       var hover = chartHover >= 0 && chartHover < n ? chartHover : n - 1;
 
       /* 格線 + 右側價格軸 */
@@ -9102,8 +9095,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                          fmtPrice(hb3.bollMid) + "/" + fmtPrice(hb3.bollDn) + "  ",
                          color: "#cbd5e1" });
         if (indSegs.length) lines.push(indSegs);
-        var fs = plotW < 330 ? 10 : 11;
-        var lh = fs + 4.5;
+        var fs = plotW < 330 ? 9 : 9.5;
+        var lh = fs + 3;
         var maxW = 0;
         lines.forEach(function (line) {
           var w = 0;
@@ -9113,14 +9106,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           });
           maxW = Math.max(maxW, w);
         });
-        var bw = Math.min(plotW - 8, maxW + 16), bh = lines.length * lh + 9;
-        g.fillStyle = "rgba(5,2,18,.58)";
+        var bw = Math.min(plotW - 6, maxW + 10), bh = lines.length * lh + 5;
+        g.fillStyle = "rgba(5,2,18,.5)";
         if (g.roundRect) {
-          g.beginPath(); g.roundRect(padL + 5, padT + 5, bw, bh, 8); g.fill();
-        } else g.fillRect(padL + 5, padT + 5, bw, bh);
+          g.beginPath(); g.roundRect(padL + 3, padT + 3, bw, bh, 6); g.fill();
+        } else g.fillRect(padL + 3, padT + 3, bw, bh);
         g.textAlign = "left"; g.textBaseline = "middle";
         lines.forEach(function (line, li) {
-          var x = padL + 13, y = padT + 5 + lh * li + lh / 2 + 3;
+          var x = padL + 8, y = padT + 3 + lh * li + lh / 2 + 2;
           line.forEach(function (seg) {
             g.font = (seg.bold ? "800 " : "700 ") + fs + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
             g.fillStyle = seg.color;
