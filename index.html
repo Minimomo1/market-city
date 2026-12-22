@@ -505,18 +505,51 @@
 
       /* detail sheet */
       #sheet {
-        position: fixed; left: 10px; right: 10px; z-index: 20;
+        position: fixed; left: 8px; right: 8px; z-index: 20;
         bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
-        max-width: 580px; margin: 0 auto; padding: 14px 16px 12px;
-        max-height: calc(100dvh - 84px); overflow-y: auto;
-        background: rgba(14, 8, 38, .92); border: 1px solid rgba(160,140,255,.45);
+        width: min(920px, calc(100vw - 16px));
+        height: min(700px, calc(100dvh - 76px));
+        margin: 0 auto; padding: 6px 16px 12px;
+        overflow: hidden;
+        background: rgba(14, 8, 38, .94); border: 1px solid rgba(160,140,255,.55);
         border-radius: 16px; backdrop-filter: blur(10px);
         box-shadow: 0 12px 40px rgba(0,0,0,.6);
-        display: none;
-        transition: transform .22s ease, opacity .22s ease;
+        display: none; flex-direction: column;
+        user-select: none; -webkit-user-select: none;
       }
-      #sheet.open { display: block; }
-      #sheet .head { display: flex; align-items: center; gap: 8px; }
+      #sheet.open { display: flex; }
+      #sheet > * { flex: none; }
+      #shDragBar {
+        height: 16px; margin: 0 -6px 2px; cursor: grab; touch-action: none;
+        display: flex; align-items: center; justify-content: center;
+      }
+      #shDragBar::before {
+        content: ""; width: 52px; height: 5px; border-radius: 99px;
+        background: linear-gradient(90deg, #2e7bff, #a855f7, #00e5ff, #ff2e88);
+        opacity: .85;
+      }
+      #sheet .head { display: flex; align-items: center; gap: 8px; cursor: grab; touch-action: none; }
+      #sheet .head button { cursor: pointer; }
+      #sheet.dragging .head, #sheet.dragging #shDragBar { cursor: grabbing; }
+      #shMax {
+        flex: none; width: 36px; height: 36px; border-radius: 999px; cursor: pointer;
+        background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+        color: #fff; font-size: 15px; line-height: 1;
+      }
+      .sh-resize { position: absolute; z-index: 6; touch-action: none; }
+      .sh-resize[data-dir="n"] { top: 0; left: 24px; right: 24px; height: 10px; cursor: ns-resize; }
+      .sh-resize[data-dir="s"] { bottom: 0; left: 24px; right: 24px; height: 12px; cursor: ns-resize; }
+      .sh-resize[data-dir="e"] { right: 0; top: 24px; bottom: 24px; width: 12px; cursor: ew-resize; }
+      .sh-resize[data-dir="w"] { left: 0; top: 24px; bottom: 24px; width: 12px; cursor: ew-resize; }
+      .sh-resize[data-dir="se"] {
+        right: 0; bottom: 0; width: 34px; height: 34px; cursor: nwse-resize;
+        background:
+          linear-gradient(135deg, transparent 58%, rgba(0,229,255,.9) 58%, rgba(0,229,255,.9) 64%, transparent 64%),
+          linear-gradient(135deg, transparent 72%, rgba(168,85,247,.95) 72%, rgba(168,85,247,.95) 78%, transparent 78%),
+          linear-gradient(135deg, transparent 86%, rgba(255,46,136,.95) 86%, rgba(255,46,136,.95) 92%, transparent 92%);
+        border-bottom-right-radius: 16px;
+      }
+      .sh-resize[data-dir="sw"] { left: 0; bottom: 0; width: 26px; height: 26px; cursor: nesw-resize; }
       #sheet .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #sheet .sym { flex: none; }
       #shFav {
@@ -567,10 +600,30 @@
       }
       #ohlcReadout b { color: #fff; }
       #chartWrap {
+        position: relative; flex: 1 1 auto; min-height: 150px;
         margin-top: 4px; border-radius: 12px; overflow: hidden;
         background: rgba(5, 2, 18, .6); border: 1px solid rgba(150,130,255,.28);
       }
-      #kchart { width: 100%; height: 302px; display: block; touch-action: pan-y; cursor: crosshair; }
+      #kchart {
+        width: 100%; height: 100%; display: block; touch-action: none;
+        cursor: crosshair; outline: none;
+      }
+      #kchart:focus-visible { box-shadow: inset 0 0 0 2px rgba(0,229,255,.7); }
+      #chartTools {
+        position: absolute; bottom: 26px; right: 68px; z-index: 3;
+        display: flex; gap: 4px;
+      }
+      #chartTools button {
+        width: 30px; height: 30px; border-radius: 9px; cursor: pointer;
+        background: rgba(14,8,38,.78); border: 1px solid rgba(150,130,255,.5);
+        color: #ece9ff; font: inherit; font-size: 15px; font-weight: 900; line-height: 1;
+        backdrop-filter: blur(4px);
+      }
+      #chartTools button:active { background: rgba(109,77,255,.85); }
+      #indSeg button { padding: 5px 9px; font-size: 12px; }
+      #sheet .spark-note {
+        max-height: 32px; overflow: hidden; padding-right: 38px;
+      }
 
       /* 🎢 遊樂園說明面板 */
       #parkPanel {
@@ -944,12 +997,18 @@
         #listRows .l-mcap { font-size: 12px; }
         #listRows .l-price { font-size: 12px; }
         #listRows .l-pct { font-size: 13.5px; }
-        #sheet { padding: 12px 12px 10px; max-height: calc(100dvh - 84px); }
+        #sheet {
+          left: 6px; right: 6px; padding: 4px 12px 10px;
+          width: calc(100vw - 12px);
+          height: min(660px, calc(100dvh - 64px));
+        }
         #sheet .price { font-size: 26px; }
         .seg button { min-height: 30px; padding: 4px 9px; font-size: 12.5px; }
         #periodSeg button { min-height: 29px; padding: 3px 0; font-size: 10.5px; }
+        #indSeg button { padding: 4px 7px; font-size: 11.5px; }
         .ma-legend { margin-left: 0; }
-        #kchart { height: 248px; }
+        #chartTools { right: 64px; }
+        #chartTools button { width: 28px; height: 28px; }
         #ohlcReadout { font-size: 11.5px; }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -1096,10 +1155,12 @@
     </div>
 
     <div id="sheet" role="dialog" aria-label="大樓詳情">
-      <div class="head">
+      <div id="shDragBar" aria-hidden="true"></div>
+      <div class="head" id="shHead">
         <span class="name" id="shName"></span>
         <span class="sym" id="shSym"></span>
         <button id="shFav" aria-pressed="false" aria-label="加入最愛">☆ 最愛</button>
+        <button id="shMax" aria-label="放大視窗" title="放大／還原視窗">⛶</button>
         <button class="close" id="shClose" aria-label="關閉詳情">✕</button>
       </div>
       <div><span class="price" id="shPrice"></span><span class="pct" id="shPct"></span></div>
@@ -1120,13 +1181,31 @@
           <button data-type="line" aria-pressed="false">走勢線</button>
           <button data-type="candle" aria-pressed="true">K線</button>
         </div>
-        <div class="ma-legend" id="maLegend" aria-label="均線圖例">
-          <span style="color:#f472b6">MA5</span><span style="color:#5cc8ff">MA10</span><span style="color:#c084fc">MA20</span>
+        <div class="seg" id="indSeg" role="group" aria-label="技術指標">
+          <button data-ind="MA" aria-pressed="true">MA</button>
+          <button data-ind="EMA" aria-pressed="false">EMA</button>
+          <button data-ind="BOLL" aria-pressed="false">BOLL</button>
+          <button data-ind="RSI" aria-pressed="false">RSI</button>
+          <button data-ind="MACD" aria-pressed="false">MACD</button>
         </div>
+        <div class="ma-legend" id="maLegend" aria-label="指標圖例"></div>
       </div>
       <div id="ohlcReadout">載入 K 線中…</div>
-      <div id="chartWrap"><canvas id="kchart" aria-label="價格 K 線圖"></canvas></div>
+      <div id="chartWrap">
+        <canvas id="kchart" tabindex="0" aria-label="價格 K 線圖"></canvas>
+        <div id="chartTools">
+          <button type="button" id="chartZoomIn" aria-label="放大 K 線" title="放大">＋</button>
+          <button type="button" id="chartZoomOut" aria-label="縮小 K 線" title="縮小">－</button>
+          <button type="button" id="chartReset" aria-label="重置 K 線範圍" title="重置範圍">⟲</button>
+        </div>
+      </div>
       <div class="spark-note" id="shSparkNote"></div>
+      <div class="sh-resize" data-dir="n" aria-hidden="true"></div>
+      <div class="sh-resize" data-dir="s" aria-hidden="true"></div>
+      <div class="sh-resize" data-dir="e" aria-hidden="true"></div>
+      <div class="sh-resize" data-dir="w" aria-hidden="true"></div>
+      <div class="sh-resize" data-dir="sw" aria-hidden="true"></div>
+      <div class="sh-resize" data-dir="se" aria-hidden="true"></div>
     </div>
 
     <div id="parkPanel" role="dialog" aria-label="行情遊樂園">
@@ -1251,7 +1330,10 @@
         secAccumulating: "秒級走勢累積中… 已累積 {n} 秒（開啟詳情後以每秒即時報價累積）",
         secReadout: "<b>{time}</b> 價 <b>{c}</b>",
         secNote: "秒級走勢 · 開啟詳情後以每秒即時報價累積 {n} 秒 · {source} · 最後 {time} · 非歷史 K 線，關閉詳情後停止累積 · 拖曳圖表查每一秒價格",
-        type_line: "走勢線", type_candle: "K線", maLegend: "均線圖例",
+        type_line: "走勢線", type_candle: "K線", maLegend: "指標圖例", indGroup: "技術指標",
+        sheetMax: "放大視窗", sheetRestore: "還原視窗大小",
+        chartZoomIn: "放大 K 線", chartZoomOut: "縮小 K 線", chartReset: "重置 K 線範圍",
+        chartZoomHint: " · 滾輪／雙指縮放、拖曳平移、雙擊重置、拖右側價格軸縮放價格",
         chartLoading: "載入 K 線中…", chartAria: "價格 K 線圖",
         error: "頁面發生錯誤：{msg}。重新整理通常可以解決。", unknownError: "未知錯誤",
         live: "● 即時", snapshotBadge: "快照", loadingBadge: "分區載入中",
@@ -1433,7 +1515,10 @@
         secAccumulating: "Accumulating second-by-second ticks… {n}s so far (live quote sampled every second while details are open)",
         secReadout: "<b>{time}</b> Price <b>{c}</b>",
         secNote: "Second-by-second line · {n}s accumulated from the live quote (1 tick/sec) since details opened · {source} · Last {time} · Not historical candles; stops when details close · Drag to inspect each second",
-        type_line: "Line", type_candle: "Candles", maLegend: "Moving average legend",
+        type_line: "Line", type_candle: "Candles", maLegend: "Indicator legend", indGroup: "Indicators",
+        sheetMax: "Maximize window", sheetRestore: "Restore window size",
+        chartZoomIn: "Zoom chart in", chartZoomOut: "Zoom chart out", chartReset: "Reset chart range",
+        chartZoomHint: " · Scroll/pinch to zoom, drag to pan, double-tap to reset, drag price axis to scale",
         chartLoading: "Loading chart…", chartAria: "Price candlestick chart",
         error: "Something went wrong: {msg}. Reloading usually fixes it.", unknownError: "unknown error",
         live: "● Live", snapshotBadge: "Snapshot", loadingBadge: "Loading by district",
@@ -1673,6 +1758,15 @@
         b.textContent = t("type_" + b.getAttribute("data-type"));
       });
       document.getElementById("maLegend").setAttribute("aria-label", t("maLegend"));
+      document.getElementById("indSeg").setAttribute("aria-label", t("indGroup"));
+      document.getElementById("chartZoomIn").setAttribute("aria-label", t("chartZoomIn"));
+      document.getElementById("chartZoomIn").title = t("chartZoomIn");
+      document.getElementById("chartZoomOut").setAttribute("aria-label", t("chartZoomOut"));
+      document.getElementById("chartZoomOut").title = t("chartZoomOut");
+      document.getElementById("chartReset").setAttribute("aria-label", t("chartReset"));
+      document.getElementById("chartReset").title = t("chartReset");
+      if (typeof updateSheetMaxBtn === "function") updateSheetMaxBtn();
+      if (typeof updateIndLegend === "function") updateIndLegend();
       if (!document.getElementById("sheet").classList.contains("open")) {
         document.getElementById("ohlcReadout").textContent = t("chartLoading");
       }
@@ -1729,12 +1823,14 @@
        分區分批載入即時報價，失敗自動換備援，全失敗退回快照並標明時間。
        目錄與快照於 2026-12-19 建置時逐檔向來源實查驗證。 */
     var SNAPSHOT_TIME = "2026-12-19 19:13";
+    /* 霓虹線／燈專用四色：藍、紫、青、粉（建築本體配色不動） */
+    var NEON_PALETTE = ["#2e7bff", "#a855f7", "#00e5ff", "#ff2e88"];
     var DISTRICTS = {
-      indices: { cx: -182, cz: -66, cols: 8,  rows: 5,  tint: "#0a1626", neon: "#38bdf8", label: "指數", labelEn: "Indices" },
+      indices: { cx: -182, cz: -66, cols: 8,  rows: 5,  tint: "#0a1626", neon: "#2e7bff", label: "指數", labelEn: "Indices" },
       stocks:  { cx: 0,    cz: 6,   cols: 18, rows: 16, tint: "#1c0a20", neon: "#ff2e88", label: "股票", labelEn: "Stocks" },
       forex:   { cx: 182,  cz: -64, cols: 8,  rows: 6,  tint: "#150b2e", neon: "#a855f7", label: "外匯", labelEn: "Forex" },
       metals:  { cx: -182, cz: 72,  cols: 8,  rows: 5,  tint: "#1a0b2e", neon: "#e879f9", label: "金屬·商品", labelEn: "Metals & Commodities" },
-      crypto:  { cx: 241.5, cz: 74, cols: 25, rows: 20, lot: 9.4, tint: "#041a2e", neon: "#22d3ee", label: "加密貨幣", labelEn: "Cryptocurrency" }
+      crypto:  { cx: 241.5, cz: 74, cols: 25, rows: 20, lot: 9.4, tint: "#041a2e", neon: "#00e5ff", label: "加密貨幣", labelEn: "Cryptocurrency" }
     };
     // [cat, key, 顯示代號, 中文名, 英文名, cnbc, binance, coingecko, kraken, goldapi, base, quote]
 var CATALOG = [["stocks","NVDA","NVDA","輝達 NVIDIA","Nvidia","NVDA"],["stocks","ANT","ANT","Anthropic","Anthropic, PBC","ANT"],["stocks","AAPL","AAPL","蘋果 Apple","Apple","AAPL"],["stocks","MSFT","MSFT","微軟 Microsoft","Microsoft","MSFT"],["stocks","AMZN","AMZN","亞馬遜 Amazon","Amazon.com Inc","AMZN"],["stocks","GOOGL","GOOGL","Alphabet Google","Alphabet Class A","GOOGL"],["stocks","META","META","Meta","Meta Platforms","META"],["stocks","TSLA","TSLA","特斯拉 Tesla","Tesla Inc","TSLA"],["stocks","AMD","AMD","超微 AMD","Advanced Micro Devices","AMD"],["stocks","AVGO","AVGO","博通 Broadcom","Broadcom Inc","AVGO"],["stocks","NFLX","NFLX","Netflix","Netflix","NFLX"],["stocks","TSM","TSM","台積電 ADR","Taiwan Semiconductor Manufacturing Company","TSM"],["stocks","JPM","JPM","摩根大通 JPMorgan","JPMorgan Chase & Co","JPM"],["stocks","BRK.B","BRK.B","波克夏 Berkshire","Berkshire Hathaway Inc","BRK.B"],["stocks","LLY","LLY","禮來 Eli Lilly","Eli Lilly and","LLY"],["stocks","V","V","Visa","Visa","V"],["stocks","MA","MA","萬事達 Mastercard","Mastercard Incorporated","MA"],["stocks","UNH","UNH","聯合健康 UnitedHealth","UnitedHealth Group Incorporated","UNH"],["stocks","XOM","XOM","埃克森美孚 Exxon","ExxonMobil","XOM"],["stocks","COST","COST","好市多 Costco","Costco Wholesale","COST"],["stocks","HD","HD","家得寶 Home Depot","Home Depot","HD"],["stocks","PG","PG","寶僑 P&G","The Procter & Gamble","PG"],["stocks","JNJ","JNJ","嬌生 J&J","Johnson & Johnson","JNJ"],["stocks","ABBV","ABBV","艾伯維 AbbVie","AbbVie","ABBV"],["stocks","WMT","WMT","沃爾瑪 Walmart","Walmart","WMT"],["stocks","BAC","BAC","美國銀行 BofA","Bank of America","BAC"],["stocks","ORCL","ORCL","甲骨文 Oracle","Oracle","ORCL"],["stocks","CRM","CRM","Salesforce","Salesforce","CRM"],["stocks","CVX","CVX","雪佛龍 Chevron","Chevron","CVX"],["stocks","KO","KO","可口可樂 Coca-Cola","The Coca-Cola","KO"],["stocks","PEP","PEP","百事 PepsiCo","PepsiCo","PEP"],["stocks","MRK","MRK","默克 Merck","Merck &","MRK"],["stocks","ACN","ACN","埃森哲 Accenture","Accenture PLC","ACN"],["stocks","MCD","MCD","麥當勞 McDonald's","McDonald's","MCD"],["stocks","CSCO","CSCO","思科 Cisco","Cisco Systems Inc","CSCO"],["stocks","ABT","ABT","Abbott Laboratories","Abbott Laboratories","ABT"],["stocks","LIN","LIN","Linde PLC","Linde PLC","LIN"],["stocks","TMO","TMO","Thermo Fisher Scientific","Thermo Fisher Scientific","TMO"],["stocks","DHR","DHR","Danaher","Danaher","DHR"],["stocks","WFC","WFC","Wells Fargo &","Wells Fargo &","WFC"],["stocks","DIS","DIS","迪士尼 Disney","The Walt Disney","DIS"],["stocks","VZ","VZ","Verizon","Verizon Communications Inc","VZ"],["stocks","TXN","TXN","德州儀器 TI","Texas Instruments Incorporated","TXN"],["stocks","PM","PM","Philip Morris International","Philip Morris International","PM"],["stocks","NEE","NEE","NextEra 能源","NextEra Energy","NEE"],["stocks","AMGN","AMGN","安進 Amgen","Amgen","AMGN"],["stocks","HON","HON","霍尼韋爾 Honeywell","Honeywell Technologies","HON"],["stocks","IBM","IBM","IBM","International Business Machines","IBM"],["stocks","CAT","CAT","卡特彼勒 Caterpillar","Caterpillar Inc","CAT"],["stocks","GE","GE","GE 航太","GE Aerospace","GE"],["stocks","UNP","UNP","Union Pacific","Union Pacific","UNP"],["stocks","RTX","RTX","RTX","RTX","RTX"],["stocks","LOW","LOW","Lowe's Companies","Lowe's Companies","LOW"],["stocks","SPGI","SPGI","S&P Global","S&P Global","SPGI"],["stocks","BLK","BLK","BlackRock","BlackRock","BLK"],["stocks","BKNG","BKNG","Booking","Booking","BKNG"],["stocks","SYK","SYK","Stryker","Stryker","SYK"],["stocks","MDT","MDT","Medtronic PLC","Medtronic PLC","MDT"],["stocks","ADI","ADI","Analog Devices","Analog Devices","ADI"],["stocks","PLTR","PLTR","Palantir","Palantir Technologies","PLTR"],["stocks","2330.TW","2330","台積電","Taiwan Semiconductor Manufacturing Company","2330.TW"],["stocks","2317.TW","2317","鴻海","Hon Hai Precision Industry Co., Ltd","2317.TW"],["stocks","2454.TW","2454","聯發科","MEDIATEK INC.","2454.TW"],["stocks","2308.TW","2308","台達電","Delta Electronics","2308.TW"],["stocks","2382.TW","2382","廣達","Quanta Computer","2382.TW"],["stocks","2881.TW","2881","富邦金","Fubon Financial Holding Co.,","2881.TW"],["stocks","2882.TW","2882","國泰金","Cathay Financial Holding Co.,","2882.TW"],["stocks","2891.TW","2891","中信金","CTBC Financial Holding Co.,","2891.TW"],["stocks","2412.TW","2412","中華電","Chunghwa Telecom Co Ltd","2412.TW"],["stocks","2303.TW","2303","聯電","United Microelectronics","2303.TW"],["stocks","3711.TW","3711","日月光投控","ASE Technology Holding Co.,","3711.TW"],["stocks","3034.TW","3034","聯詠","NOVATEK MICROELECTRONICS CORP.","3034.TW"],["stocks","2379.TW","2379","瑞昱","REALTEK SEMICONDUCTOR CORP.","2379.TW"],["stocks","3231.TW","3231","緯創","Wistron","3231.TW"],["stocks","2357.TW","2357","華碩","Asustek Computer Inc","2357.TW"],["stocks","2395.TW","2395","研華","ADVANTECH CO., LTD.","2395.TW"],["stocks","2886.TW","2886","兆豐金","Mega Financial Holding Co Ltd","2886.TW"],["stocks","2884.TW","2884","玉山金","E.SUN Financial Holding Company,","2884.TW"],["stocks","1216.TW","1216","統一","Uni-President Enterprises","1216.TW"],["stocks","1301.TW","1301","台塑","Formosa Plastics","1301.TW"],["stocks","2002.TW","2002","中鋼","China Steel","2002.TW"],["stocks","2603.TW","2603","長榮","Evergreen Marine Corp Taiwan Ltd","2603.TW"],["stocks","2615.TW","2615","萬海","WAN HAI LINES LTD.","2615.TW"],["stocks","3008.TW","3008","大立光","LARGAN Precision Co Ltd","3008.TW"],["stocks","6669.TW","6669","緯穎","Wiwynn","6669.TW"],["stocks","2345.TW","2345","智邦","ACCTON TECHNOLOGY CORPORATION","2345.TW"],["stocks","0700.HK","0700","騰訊控股","Tencent","0700.HK"],["stocks","9988.HK","9988","阿里巴巴","Alibaba Group Holding","9988.HK"],["stocks","3690.HK","3690","美團","Meituan","3690.HK"],["stocks","1810.HK","1810","小米集團","Xiaomi","1810.HK"],["stocks","1299.HK","1299","友邦保險","AIA Group","1299.HK"],["stocks","0005.HK","0005","滙豐控股","HSBC Holdings PLC","0005.HK"],["stocks","0388.HK","0388","香港交易所","Hong Kong Exchanges and Clearing","0388.HK"],["stocks","2318.HK","2318","中國平安","Ping An Insurance (Group) Company of China,","2318.HK"],["stocks","9618.HK","9618","京東集團","JD.com","9618.HK"],["stocks","1024.HK","1024","快手","Kuaishou Technology","1024.HK"],["stocks","0883.HK","0883","中國海洋石油","CNOOC Ltd","0883.HK"],["stocks","0939.HK","0939","建設銀行","China Construction Bank","0939.HK"],["stocks","INTU","INTU","Intuit","Intuit","INTU"],["stocks","ISRG","ISRG","Intuitive Surgical","Intuitive Surgical","ISRG"],["stocks","AMAT","AMAT","應用材料 Applied Materials","Applied Materials","AMAT"],["stocks","MU","MU","美光 Micron","Micron Technology","MU"],["stocks","LRCX","LRCX","科林研發 Lam Research","Lam Research","LRCX"],["stocks","KLAC","KLAC","KLA","KLA","KLAC"],["stocks","SNPS","SNPS","Synopsys","Synopsys","SNPS"],["stocks","CDNS","CDNS","Cadence Design Systems","Cadence Design Systems","CDNS"],["stocks","MRVL","MRVL","邁威爾 Marvell","Marvell Technology","MRVL"],["stocks","ARM","ARM","安謀 Arm","ARM Holdings PLC","ARM"],["stocks","SMCI","SMCI","美超微 Super Micro","Super Micro Computer Inc","SMCI"],["stocks","DELL","DELL","戴爾 Dell","Dell Technologies Inc","DELL"],["stocks","ANET","ANET","Arista Networks","Arista Networks","ANET"],["stocks","PANW","PANW","Palo Alto Networks","Palo Alto Networks","PANW"],["stocks","CRWD","CRWD","CrowdStrike","CrowdStrike","CRWD"],["stocks","FTNT","FTNT","Fortinet","Fortinet","FTNT"],["stocks","DDOG","DDOG","Datadog Inc","Datadog Inc","DDOG"],["stocks","NET","NET","Cloudflare","Cloudflare","NET"],["stocks","SNOW","SNOW","Snowflake","Snowflake","SNOW"],["stocks","TEAM","TEAM","Atlassian","Atlassian","TEAM"],["stocks","WDAY","WDAY","Workday","Workday","WDAY"],["stocks","NOW","NOW","ServiceNow","ServiceNow","NOW"],["stocks","ADBE","ADBE","Adobe","Adobe","ADBE"],["stocks","SHOP","SHOP","Shopify","Shopify","SHOP"],["stocks","XYZ","XYZ","Block","Block","XYZ"],["stocks","PYPL","PYPL","PayPal","PayPal","PYPL"],["stocks","COIN","COIN","Coinbase","Coinbase Global","COIN"],["stocks","HOOD","HOOD","Robinhood","Robinhood Markets","HOOD"],["stocks","MSTR","MSTR","Strategy 微策略","Strategy","MSTR"],["stocks","APP","APP","AppLovin","Applovin","APP"],["stocks","UBER","UBER","Uber","Uber Technologies","UBER"],["stocks","ABNB","ABNB","Airbnb","Airbnb","ABNB"],["stocks","DASH","DASH","DoorDash","Doordash","DASH"],["stocks","RBLX","RBLX","Roblox","Roblox","RBLX"],["stocks","U","U","Unity Software","Unity Software","U"],["stocks","PATH","PATH","UiPath Inc","UiPath Inc","PATH"],["stocks","AI","AI","C3.ai","C3.ai","AI"],["stocks","SOUN","SOUN","SoundHound AI","SoundHound AI","SOUN"],["stocks","IONQ","IONQ","IonQ","IonQ","IONQ"],["stocks","RGTI","RGTI","Rigetti Computing","Rigetti Computing","RGTI"],["stocks","QBTS","QBTS","D-Wave Quantum","D-Wave Quantum","QBTS"],["stocks","MARA","MARA","MARA","MARA","MARA"],["stocks","RIOT","RIOT","Riot Platforms","Riot Platforms","RIOT"],["stocks","CLSK","CLSK","CleanSpark","CleanSpark","CLSK"],["stocks","HUT","HUT","Hut 8","Hut 8","HUT"],["stocks","CIFR","CIFR","Cipher Digital Inc","Cipher Digital Inc","CIFR"],["stocks","TTD","TTD","The Trade Desk","The Trade Desk","TTD"],["stocks","SNAP","SNAP","Snap Inc","Snap Inc","SNAP"],["stocks","PINS","PINS","Pinterest","Pinterest","PINS"],["stocks","EA","EA","Energy Absolute PCL","Energy Absolute PCL","EA"],["stocks","TTWO","TTWO","Take-Two Interactive Software","Take-Two Interactive Software","TTWO"],["stocks","GS","GS","高盛 Goldman Sachs","The Goldman Sachs Group","GS"],["stocks","MS","MS","摩根士丹利 Morgan Stanley","Morgan Stanley","MS"],["stocks","C","C","花旗 Citigroup","Citigroup","C"],["stocks","SCHW","SCHW","嘉信理財 Schwab","The Charles Schwab","SCHW"],["stocks","AXP","AXP","美國運通 Amex","American Express","AXP"],["stocks","USB","USB","U.S. Bancorp","U.S. Bancorp","USB"],["stocks","PNC","PNC","The PNC Financial Services Group","The PNC Financial Services Group","PNC"],["stocks","TFC","TFC","Truist Financial","Truist Financial","TFC"],["stocks","COF","COF","Capital One Financial","Capital One Financial","COF"],["stocks","AIG","AIG","American International Group","American International Group","AIG"],["stocks","MET","MET","MetLife","MetLife","MET"],["stocks","PRU","PRU","Prudential Financial Inc","Prudential Financial Inc","PRU"],["stocks","TRV","TRV","The Travelers Companies","The Travelers Companies","TRV"],["stocks","ALL","ALL","The Allstate","The Allstate","ALL"],["stocks","CB","CB","Chubb","Chubb","CB"],["stocks","AON","AON","Aon PLC","Aon PLC","AON"],["stocks","ICE","ICE","Intercontinental Exchange","Intercontinental Exchange","ICE"],["stocks","CME","CME","CME Group","CME Group","CME"],["stocks","NDAQ","NDAQ","Nasdaq Inc","Nasdaq Inc","NDAQ"],["stocks","MCO","MCO","Moody's","Moody's","MCO"],["stocks","FIS","FIS","Fidelity National Information Services","Fidelity National Information Services","FIS"],["stocks","GPN","GPN","Global Payments Inc","Global Payments Inc","GPN"],["stocks","ADP","ADP","Automatic Data Processing","Automatic Data Processing","ADP"],["stocks","PAYX","PAYX","Paychex","Paychex","PAYX"],["stocks","GILD","GILD","Gilead Sciences","Gilead Sciences","GILD"],["stocks","VRTX","VRTX","Vertex Pharmaceuticals Incorporated","Vertex Pharmaceuticals Incorporated","VRTX"],["stocks","REGN","REGN","Regeneron Pharmaceuticals","Regeneron Pharmaceuticals","REGN"],["stocks","BSX","BSX","Boston Scientific","Boston Scientific","BSX"],["stocks","ELV","ELV","Elevance Health","Elevance Health","ELV"],["stocks","CI","CI","The Cigna Group","The Cigna Group","CI"],["stocks","HUM","HUM","Humana","Humana","HUM"],["stocks","CVS","CVS","CVS Health","CVS Health","CVS"],["stocks","MCK","MCK","McKesson","McKesson","MCK"],["stocks","COP","COP","ConocoPhillips","ConocoPhillips","COP"],["stocks","SLB","SLB","SLB NV","SLB NV","SLB"],["stocks","EOG","EOG","EOG Resources","EOG Resources","EOG"],["stocks","MPC","MPC","Marathon Petroleum","Marathon Petroleum","MPC"],["stocks","PSX","PSX","Phillips 66","Phillips 66","PSX"],["stocks","VLO","VLO","Valero Energy","Valero Energy","VLO"],["stocks","OXY","OXY","Occidental Petroleum","Occidental Petroleum","OXY"],["stocks","HAL","HAL","Halliburton","Halliburton","HAL"],["stocks","BKR","BKR","Baker Hughes","Baker Hughes","BKR"],["stocks","FANG","FANG","Diamondback Energy","Diamondback Energy","FANG"],["stocks","DVN","DVN","Devon Energy","Devon Energy","DVN"],["stocks","SBUX","SBUX","星巴克 Starbucks","Starbucks","SBUX"],["stocks","NKE","NKE","Nike","Nike","NKE"],["stocks","TJX","TJX","The TJX Companies","The TJX Companies","TJX"],["stocks","MAR","MAR","Marriott International","Marriott International","MAR"],["stocks","HLT","HLT","Hilton Worldwide","Hilton Worldwide","HLT"],["stocks","YUM","YUM","Yum! Brands Inc","Yum! Brands Inc","YUM"],["stocks","CMG","CMG","Chipotle Mexican Grill","Chipotle Mexican Grill","CMG"],["stocks","DPZ","DPZ","Domino's Pizza","Domino's Pizza","DPZ"],["stocks","LULU","LULU","lululemon athletica inc.","lululemon athletica inc.","LULU"],["stocks","DECK","DECK","Deckers Outdoor","Deckers Outdoor","DECK"],["stocks","ROST","ROST","Ross Stores","Ross Stores","ROST"],["stocks","DG","DG","Dollar General","Dollar General","DG"],["stocks","DLTR","DLTR","Dollar Tree Inc","Dollar Tree Inc","DLTR"],["stocks","TGT","TGT","Target","Target","TGT"],["stocks","KR","KR","Kroger Co","Kroger Co","KR"],["stocks","LMT","LMT","Lockheed Martin","Lockheed Martin","LMT"],["stocks","NOC","NOC","Northrop Grumman","Northrop Grumman","NOC"],["stocks","GD","GD","General Dynamics","General Dynamics","GD"],["stocks","BA","BA","波音 Boeing","Boeing Co","BA"],["stocks","MMM","MMM","3M","3M","MMM"],["stocks","EMR","EMR","Emerson Electric","Emerson Electric","EMR"],["stocks","ETN","ETN","Eaton Corporation PLC","Eaton Corporation PLC","ETN"],["stocks","ITW","ITW","Illinois Tool Works Inc","Illinois Tool Works Inc","ITW"],["stocks","CSX","CSX","CSX","CSX","CSX"],["stocks","NSC","NSC","Norfolk Southern","Norfolk Southern","NSC"],["stocks","FDX","FDX","FedEx","FedEx","FDX"],["stocks","UPS","UPS","United Parcel Service Inc","United Parcel Service Inc","UPS"],["stocks","DE","DE","Deere & Co","Deere & Co","DE"],["stocks","CMI","CMI","Cummins","Cummins","CMI"],["stocks","PCAR","PCAR","Paccar Inc","Paccar Inc","PCAR"],["stocks","WM","WM","Waste Management","Waste Management","WM"],["stocks","RSG","RSG","Republic Services","Republic Services","RSG"],["stocks","CTAS","CTAS","Cintas","Cintas","CTAS"],["stocks","SHW","SHW","Sherwin-Williams Co","Sherwin-Williams Co","SHW"],["stocks","APD","APD","Air Products and Chemicals","Air Products and Chemicals","APD"],["stocks","ECL","ECL","Ecolab","Ecolab","ECL"],["stocks","NEM","NEM","Newmont","Newmont","NEM"],["stocks","FCX","FCX","Freeport-McMoRan Inc","Freeport-McMoRan Inc","FCX"],["stocks","NUE","NUE","Nucor","Nucor","NUE"],["stocks","DOW","DOW","Dow","Dow","DOW"],["stocks","DD","DD","DuPont de Nemours","DuPont de Nemours","DD"],["stocks","DUK","DUK","Duke Energy","Duke Energy","DUK"],["stocks","SO","SO","Southern Co","Southern Co","SO"],["stocks","D","D","Dominion Energy","Dominion Energy","D"],["stocks","AEP","AEP","American Electric Power Company Inc","American Electric Power Company Inc","AEP"],["stocks","EXC","EXC","Exelon","Exelon","EXC"],["stocks","XEL","XEL","Xcel Energy","Xcel Energy","XEL"],["stocks","SRE","SRE","Sempra","Sempra","SRE"],["stocks","PEG","PEG","Public Service Enterprise Group Incorporated","Public Service Enterprise Group Incorporated","PEG"],["stocks","ED","ED","Consolidated Edison","Consolidated Edison","ED"],["stocks","T","T","AT&T Inc","AT&T Inc","T"],["stocks","TMUS","TMUS","T-Mobile US Inc","T-Mobile US Inc","TMUS"],["stocks","AMT","AMT","American Tower","American Tower","AMT"],["stocks","PLD","PLD","Prologis","Prologis","PLD"],["stocks","EQIX","EQIX","Equinix","Equinix","EQIX"],["stocks","SPG","SPG","Simon Property Group Inc","Simon Property Group Inc","SPG"],["stocks","O","O","Realty Income","Realty Income","O"],["stocks","PSA","PSA","Public Storage","Public Storage","PSA"],["stocks","CCI","CCI","Crown Castle","Crown Castle","CCI"],["stocks","WELL","WELL","Welltower","Welltower","WELL"],["stocks","DLR","DLR","Digital Realty Trust","Digital Realty Trust","DLR"],["stocks","QCOM","QCOM","高通 Qualcomm","QUALCOMM Incorporated","QCOM"],["stocks","INTC","INTC","英特爾 Intel","Intel","INTC"],["stocks","NXPI","NXPI","NXP Semiconductors NV","NXP Semiconductors NV","NXPI"],["stocks","MCHP","MCHP","Microchip Technology Inc","Microchip Technology Inc","MCHP"],["stocks","ON","ON","ON Semiconductor","ON Semiconductor","ON"],["stocks","SWKS","SWKS","Skyworks Solutions","Skyworks Solutions","SWKS"],["stocks","MPWR","MPWR","Monolithic Power Systems","Monolithic Power Systems","MPWR"],["stocks","ENTG","ENTG","Entegris Inc","Entegris Inc","ENTG"],["stocks","TER","TER","Teradyne","Teradyne","TER"],["stocks","ASML","ASML","艾司摩爾 ASML","ASML Holding","ASML"],["stocks","ZS","ZS","Zscaler","Zscaler","ZS"],["stocks","OKTA","OKTA","Okta","Okta","OKTA"],["stocks","MDB","MDB","MongoDB","MongoDB","MDB"],["stocks","ESTC","ESTC","Elastic","Elastic","ESTC"],["stocks","GTLB","GTLB","GitLab","GitLab","GTLB"],["stocks","HUBS","HUBS","HubSpot","HubSpot","HUBS"],["stocks","BILL","BILL","BILL","BILL","BILL"],["stocks","DT","DT","Dynatrace","Dynatrace","DT"],["stocks","MELI","MELI","MercadoLibre","MercadoLibre","MELI"],["stocks","SE","SE","Sea Ltd","Sea Ltd","SE"],["stocks","PDD","PDD","拼多多 PDD","PDD","PDD"],["stocks","BABA","BABA","阿里巴巴 Alibaba","Alibaba Group Holding","BABA"],["indices","SPX","SPX","S&P 500 指數","S&P 500 Index",".SPX"],["indices","NAS100","NDX","那斯達克 100","NASDAQ 100 Index",".NDX"],["indices","US30","DJI","道瓊工業","Dow Jones Industrial Average",".DJI"],["indices","US2000","RUT","羅素 2000","Russell 2000 Index",".RUT"],["indices","VIX","VIX","VIX 恐慌指數","CBOE Volatility Index",".VIX"],["indices","SPY","SPY","S&P 500 ETF","SPDR S&P 500 ETF Trust","SPY"],["indices","QQQ","QQQ","那斯達克 ETF","Invesco QQQ Trust","QQQ"],["indices","DIA","DIA","道瓊 ETF","State Street SPDR Dow Jones Indust Avg ETF Trust","DIA"],["indices","IWM","IWM","羅素 2000 ETF","iShares Russell 2000 ETF","IWM"],["indices","VTI","VTI","全美股市 ETF","Vanguard Morningstar Total Stock Market ETF","VTI"],["indices","VOO","VOO","S&P 500 ETF (Vanguard)","Vanguard S&P 500 ETF","VOO"],["indices","TAIEX","TWII","台股加權指數","Taiwan Weighted Index",".TWII"],["indices","DAX","GDAXI","德國 DAX 指數","Germany DAX",".GDAXI"],["indices","FTSE","FTSE","英國 FTSE 100","FTSE 100",".FTSE"],["indices","N225","N225","日經 225","Nikkei 225 Index",".N225"],["indices","HSI","HSI","香港恆生指數","Hang Seng Index",".HSI"],["indices","STOXX50E","STOXX50E","歐洲 Stoxx 50","Euro STOXX 50 Index",".STOXX50E"],["indices","FCHI","FCHI","法國 CAC 40","CAC 40 Index",".FCHI"],["indices","KS11","KS11","韓國 KOSPI","KOSPI Index",".KS11"],["indices","AXJO","AXJO","澳洲 ASX 200","S&P/ASX 200",".AXJO"],["indices","GSPTSE","GSPTSE","加拿大 TSX","S&P/TSX Composite Index",".GSPTSE"],["indices","BVSP","BVSP","巴西 Bovespa","Sao Paulo Bovespa Index",".BVSP"],["indices","IBEX","IBEX","西班牙 IBEX 35","IBEX 35 Idx",".IBEX"],["indices","AEX","AEX","荷蘭 AEX","AEX Amsterdam Index",".AEX"],["indices","XLK","XLK","科技類股 ETF","Technology Select Sector SPDR Fund","XLK"],["indices","XLF","XLF","金融類股 ETF","Select Sector SPDR Trust - Financial Select Sector SPDR Fund","XLF"],["indices","XLE","XLE","能源類股 ETF","State Street Energy Select Sector SPDR ETF","XLE"],["indices","XLV","XLV","醫療類股 ETF","State Street Health Care Select Sector SPDR ETF","XLV"],["indices","XLI","XLI","工業類股 ETF","State Street Industrial Select Sector SPDR ETF","XLI"],["indices","XLY","XLY","非必需消費 ETF","State Street Consumer Disc Sel Sect SPDR ETF","XLY"],["indices","XLP","XLP","必需消費 ETF","State Street Consumer Staples Select Sector SPDR ETF","XLP"],["indices","XLU","XLU","公用事業 ETF","State Street Utilities Select Sector SPDR ETF","XLU"],["indices","XLB","XLB","原物料 ETF","State Street Materials Select Sector SPDR ETF","XLB"],["indices","XLRE","XLRE","房地產 ETF","State Street Real Estate Select Sector SPDR ETF","XLRE"],["indices","XLC","XLC","通訊類股 ETF","Select Sector SPDR Trust - Communication Services Select Sector SPDR Fund","XLC"],["indices","SMH","SMH","半導體 ETF","VanEck Semiconductor ETF","SMH"],["indices","ARKK","ARKK","ARK 創新 ETF","ARK Innovation ETF","ARKK"],["indices","EEM","EEM","新興市場 ETF","iShares MSCI Emerging Markets ETF","EEM"],["indices","EFA","EFA","已開發市場 ETF","iShares MSCI EAFE ETF","EFA"],["indices","FXI","FXI","中國大型股 ETF","iShares China Large-Cap ETF","FXI"],["metals","XAUUSD","XAU/USD","黃金現貨","Gold / US Dollar Spot","XAU=",null,null,null,"XAU"],["metals","XAGUSD","XAG/USD","白銀現貨","Silver / US Dollar Spot","XAG=",null,null,null,"XAG"],["metals","XPT","XPT/USD","白金現貨","Platinum / US Dollar Spot","XPT=",null,null,null,"XPT"],["metals","XPDUSD","XPD/USD","鈀金現貨","Palladium / US Dollar Spot","XPD=",null,null,null,"XPD"],["metals","GCF","GC","黃金期貨","Gold COMEX (Feb'27)","@GC.1"],["metals","SIF","SI","白銀期貨","Silver COMEX (Mar'27)","@SI.1"],["metals","CLF","CL","WTI 原油期貨","WTI Crude (Jan'27)","@CL.1"],["metals","NGF","NG","天然氣期貨","Natural Gas (Jan'27)","@NG.1"],["metals","HGF","HG","銅期貨","Copper (Mar'27)","@HG.1"],["metals","PLF","PL","白金期貨","Platinum (Jan'27)","@PL.1"],["metals","PAF","PA","鈀金期貨","Palladium (Mar'27)","@PA.1"],["metals","CF","C","玉米期貨","Corn (Mar'27)","@C.1"],["metals","WF","W","小麥期貨","Wheat (Mar'27)","@W.1"],["metals","SF","S","黃豆期貨","Soybeans (Mar'27)","@S.1"],["metals","KCF","KC","咖啡期貨","Coffee (Mar'27)","@KC.1"],["metals","SBF","SB","糖期貨","Sugar (Mar'27)","@SB.1"],["metals","CCF","CC","可可期貨","Cocoa (Mar'27)","@CC.1"],["metals","CTF","CT","棉花期貨","Cotton (Mar'27)","@CT.1"],["metals","LCF","LC","活牛期貨","Live Cattle (Feb'27)","@LC.1"],["metals","LHF","LH","瘦肉豬期貨","Lean Hogs (Feb'27)","@LH.1"],["metals","RBF","RB","汽油期貨","RBOB Gas (Jan'27)","@RB.1"],["metals","HOF","HO","燃油期貨","ULSD Heating Oil (Jan'27)","@HO.1"],["metals","GLD","GLD","黃金 ETF","SPDR Gold Shares","GLD"],["metals","SLV","SLV","白銀 ETF","iShares Silver Trust","SLV"],["metals","PPLT","PPLT","白金 ETF","abrdn Physical Platinum Shares ETF","PPLT"],["metals","PALL","PALL","鈀金 ETF","abrdn Physical Palladium Shares ETF","PALL"],["metals","USO","USO","原油 ETF","United States Oil Fund, LP","USO"],["metals","BNO","BNO","布蘭特原油 ETF","United States Brent Oil Fund, LP","BNO"],["metals","UNG","UNG","天然氣 ETF","United States Natural Gas Fund","UNG"],["metals","CPER","CPER","銅 ETF","United States Copper Index Fund, LP","CPER"],["metals","DBA","DBA","農產品 ETF","Invesco DB Agriculture Fund","DBA"],["metals","WEAT","WEAT","小麥 ETF","Teucrium Wheat Fund","WEAT"],["metals","CORN","CORN","玉米 ETF","Teucrium Corn Fund","CORN"],["metals","SOYB","SOYB","黃豆 ETF","Teucrium Soybean Fund","SOYB"],["metals","URA","URA","鈾礦 ETF","Global X Uranium ETF","URA"],["metals","LIT","LIT","鋰電池 ETF","Global X Lithium & Battery Tech ETF","LIT"],["metals","REMX","REMX","稀土 ETF","VanEck Rare Earth and Strategic Metals ETF","REMX"],["metals","GDX","GDX","金礦股 ETF","VanEck Gold Miners ETF","GDX"],["metals","SIL","SIL","銀礦股 ETF","Global X Silver Miners ETF","SIL"],["metals","COPX","COPX","銅礦股 ETF","Global X Copper Miners ETF","COPX"],["forex","EURUSD","EUR/USD","歐元／美元","Euro / US Dollar","EUR=",null,null,"EURUSD",null,"EUR","USD"],["forex","USDJPY","USD/JPY","美元／日圓","US Dollar / Japanese Yen","JPY=",null,null,"USDJPY",null,"USD","JPY"],["forex","GBPUSD","GBP/USD","英鎊／美元","British Pound / US Dollar","GBP=",null,null,"GBPUSD",null,"GBP","USD"],["forex","AUDUSD","AUD/USD","澳幣／美元","Australian Dollar / US Dollar","AUD=",null,null,"AUDUSD",null,"AUD","USD"],["forex","USDCHF","USD/CHF","美元／瑞郎","US Dollar / Swiss Franc","CHF=",null,null,"USDCHF",null,"USD","CHF"],["forex","USDCAD","USD/CAD","美元／加幣","US Dollar / Canadian Dollar","CAD=",null,null,"USDCAD",null,"USD","CAD"],["forex","NZDUSD","NZD/USD","紐幣／美元","New Zealand Dollar / US Dollar","NZD=",null,null,null,null,"NZD","USD"],["forex","EURGBP","EUR/GBP","歐元／英鎊","Euro / British Pound","EURGBP=",null,null,"EURGBP",null,"EUR","GBP"],["forex","EURJPY","EUR/JPY","歐元／日圓","Euro / Japanese Yen","EURJPY=",null,null,"EURJPY",null,"EUR","JPY"],["forex","GBPJPY","GBP/JPY","英鎊／日圓","British Pound / Japanese Yen","GBPJPY=",null,null,null,null,"GBP","JPY"],["forex","AUDJPY","AUD/JPY","澳幣／日圓","Australian Dollar / Japanese Yen","AUDJPY=",null,null,"AUDJPY",null,"AUD","JPY"],["forex","EURCHF","EUR/CHF","歐元／瑞郎","Euro / Swiss Franc","EURCHF=",null,null,"EURCHF",null,"EUR","CHF"],["forex","EURAUD","EUR/AUD","歐元／澳幣","Euro / Australian Dollar","EURAUD=",null,null,"EURAUD",null,"EUR","AUD"],["forex","EURNZD","EUR/NZD","歐元／紐幣","Euro / New Zealand Dollar","EURNZD=",null,null,null,null,"EUR","NZD"],["forex","GBPAUD","GBP/AUD","英鎊／澳幣","British Pound / Australian Dollar","GBPAUD=",null,null,null,null,"GBP","AUD"],["forex","GBPCHF","GBP/CHF","英鎊／瑞郎","British Pound / Swiss Franc","GBPCHF=",null,null,null,null,"GBP","CHF"],["forex","AUDNZD","AUD/NZD","澳幣／紐幣","Australian Dollar / New Zealand Dollar","AUDNZD=",null,null,null,null,"AUD","NZD"],["forex","CADJPY","CAD/JPY","加幣／日圓","Canadian Dollar / Japanese Yen","CADJPY=",null,null,null,null,"CAD","JPY"],["forex","CHFJPY","CHF/JPY","瑞郎／日圓","Swiss Franc / Japanese Yen","CHFJPY=",null,null,null,null,"CHF","JPY"],["forex","NZDJPY","NZD/JPY","紐幣／日圓","New Zealand Dollar / Japanese Yen","NZDJPY=",null,null,null,null,"NZD","JPY"],["forex","EURCAD","EUR/CAD","歐元／加幣","Euro / Canadian Dollar","EURCAD=",null,null,"EURCAD",null,"EUR","CAD"],["forex","GBPCAD","GBP/CAD","英鎊／加幣","British Pound / Canadian Dollar","GBPCAD=",null,null,null,null,"GBP","CAD"],["forex","AUDCAD","AUD/CAD","澳幣／加幣","Australian Dollar / Canadian Dollar","AUDCAD=",null,null,null,null,"AUD","CAD"],["forex","USDCNY","USD/CNY","美元／人民幣","US Dollar / Chinese Yuan","CNY=",null,null,null,null,"USD","CNY"],["forex","USDHKD","USD/HKD","美元／港幣","US Dollar / Hong Kong Dollar","HKD=",null,null,null,null,"USD","HKD"],["forex","USDSGD","USD/SGD","美元／新加坡幣","US Dollar / Singapore Dollar","SGD=",null,null,null,null,"USD","SGD"],["forex","USDKRW","USD/KRW","美元／韓元","US Dollar / South Korean Won","KRW=",null,null,null,null,"USD","KRW"],["forex","USDTWD","USD/TWD","美元／新台幣","US Dollar / Taiwan Dollar","TWD=",null,null,null,null,"USD","TWD"],["forex","USDINR","USD/INR","美元／印度盧比","US Dollar / Indian Rupee","INR=",null,null,null,null,"USD","INR"],["forex","USDMXN","USD/MXN","美元／墨西哥披索","US Dollar / Mexican Peso","MXN=",null,null,null,null,"USD","MXN"],["forex","USDBRL","USD/BRL","美元／巴西雷亞爾","US Dollar / Brazilian Real","BRL=",null,null,null,null,"USD","BRL"],["forex","USDZAR","USD/ZAR","美元／南非蘭德","US Dollar / South African Rand","ZAR=",null,null,null,null,"USD","ZAR"],["forex","USDSEK","USD/SEK","美元／瑞典克朗","US Dollar / Swedish Krona","SEK=",null,null,null,null,"USD","SEK"],["forex","USDNOK","USD/NOK","美元／挪威克朗","US Dollar / Norwegian Krone","NOK=",null,null,null,null,"USD","NOK"],["forex","USDDKK","USD/DKK","美元／丹麥克朗","US Dollar / Danish Krone","DKK=",null,null,null,null,"USD","DKK"],["forex","USDPLN","USD/PLN","美元／波蘭茲羅提","US Dollar / Polish Zloty","PLN=",null,null,null,null,"USD","PLN"],["forex","USDTRY","USD/TRY","美元／土耳其里拉","US Dollar / Turkish Lira","TRY=",null,null,null,null,"USD","TRY"],["forex","USDTHB","USD/THB","美元／泰銖","US Dollar / Thai Baht","THB=",null,null,null,null,"USD","THB"],["forex","USDIDR","USD/IDR","美元／印尼盾","US Dollar / Indonesian Rupiah","IDR=",null,null,null,null,"USD","IDR"],["forex","USDPHP","USD/PHP","美元／菲律賓披索","US Dollar / Philippine Peso","PHP=",null,null,null,null,"USD","PHP"],["forex","USDMYR","USD/MYR","美元／馬來西亞令吉","US Dollar / Malaysian Ringgit","MYR=",null,null,null,null,"USD","MYR"],["forex","USDILS","USD/ILS","美元／以色列謝克爾","US Dollar / Israeli Shekel","ILS=",null,null,null,null,"USD","ILS"],["forex","USDHUF","USD/HUF","美元／匈牙利福林","US Dollar / Hungarian Forint","HUF=",null,null,null,null,"USD","HUF"],["forex","USDCZK","USD/CZK","美元／捷克克朗","US Dollar / Czech Koruna","CZK=",null,null,null,null,"USD","CZK"],["crypto","BTC","BTC","比特幣","Bitcoin",null,"BTCUSDT","bitcoin"],["crypto","ETH","ETH","以太幣","Ethereum",null,"ETHUSDT","ethereum"],["crypto","SOL","SOL","Solana","Solana",null,"SOLUSDT","solana"],["crypto","XRP-USD","XRP","XRP","XRP",null,"XRPUSDT","ripple"],["crypto","BNB","BNB","幣安幣 BNB","BNB",null,"BNBUSDT","binancecoin"],["crypto","DOGE","DOGE","狗狗幣 Dogecoin","Dogecoin",null,"DOGEUSDT","dogecoin"],["crypto","ADA","ADA","Cardano","Cardano",null,"ADAUSDT","cardano"],["crypto","TRX","TRX","波場 TRON","TRON",null,"TRXUSDT","tron"],["crypto","LINK","LINK","Chainlink","Chainlink",null,"LINKUSDT","chainlink"],["crypto","AVAX","AVAX","Avalanche","Avalanche",null,"AVAXUSDT","avalanche-2"],["crypto","DOT","DOT","Polkadot","Polkadot",null,"DOTUSDT","polkadot"],["crypto","LTC-USD","LTC","萊特幣 Litecoin","Litecoin",null,"LTCUSDT","litecoin"],["crypto","BCH","BCH","比特幣現金 BCH","Bitcoin Cash",null,"BCHUSDT","bitcoin-cash"],["crypto","NEAR","NEAR","NEAR Protocol","NEAR Protocol",null,"NEARUSDT","near"],["crypto","UNI","UNI","Uniswap","Uniswap",null,"UNIUSDT","uniswap"],["crypto","APT","APT","Aptos","Aptos",null,"APTUSDT","aptos"],["crypto","ICP","ICP","Internet Computer","Internet Computer",null,"ICPUSDT","internet-computer"],["crypto","ETC","ETC","以太經典 ETC","Ethereum Classic",null,"ETCUSDT","ethereum-classic"],["crypto","XLM","XLM","恆星幣 Stellar","Stellar",null,"XLMUSDT","stellar"],["crypto","HBAR","HBAR","Hedera","Hedera",null,"HBARUSDT","hedera-hashgraph"],["crypto","FIL","FIL","Filecoin","Filecoin",null,"FILUSDT","filecoin"],["crypto","ARB","ARB","Arbitrum","Arbitrum",null,"ARBUSDT","arbitrum"],["crypto","OP","OP","Optimism","Optimism",null,"OPUSDT","optimism"],["crypto","INJ","INJ","Injective","Injective",null,"INJUSDT","injective-protocol"],["crypto","SUI","SUI","Sui","Sui",null,"SUIUSDT","sui"],["crypto","SEI","SEI","Sei","Sei",null,"SEIUSDT","sei-network"],["crypto","TIA","TIA","Celestia","Celestia",null,"TIAUSDT","celestia"],["crypto","ATOM","ATOM","Cosmos","Cosmos",null,"ATOMUSDT","cosmos"],["crypto","IMX","IMX","Immutable","Immutable",null,"IMXUSDT","immutable-x"],["crypto","STX","STX","Stacks","Stacks",null,"STXUSDT","blockstack"],["crypto","PEPE","PEPE","Pepe","Pepe",null,"PEPEUSDT","pepe"],["crypto","WIF","WIF","dogwifhat","dogwifhat",null,"WIFUSDT","dogwifcoin"],["crypto","BONK","BONK","Bonk","Bonk",null,"BONKUSDT","bonk"],["crypto","FLOKI","FLOKI","Floki","Floki",null,"FLOKIUSDT","floki"],["crypto","SHIB","SHIB","柴犬幣 Shiba Inu","Shiba Inu",null,"SHIBUSDT","shiba-inu"],["crypto","RENDER","RENDER","Render","Render",null,"RENDERUSDT","render-token"],["crypto","FET","FET","Fetch.ai","Artificial Superintelligence Alliance",null,"FETUSDT","fetch-ai"],["crypto","TAO","TAO","Bittensor","Bittensor",null,"TAOUSDT","bittensor"],["crypto","WLD","WLD","Worldcoin","Worldcoin",null,"WLDUSDT","worldcoin-wld"],["crypto","JUP","JUP","Jupiter","Jupiter",null,"JUPUSDT","jupiter-exchange-solana"],["crypto","PYTH","PYTH","Pyth Network","Pyth Network",null,"PYTHUSDT","pyth-network"],["crypto","ENA","ENA","Ethena","Ethena",null,"ENAUSDT","ethena"],["crypto","ONDO","ONDO","Ondo","Ondo",null,"ONDOUSDT","ondo-finance"],["crypto","PENDLE","PENDLE","Pendle","Pendle",null,"PENDLEUSDT","pendle"],["crypto","ETHFI","ETHFI","ether.fi","ether.fi",null,"ETHFIUSDT","ether-fi"],["crypto","LDO","LDO","Lido DAO","Lido DAO",null,"LDOUSDT","lido-dao"],["crypto","AAVE","AAVE","Aave","Aave",null,"AAVEUSDT","aave"],["crypto","CRV","CRV","Curve","Curve DAO",null,"CRVUSDT","curve-dao-token"],["crypto","SNX","SNX","Synthetix","Synthetix",null,"SNXUSDT","havven"],["crypto","COMP","COMP","Compound","Compound",null,"COMPUSDT","compound-governance-token"],["crypto","SUSHI","SUSHI","SushiSwap","SushiSwap",null,"SUSHIUSDT","sushi"],["crypto","GRT","GRT","The Graph","The Graph",null,"GRTUSDT","the-graph"],["crypto","SAND","SAND","The Sandbox","The Sandbox",null,"SANDUSDT","the-sandbox"],["crypto","MANA","MANA","Decentraland","Decentraland",null,"MANAUSDT","decentraland"],["crypto","AXS","AXS","Axie Infinity","Axie Infinity",null,"AXSUSDT","axie-infinity"],["crypto","GALA","GALA","Gala","Gala",null,"GALAUSDT","gala"],["crypto","ENJ","ENJ","Enjin Coin","Enjin Coin",null,"ENJUSDT","enjincoin"],["crypto","CHZ","CHZ","Chiliz","Chiliz",null,"CHZUSDT","chiliz"],["crypto","FLOW","FLOW","Flow","Flow",null,"FLOWUSDT","flow"],["crypto","XTZ","XTZ","Tezos","Tezos",null,"XTZUSDT","tezos"],["crypto","EOS","EOS","EOS","EOS",null,"EOSUSDT","eos"],["crypto","NEO","NEO","NEO","NEO",null,"NEOUSDT","neo"],["crypto","IOTA","IOTA","IOTA","IOTA",null,"IOTAUSDT","iota"],["crypto","KAVA","KAVA","Kava","Kava",null,"KAVAUSDT","kava"],["crypto","RUNE","RUNE","THORChain","THORChain",null,"RUNEUSDT","thorchain"],["crypto","THETA","THETA","Theta Network","Theta Network",null,"THETAUSDT","theta-token"],["crypto","ALGO","ALGO","Algorand","Algorand",null,"ALGOUSDT","algorand"],["crypto","VET","VET","VeChain","VeChain",null,"VETUSDT","vechain"],["crypto","QNT","QNT","Quant","Quant",null,"QNTUSDT","quant-network"],["crypto","EGLD","EGLD","MultiversX","MultiversX",null,"EGLDUSDT","elrond-erd-2"],["crypto","MINA","MINA","Mina Protocol","Mina Protocol",null,"MINAUSDT","mina-protocol"],["crypto","ROSE","ROSE","Oasis Network","Oasis Network",null,"ROSEUSDT","oasis-network"],["crypto","CELO","CELO","Celo","Celo",null,"CELOUSDT","celo"],["crypto","ZIL","ZIL","Zilliqa","Zilliqa",null,"ZILUSDT","zilliqa"],["crypto","HOT","HOT","Holo","Holo",null,"HOTUSDT","holotoken"],["crypto","BAT","BAT","Basic Attention Token","Basic Attention Token",null,"BATUSDT","basic-attention-token"],["crypto","ZRX","ZRX","0x Protocol","0x Protocol",null,"ZRXUSDT","0x"],["crypto","TON","TON","Toncoin","Toncoin",null,"TONUSDT","the-open-network"],["crypto","HYPE","HYPE","Hyperliquid","Hyperliquid",null,"HYPEUSDT","hyperliquid"],["crypto","VIRTUAL","VIRTUAL","Virtuals Protocol","Virtuals Protocol",null,"VIRTUALUSDT","virtual-protocol"],["crypto","PENGU","PENGU","Pudgy Penguins","Pudgy Penguins",null,"PENGUUSDT","pudgy-penguins"],["crypto","NOT","NOT","Notcoin","Notcoin",null,"NOTUSDT","notcoin"],["crypto","AR","AR","Arweave","Arweave",null,"ARUSDT","arweave"],["crypto","KAIA","KAIA","Kaia","Kaia",null,"KAIAUSDT","kaia"],["crypto","MKR","MKR","Maker","Maker",null,"MKRUSDT","maker"],["crypto","SKY","SKY","Sky","Sky",null,"SKYUSDT","sky"],["crypto","GNO","GNO","Gnosis","Gnosis",null,"GNOUSDT","gnosis"],["crypto","LRC","LRC","Loopring","Loopring",null,"LRCUSDT","loopring"],["crypto","ENS","ENS","Ethereum Name Service","Ethereum Name Service",null,"ENSUSDT","ethereum-name-service"],["crypto","SSV","SSV","ssv.network","ssv.network",null,"SSVUSDT","ssv-network"],["crypto","FXS","FXS","Frax Share","Frax Share",null,"FXSUSDT","frax-share"],["crypto","YFI","YFI","yearn.finance","yearn.finance",null,"YFIUSDT","yearn-finance"],["crypto","BAL","BAL","Balancer","Balancer",null,"BALUSDT","balancer"],["crypto","CVX-USD","CVX","Convex Finance","Convex Finance",null,"CVXUSDT","convex-finance"],["crypto","GMX","GMX","GMX","GMX",null,"GMXUSDT","gmx"],["crypto","DYDX","DYDX","dYdX","dYdX",null,"DYDXUSDT","dydx-chain"],["crypto","PERP","PERP","Perpetual Protocol","Perpetual Protocol",null,"PERPUSDT","perpetual-protocol"],["crypto","BLUR","BLUR","Blur","Blur",null,"BLURUSDT","blur"],["crypto","MAGIC","MAGIC","Magic","Magic",null,"MAGICUSDT","magic"],["crypto","APE","APE","ApeCoin","ApeCoin",null,"APEUSDT","apecoin"],["crypto","TRUMP","TRUMP","川普幣 TRUMP","Official Trump",null,"TRUMPUSDT","official-trump"],["crypto","BOME","BOME","Book of Meme 迷因之書","Book of Meme",null,"BOMEUSDT","book-of-meme"],["crypto","NEIRO","NEIRO","Neiro","Neiro",null,"NEIROUSDT",null],["crypto","ACT","ACT","Act I: The AI Prophecy","Act I: The AI Prophecy",null,"ACTUSDT","act-i-the-ai-prophecy"],["crypto","TURBO","TURBO","Turbo","Turbo",null,"TURBOUSDT","turbo"],["crypto","DOGS","DOGS","Dogs","Dogs",null,"DOGSUSDT","dogs-2"],["crypto","HMSTR","HMSTR","倉鼠快打 Hamster Kombat","Hamster Kombat",null,"HMSTRUSDT","hamster-kombat"],["crypto","CATI","CATI","Catizen 貓咪","Catizen",null,"CATIUSDT","catizen"],["crypto","BANANA","BANANA","Banana Gun","Banana Gun",null,"BANANAUSDT","banana-gun"],["crypto","BANANAS31","BANANAS31","Banana For Scale","Banana For Scale",null,"BANANAS31USDT","banana-for-scale-2"],["crypto","1000CHEEMS","CHEEMS","Cheems (x1000)","Cheems (x1000)",null,"1000CHEEMSUSDT","1000chems"],["crypto","1000CAT","CAT","Simon's Cat (x1000)","Simon's Cat (x1000)",null,"1000CATUSDT","1000cat"],["crypto","1MBABYDOGE","BABYDOGE","Baby Doge Coin (x1M)","Baby Doge Coin (x1M)",null,"1MBABYDOGEUSDT","1mbabydoge"],["crypto","BROCCOLI714","BROCCOLI","Broccoli","Broccoli",null,"BROCCOLI714USDT",null],["crypto","MEME","MEME","Memecoin","Memecoin",null,"MEMEUSDT","memecoin-2"],["crypto","PEOPLE","PEOPLE","ConstitutionDAO 憲法 DAO","ConstitutionDAO",null,"PEOPLEUSDT","constitutiondao"],["crypto","MARSCOIN","MARSCOIN","Marscoin","Marscoin",null,"MARSCOINUSDT",null],["crypto","TUT","TUT","Tutorial","Tutorial",null,"TUTUSDT","tutorial"],["crypto","GIGGLE","GIGGLE","Giggle Fund","Giggle Fund",null,"GIGGLEUSDT","giggle-fund"],["crypto","ANIME","ANIME","Animecoin","Animecoin",null,"ANIMEUSDT","anime"],["crypto","COOKIE","COOKIE","Cookie DAO","Cookie DAO",null,"COOKIEUSDT","cookie"],["crypto","GUN","GUN","GUNZ","GUNZ",null,"GUNUSDT","gunz"],["crypto","NXPC","NXPC","Nexpace","Nexpace",null,"NXPCUSDT","nexpace"],["crypto","币安人生","币安人生","币安人生","Binance Life",null,"币安人生USDT","bianrensheng"],["crypto","牛来","牛来","牛来","Niu Lai",null,"牛来USDT","niu-lai"],["crypto","AIXBT","AIXBT","aixbt AI 代理","aixbt by Virtuals",null,"AIXBTUSDT","aixbt"],["crypto","KAITO","KAITO","Kaito AI 資訊","Kaito AI",null,"KAITOUSDT","kaito"],["crypto","BERA","BERA","Berachain 熊鏈","Berachain",null,"BERAUSDT","berachain-bera"],["crypto","MOVE","MOVE","Movement 公鏈","Movement",null,"MOVEUSDT","movement"],["crypto","PLUME","PLUME","Plume RWA 鏈","Plume",null,"PLUMEUSDT","plume"],["crypto","WAL","WAL","Walrus 海象儲存","Walrus",null,"WALUSDT","walrus-2"],["crypto","INIT","INIT","Initia 公鏈","Initia",null,"INITUSDT","initia"],["crypto","SIGN","SIGN","Sign 憑證","Sign",null,"SIGNUSDT","sign-global"],["crypto","HYPER","HYPER","Hyperlane 跨鏈","Hyperlane",null,"HYPERUSDT","hyperlane"],["crypto","SOPH","SOPH","Sophon 二層","Sophon",null,"SOPHUSDT","sophon"],["crypto","SAHARA","SAHARA","Sahara AI","Sahara AI",null,"SAHARAUSDT","sahara-ai"],["crypto","SPK","SPK","Spark 借貸","Spark",null,"SPKUSDT","spark-2"],["crypto","HOME","HOME","Defi App","Defi App",null,"HOMEUSDT","home"],["crypto","BANK","BANK","Lorenzo 比特幣金融","Lorenzo",null,"BANKUSDT","lorenzo-protocol"],["crypto","TOWNS","TOWNS","Towns 社群協議","Towns Protocol",null,"TOWNSUSDT","towns"],["crypto","ERA","ERA","Caldera 二層","Caldera",null,"ERAUSDT","caldera"],["crypto","XPL","XPL","Plasma 穩定幣鏈","Plasma",null,"XPLUSDT","plasma"],["crypto","ASTER","ASTER","Aster 永續交易所","Aster",null,"ASTERUSDT","aster-2"],["crypto","PUMP","PUMP","Pump.fun 發幣平台","Pump.fun",null,"PUMPUSDT","pump-fun"],["crypto","WLFI","WLFI","World Liberty Financial 川普家族","World Liberty Financial",null,"WLFIUSDT","world-liberty-financial"],["crypto","AVNT","AVNT","Avantis 永續","Avantis",null,"AVNTUSDT","avantis"],["crypto","LINEA","LINEA","Linea 二層","Linea",null,"LINEAUSDT","linea"],["crypto","HEMI","HEMI","Hemi 比特幣二層","Hemi",null,"HEMIUSDT","hemi"],["crypto","OPEN","OPEN","OpenLedger AI 數據","OpenLedger",null,"OPENUSDT","openledger-2"],["crypto","KITE","KITE","Kite AI 代理鏈","Kite AI",null,"KITEUSDT","kite-2"],["crypto","MON","MON","Monad 公鏈","Monad",null,"MONUSDT","monad"],["crypto","MEGA","MEGA","MegaETH 二層","MegaETH",null,"MEGAUSDT","megaeth"],["crypto","FOGO","FOGO","Fogo 公鏈","Fogo",null,"FOGOUSDT","fogo"],["crypto","EDEN","EDEN","OpenEden RWA","OpenEden",null,"EDENUSDT","openeden"],["crypto","BREV","BREV","Brevis ZK 運算","Brevis",null,"BREVUSDT","brevis"],["crypto","FF","FF","Falcon Finance 穩定幣","Falcon Finance",null,"FFUSDT","falcon-finance-ff"],["crypto","ZBT","ZBT","ZEROBASE ZK","ZEROBASE",null,"ZBTUSDT","zerobase"],["crypto","RESOLV","RESOLV","Resolv 穩定幣","Resolv",null,"RESOLVUSDT","resolv"],["crypto","PROVE","PROVE","Succinct ZK 證明","Succinct",null,"PROVEUSDT","succinct"],["crypto","0G","0G","0G AI 公鏈","0G",null,"0GUSDT","zero-gravity"],["crypto","ZEC","ZEC","大零幣 Zcash","Zcash",null,"ZECUSDT","zcash"],["crypto","DASH-USD","DASH","達世幣 Dash","Dash",null,"DASHUSDT","dash"],["crypto","CAKE","CAKE","薄餅 PancakeSwap","PancakeSwap",null,"CAKEUSDT","pancakeswap-token"],["crypto","STRK","STRK","Starknet 二層","Starknet",null,"STRKUSDT","starknet"],["crypto","ZRO","ZRO","LayerZero 跨鏈","LayerZero",null,"ZROUSDT","layerzero"],["crypto","S","S","Sonic 公鏈","Sonic",null,"SUSDT","sonic-3"],["crypto","JST","JST","JUST 借貸","JUST",null,"JSTUSDT","just"],["crypto","SUN","SUN","太陽幣 Sun Token","Sun Token",null,"SUNUSDT","sun-token"],["crypto","LUNC","LUNC","Terra Luna 經典版","Terra Luna Classic",null,"LUNCUSDT","terra-luna"],["crypto","TWT","TWT","Trust Wallet 錢包","Trust Wallet",null,"TWTUSDT","trust-wallet-token"],["crypto","EIGEN","EIGEN","EigenCloud 再質押","EigenCloud",null,"EIGENUSDT","eigenlayer"],["crypto","ZK","ZK","ZKsync 二層","ZKsync",null,"ZKUSDT","zksync"],["crypto","1INCH","1INCH","1inch 聚合器","1inch",null,"1INCHUSDT","1inch"],["crypto","JASMY","JASMY","JasmyCoin 物聯網","JasmyCoin",null,"JASMYUSDT","jasmycoin"],["crypto","DCR","DCR","Decred 迪克瑞","Decred",null,"DCRUSDT","decred"],["crypto","KSM","KSM","Kusama 金絲雀網路","Kusama",null,"KSMUSDT","kusama"],["crypto","QTUM","QTUM","Qtum 量子鏈","Qtum",null,"QTUMUSDT","qtum"],["crypto","ORDI","ORDI","ORDI 比特幣銘文","ORDI",null,"ORDIUSDT","ordinals"],["crypto","LISTA","LISTA","Lista DAO 質押","Lista DAO",null,"LISTAUSDT","lista"],["crypto","LPT","LPT","Livepeer 影音","Livepeer",null,"LPTUSDT","livepeer"],["crypto","XAUT","XAUT","Tether Gold","Tether Gold",null,"XAUTUSDT","tether-gold"],["crypto","PAXG","PAXG","PAX Gold","PAX Gold",null,"PAXGUSDT","pax-gold"],["crypto","MORPHO","MORPHO","Morpho","Morpho",null,"MORPHOUSDT","morpho"],["crypto","NIGHT","NIGHT","Midnight","Midnight",null,"NIGHTUSDT","midnight-3"],["crypto","POL","POL","POL (ex-MATIC)","POL (ex-MATIC)",null,"POLUSDT","polygon-ecosystem-token"],["crypto","NEXO","NEXO","NEXO","NEXO",null,"NEXOUSDT","nexo"],["crypto","RAY","RAY","Raydium","Raydium",null,"RAYUSDT","raydium"],["crypto","AERO","AERO","Aero","Aero",null,"AEROUSDT","aero"],["crypto","SENT","SENT","Sentient","Sentient",null,"SENTUSDT","sentient"],["crypto","CFX","CFX","Conflux","Conflux",null,"CFXUSDT","conflux-token"],["crypto","PREDICT","PREDICT","Predict.fun","Predict.fun",null,"PREDICTUSDT","predict-fun"],["crypto","KMNO","KMNO","Kamino","Kamino",null,"KMNOUSDT","kamino"],["crypto","A","A","Vaulta","Vaulta",null,"AUSDT","vaulta"],["crypto","MET-USD","MET","Meteora","Meteora",null,"METUSDT","meteora"],["crypto","XEC","XEC","eCash","eCash",null,"XECUSDT","ecash"],["crypto","AWE","AWE","AWE Network","AWE Network",null,"AWEUSDT","stp-network"],["crypto","JTO","JTO","Jito","Jito",null,"JTOUSDT","jito-governance-token"],["crypto","ZAMA","ZAMA","Zama","Zama",null,"ZAMAUSDT","zama"],["crypto","SFP","SFP","SafePal","SafePal",null,"SFPUSDT","safepal"],["crypto","SYRUP","SYRUP","Maple Finance","Maple Finance",null,"SYRUPUSDT","syrup"],["crypto","GLM","GLM","Golem","Golem",null,"GLMUSDT","golem"],["crypto","2Z","2Z","DoubleZero","DoubleZero",null,"2ZUSDT","doublezero"],["crypto","GENIUS","GENIUS","Genius","Genius",null,"GENIUSUSDT","genius-3"],["crypto","PROM","PROM","Prom","Prom",null,"PROMUSDT","prometeus"],["crypto","NMR","NMR","Numeraire","Numeraire",null,"NMRUSDT","numeraire"],["crypto","CKB","CKB","Nervos Network","Nervos Network",null,"CKBUSDT","nervos-network"],["crypto","WIN","WIN","WINkLink","WINkLink",null,"WINUSDT","wink"],["crypto","COW","COW","CoW Protocol","CoW Protocol",null,"COWUSDT","cow-protocol"],["crypto","ZEN","ZEN","Horizen","Horizen",null,"ZENUSDT","zencash"],["crypto","ORCA","ORCA","Orca","Orca",null,"ORCAUSDT","orca"],["crypto","ESP","ESP","Espresso","Espresso",null,"ESPUSDT","espresso"],["crypto","SUPER","SUPER","SuperVerse","SuperVerse",null,"SUPERUSDT","superfarm"],["crypto","GAS","GAS","Gas","Gas",null,"GASUSDT","gas"],["crypto","FORM","FORM","Four","Four",null,"FORMUSDT","four"],["crypto","ALLO","ALLO","Allora","Allora",null,"ALLOUSDT","allora"],["crypto","RED","RED","RedStone","RedStone",null,"REDUSDT","redstone-oracles"],["crypto","GPS","GPS","GoPlus Security","GoPlus Security",null,"GPSUSDT","goplus-security"],["crypto","TFUEL","TFUEL","Theta Fuel","Theta Fuel",null,"TFUELUSDT","theta-fuel"],["crypto","W","W","Wormhole","Wormhole",null,"WUSDT","wormhole"],["crypto","ARKM","ARKM","Arkham","Arkham",null,"ARKMUSDT","arkham"],["crypto","OPG","OPG","OpenGradient","OpenGradient",null,"OPGUSDT","opengradient"],["crypto","DGB","DGB","DigiByte","DigiByte",null,"DGBUSDT","digibyte"],["crypto","AMP","AMP","Amp","Amp",null,"AMPUSDT","amp-token"],["crypto","DODO","DODO","DODO","DODO",null,"DODOUSDT","dodo"],["crypto","VTHO","VTHO","VeThor","VeThor",null,"VTHOUSDT","vethor-token"],["crypto","XVS","XVS","Venus","Venus",null,"XVSUSDT","venus"],["crypto","T-USD","T","Threshold Network","Threshold Network",null,"TUSDT","threshold-network-token"],["crypto","RIF","RIF","Rootstock Infrastructure Framework","Rootstock Infrastructure Framework",null,"RIFUSDT","rif-token"],["crypto","CHIP","CHIP","USD.AI","USD.AI",null,"CHIPUSDT","chip-2"],["crypto","DUSK","DUSK","DUSK","DUSK",null,"DUSKUSDT","dusk-network"],["crypto","BARD","BARD","Lombard","Lombard",null,"BARDUSDT","lombard-protocol"],["crypto","TRB","TRB","Tellor Tributes","Tellor Tributes",null,"TRBUSDT","tellor"],["crypto","ONT","ONT","Ontology","Ontology",null,"ONTUSDT","ontology"],["crypto","DEXE","DEXE","DeXe","DeXe",null,"DEXEUSDT","dexe"],["crypto","ASTR","ASTR","Astar","Astar",null,"ASTRUSDT","astar"],["crypto","ACX","ACX","Across Protocol","Across Protocol",null,"ACXUSDT","across-protocol"],["crypto","IO","IO","io.net","io.net",null,"IOUSDT","io"],["crypto","POLYX","POLYX","Polymesh","Polymesh",null,"POLYXUSDT","polymesh"],["crypto","SXT","SXT","Space and Time","Space and Time",null,"SXTUSDT","space-and-time"],["crypto","ALT","ALT","AltLayer","AltLayer",null,"ALTUSDT","altlayer"],["crypto","AXL","AXL","Axelar","Axelar",null,"AXLUSDT","axelar"],["crypto","EDU","EDU","Open Campus","Open Campus",null,"EDUUSDT","edu-coin"],["crypto","XNO","XNO","Nano","Nano",null,"XNOUSDT","nano"],["crypto","ID","ID","SPACE ID","SPACE ID",null,"IDUSDT","space-id"],["crypto","HOLO","HOLO","Holoworld","Holoworld",null,"HOLOUSDT","holoworld"],["crypto","MMT","MMT","Momentum","Momentum",null,"MMTUSDT","momentum-3"],["crypto","BIO","BIO","Bio Protocol","Bio Protocol",null,"BIOUSDT","bio-protocol"],["crypto","MUBARAK","MUBARAK","Mubarak","Mubarak",null,"MUBARAKUSDT","mubarak"],["crypto","IOTX","IOTX","IoTeX","IoTeX",null,"IOTXUSDT","iotex"],["crypto","REQ","REQ","Request","Request",null,"REQUSDT","request-network"],["crypto","ANKR","ANKR","Ankr Network","Ankr Network",null,"ANKRUSDT","ankr"],["crypto","BABY","BABY","Babylon","Babylon",null,"BABYUSDT","babylon"],["crypto","RLC","RLC","iExec RLC","iExec RLC",null,"RLCUSDT","iexec-rlc"],["crypto","SC","SC","Siacoin","Siacoin",null,"SCUSDT","siacoin"],["crypto","USUAL","USUAL","Usual","Usual",null,"USUALUSDT","usual"],["crypto","ARK","ARK","ARK","ARK",null,"ARKUSDT","ark"],["crypto","PHA","PHA","PHALA","PHALA",null,"PHAUSDT","pha"],["crypto","API3","API3","Api3","Api3",null,"API3USDT","api3"],["crypto","ONG","ONG","Ontology Gas","Ontology Gas",null,"ONGUSDT","ong"],["crypto","XVG","XVG","Verge","Verge",null,"XVGUSDT","verge"],["crypto","RE","RE","RE","RE",null,"REUSDT","re"],["crypto","SOMI","SOMI","Somnia","Somnia",null,"SOMIUSDT","somnia"],["crypto","BAND","BAND","Band","Band",null,"BANDUSDT","band-protocol"],["crypto","RPL","RPL","Rocket Pool","Rocket Pool",null,"RPLUSDT","rocket-pool"],["crypto","POWR","POWR","Powerledger","Powerledger",null,"POWRUSDT","power-ledger"],["crypto","REZ","REZ","Renzo","Renzo",null,"REZUSDT","renzo"],["crypto","STEEM","STEEM","Steem","Steem",null,"STEEMUSDT","steem"],["crypto","LSK","LSK","Lisk","Lisk",null,"LSKUSDT","lisk"],["crypto","MASK","MASK","Mask Network","Mask Network",null,"MASKUSDT","mask-network"],["crypto","SOLV","SOLV","Solv Protocol","Solv Protocol",null,"SOLVUSDT","solv-protocol"],["crypto","NIL","NIL","Nillion","Nillion",null,"NILUSDT","nillion"],["crypto","EURI","EURI","Eurite","Eurite",null,"EURIUSDT","eurite"],["crypto","CFG","CFG","Centrifuge","Centrifuge",null,"CFGUSDT","centrifuge-2"],["crypto","LUNA","LUNA","Terra","Terra",null,"LUNAUSDT","terra-luna-2"],["crypto","UMA","UMA","UMA","UMA",null,"UMAUSDT","uma"],["crypto","YB","YB","Yield Basis","Yield Basis",null,"YBUSDT","yield-basis"],["crypto","IOST","IOST","IOST","IOST",null,"IOSTUSDT","iostoken"],["crypto","VANA","VANA","Vana","Vana",null,"VANAUSDT","vana"],["crypto","TORN","TORN","Tornado Cash","Tornado Cash",null,"TORNUSDT","tornado-cash"],["crypto","ARDR","ARDR","Ardor","Ardor",null,"ARDRUSDT","ardor"],["crypto","BNT","BNT","Bancor Network","Bancor Network",null,"BNTUSDT","bancor"],["crypto","ME","ME","Magic Eden","Magic Eden",null,"MEUSDT","magic-eden"],["crypto","SYN","SYN","Synapse","Synapse",null,"SYNUSDT","synapse-2"],["crypto","COTI","COTI","COTI","COTI",null,"COTIUSDT","coti"],["crypto","KNC","KNC","Kyber Network Crystal","Kyber Network Crystal",null,"KNCUSDT","kyber-network-crystal"],["crypto","WOO","WOO","WOO","WOO",null,"WOOUSDT","woo-network"],["crypto","PUNDIX","PUNDIX","Pundi X","Pundi X",null,"PUNDIXUSDT","pundi-x-2"],["crypto","MTL","MTL","Metal DAO","Metal DAO",null,"MTLUSDT","metal"],["crypto","EUL","EUL","Euler","Euler",null,"EULUSDT","euler"],["crypto","YGG","YGG","Yield Guild Games","Yield Guild Games",null,"YGGUSDT","yield-guild-games"],["crypto","G","G","Gravity (by Galxe)","Gravity (by Galxe)",null,"GUSDT","g-token"],["crypto","CTSI","CTSI","Cartesi","Cartesi",null,"CTSIUSDT","cartesi"],["crypto","ILV","ILV","Illuvium","Illuvium",null,"ILVUSDT","illuvium"],["crypto","HIVE","HIVE","Hive","Hive",null,"HIVEUSDT","hive"],["crypto","OSMO","OSMO","Osmosis","Osmosis",null,"OSMOUSDT","osmosis"],["crypto","MANTA","MANTA","Manta Network","Manta Network",null,"MANTAUSDT","manta-network"],["crypto","AUCTION","AUCTION","Bounce","Bounce",null,"AUCTIONUSDT","auction"],["crypto","IQ","IQ","IQ","IQ",null,"IQUSDT","everipedia"],["crypto","BMT","BMT","Bubblemaps","Bubblemaps",null,"BMTUSDT","bubblemaps"],["crypto","FLUX","FLUX","Flux","Flux",null,"FLUXUSDT","zelcash"],["crypto","WAXP","WAXP","WAX","WAX",null,"WAXPUSDT","wax"],["crypto","AT","AT","Apro","Apro",null,"ATUSDT","apro"],["crypto","SKL","SKL","SKALE","SKALE",null,"SKLUSDT","skale"],["crypto","AI-USD","AI","Gensyn","Gensyn",null,"AIUSDT","gensyn"],["crypto","METIS","METIS","Metis","Metis",null,"METISUSDT","metis-token"],["crypto","PORTAL","PORTAL","Portal","Portal",null,"PORTALUSDT","portal-2"],["crypto","GMT","GMT","GMT","GMT",null,"GMTUSDT","stepn"],["crypto","KERNEL","KERNEL","KernelDAO","KernelDAO",null,"KERNELUSDT","kernel-2"],["crypto","ONE","ONE","Harmony","Harmony",null,"ONEUSDT","harmony"],["crypto","AVA","AVA","AVA (Travala)","AVA (Travala)",null,"AVAUSDT","concierge-io"],["crypto","STRAX","STRAX","Xertra","Xertra",null,"STRAXUSDT","stratis"],["crypto","AEVO","AEVO","Aevo","Aevo",null,"AEVOUSDT","aevo-exchange"],["crypto","OGN","OGN","Origin Token","Origin Token",null,"OGNUSDT","origin-protocol"],["crypto","SLP","SLP","Smooth Love Potion","Smooth Love Potion",null,"SLPUSDT","smooth-love-potion"],["crypto","CELR","CELR","Celer Network","Celer Network",null,"CELRUSDT","celer-network"],["crypto","QKC","QKC","QuarkChain","QuarkChain",null,"QKCUSDT","quark-chain"],["crypto","CETUS","CETUS","Cetus Protocol","Cetus Protocol",null,"CETUSUSDT","cetus-protocol"],["crypto","1000SATS","SATS","SATS (Ordinals)","SATS (Ordinals)",null,"1000SATSUSDT","sats-ordinals"],["crypto","DIA-USD","DIA","DIA","DIA",null,"DIAUSDT","dia-data"],["crypto","AUDIO","AUDIO","Audius","Audius",null,"AUDIOUSDT","audius"],["crypto","LA","LA","Lagrange","Lagrange",null,"LAUSDT","lagrange"],["crypto","ARPA","ARPA","ARPA","ARPA",null,"ARPAUSDT","arpa"],["crypto","BIGTIME","BIGTIME","Big Time","Big Time",null,"BIGTIMEUSDT","big-time"],["crypto","SAPIEN","SAPIEN","Sapien","Sapien",null,"SAPIENUSDT","sapien-2"],["crypto","LQTY","LQTY","Liquity","Liquity",null,"LQTYUSDT","liquity"],["crypto","WCT","WCT","WalletConnect Token","WalletConnect Token",null,"WCTUSDT","connect-token-wct"],["crypto","TRIBE","TRIBE","Tribe","Tribe",null,"TRIBEUSDT","tribe-2"],["crypto","CHR","CHR","Chromia","Chromia",null,"CHRUSDT","chromaway"],["crypto","FIDA","FIDA","Bonfida","Bonfida",null,"FIDAUSDT","bonfida"],["crypto","F","F","SynFutures","SynFutures",null,"FUSDT","synfutures"],["crypto","CTK","CTK","Shentu","Shentu",null,"CTKUSDT","certik"],["crypto","JOE","JOE","JOE","JOE",null,"JOEUSDT","joe"],["crypto","TNSR","TNSR","Tensor","Tensor",null,"TNSRUSDT","tensor"],["crypto","MBL","MBL","MovieBloc","MovieBloc",null,"MBLUSDT","moviebloc"],["crypto","QI","QI","BENQI","BENQI",null,"QIUSDT","benqi"],["crypto","CVC","CVC","Civic","Civic",null,"CVCUSDT","civic"],["crypto","GTC","GTC","Gitcoin","Gitcoin",null,"GTCUSDT","gitcoin"],["crypto","MIRA","MIRA","Mira","Mira",null,"MIRAUSDT","mira-3"],["crypto","CGPT","CGPT","ChainGPT","ChainGPT",null,"CGPTUSDT","chaingpt"],["crypto","AGLD","AGLD","Adventure Gold","Adventure Gold",null,"AGLDUSDT","adventure-gold"],["crypto","CYBER","CYBER","CYBER","CYBER",null,"CYBERUSDT","cyberconnect"],["crypto","HUMA","HUMA","Huma Finance","Huma Finance",null,"HUMAUSDT","huma-finance"],["crypto","RVN","RVN","Ravencoin","Ravencoin",null,"RVNUSDT","ravencoin"],["crypto","XAI","XAI","Xai","Xai",null,"XAIUSDT","xai-blockchain"],["crypto","MANTRA","MANTRA","MANTRA","MANTRA",null,"MANTRAUSDT","mantra"],["crypto","TST","TST","Test","Test",null,"TSTUSDT","test-3"],["crypto","SPELL","SPELL","Spell","Spell",null,"SPELLUSDT","spell-token"],["crypto","KAT","KAT","Katana","Katana",null,"KATUSDT","katana-network-token"],["crypto","ALICE","ALICE","My Neighbor Alice","My Neighbor Alice",null,"ALICEUSDT","my-neighbor-alice"],["crypto","OG","OG","OG Fan Token","OG Fan Token",null,"OGUSDT","og-fan-token"],["crypto","DOLO","DOLO","Dolomite","Dolomite",null,"DOLOUSDT","dolomite"],["crypto","RAD","RAD","Radworks","Radworks",null,"RADUSDT","radicle"],["crypto","ACE","ACE","Fusionist","Fusionist",null,"ACEUSDT","endurance"],["crypto","LUMIA","LUMIA","Lumia","Lumia",null,"LUMIAUSDT","lumia"],["crypto","RARE","RARE","SuperRare","SuperRare",null,"RAREUSDT","superrare"],["crypto","SHELL","SHELL","MyShell","MyShell",null,"SHELLUSDT","myshell"],["crypto","C-USD","C","Chainbase","Chainbase",null,"CUSDT","chainbase"],["crypto","ENSO","ENSO","Enso","Enso",null,"ENSOUSDT","enso"],["crypto","LAYER","LAYER","Solayer","Solayer",null,"LAYERUSDT","solayer"],["crypto","PARTI","PARTI","Particle Network","Particle Network",null,"PARTIUSDT","particle-network"],["crypto","BICO","BICO","Biconomy","Biconomy",null,"BICOUSDT","biconomy"],["crypto","WRX","WRX","WazirX","WazirX",null,"WRXUSDT","wazirx"],["crypto","MAV","MAV","Maverick Protocol","Maverick Protocol",null,"MAVUSDT","maverick-protocol"],["crypto","C98","C98","Coin98","Coin98",null,"C98USDT","coin98"],["crypto","REI","REI","Rei","Rei",null,"REIUSDT","unit-00-rei"],["crypto","ATM","ATM","Atletico Madrid Fan Token","Atletico Madrid Fan Token",null,"ATMUSDT","atletico-madrid"],["crypto","POND","POND","Marlin","Marlin",null,"PONDUSDT","marlin"],["crypto","DYM","DYM","Dymension","Dymension",null,"DYMUSDT","dymension"],["crypto","PNUT","PNUT","Peanut the Squirrel","Peanut the Squirrel",null,"PNUTUSDT","peanut-the-squirrel"],["crypto","NOM","NOM","Nomina","Nomina",null,"NOMUSDT","nomina"],["crypto","NEWT","NEWT","Newton Protocol","Newton Protocol",null,"NEWTUSDT","newton-protocol"],["crypto","BEL","BEL","Bella Protocol","Bella Protocol",null,"BELUSDT","bella-protocol"],["crypto","STG","STG","Stargate Finance","Stargate Finance",null,"STGUSDT","stargate-finance"],["crypto","ROBO","ROBO","Fabric Protocol","Fabric Protocol",null,"ROBOUSDT","robo-token-2"],["crypto","ZKC","ZKC","Boundless","Boundless",null,"ZKCUSDT","boundless"],["crypto","BAR","BAR","FC Barcelona Fan Token","FC Barcelona Fan Token",null,"BARUSDT","fc-barcelona-fan-token"],["crypto","SAGA","SAGA","Saga","Saga",null,"SAGAUSDT","saga-2"],["crypto","ASR","ASR","AS Roma Fan Token","AS Roma Fan Token",null,"ASRUSDT","as-roma-fan-token"],["crypto","TLM","TLM","Alien Worlds","Alien Worlds",null,"TLMUSDT","alien-worlds"],["crypto","PSG","PSG","Paris Saint-Germain Fan Token","Paris Saint-Germain Fan Token",null,"PSGUSDT","paris-saint-germain-fan-token"],["crypto","ZKP","ZKP","zkPass","zkPass",null,"ZKPUSDT","zkpass"],["crypto","OPN","OPN","Opinion","Opinion",null,"OPNUSDT","opinion"],["crypto","SANTOS","SANTOS","Santos FC Fan Token","Santos FC Fan Token",null,"SANTOSUSDT","santos-fc-fan-token"],["crypto","ADX","ADX","heyAura","heyAura",null,"ADXUSDT","adex"],["crypto","TURTLE","TURTLE","Turtle","Turtle",null,"TURTLEUSDT","turtle-4"],["crypto","STO","STO","StakeStone","StakeStone",null,"STOUSDT","stakestone"],["crypto","PORTO","PORTO","FC Porto","FC Porto",null,"PORTOUSDT","fc-porto"],["crypto","TREE","TREE","Treehouse","Treehouse",null,"TREEUSDT","treehouse"],["crypto","ALCX","ALCX","Alchemix","Alchemix",null,"ALCXUSDT","alchemix"],["crypto","BIFI","BIFI","Beefy","Beefy",null,"BIFIUSDT","beefy-finance"],["crypto","LAZIO","LAZIO","Lazio Fan Token","Lazio Fan Token",null,"LAZIOUSDT","lazio-fan-token"],["crypto","JUV","JUV","Juventus Fan Token","Juventus Fan Token",null,"JUVUSDT","juventus-fan-token"],["crypto","SCR","SCR","Scroll","Scroll",null,"SCRUSDT","scroll"],["crypto","THE","THE","Thena","Thena",null,"THEUSDT","thena"],["crypto","HAEDAL","HAEDAL","Haedal Protocol","Haedal Protocol",null,"HAEDALUSDT","haedal"],["crypto","FARM","FARM","Harvest Finance","Harvest Finance",null,"FARMUSDT","harvest-finance"],["crypto","CITY","CITY","Manchester City Fan Token","Manchester City Fan Token",null,"CITYUSDT","manchester-city-fan-token"],["crypto","ACM","ACM","AC Milan Fan Token","AC Milan Fan Token",null,"ACMUSDT","ac-milan-fan-token"],["crypto","ALPINE","ALPINE","Alpine F1 Team Fan Token","Alpine F1 Team Fan Token",null,"ALPINEUSDT","alpine-f1-team-fan-token"],["crypto","TKO","TKO","Tokocrypto","Tokocrypto",null,"TKOUSDT","tokocrypto"],["crypto","PROS","PROS","Prosper","Prosper",null,"PROSUSDT","prosper-2"],["crypto","GLMR","GLMR","Moonbeam","Moonbeam",null,"GLMRUSDT","moonbeam"],["crypto","SYS","SYS","Syscoin","Syscoin",null,"SYSUSDT","syscoin"],["crypto","PIXEL","PIXEL","Pixels","Pixels",null,"PIXELUSDT","pixels"],["crypto","MITO","MITO","Mitosis","Mitosis",null,"MITOUSDT","mitosis"],["crypto","MOVR","MOVR","Moonriver","Moonriver",null,"MOVRUSDT","moonriver"],["crypto","QUICK","QUICK","Quickswap","Quickswap",null,"QUICKUSDT","quickswap"],["crypto","KDA","KDA","Kadena","Kadena",null,"KDAUSDT","kadena"],["crypto","OM","OM","Olympique de Marseille Fan Token","Olympique de Marseille Fan Token",null,"OMUSDT","olympique-de-marseille-fan-token"],["crypto","HEI","HEI","Heima","Heima",null,"HEIUSDT","heima"],["crypto","BEAMX","BEAMX","BEAMX","BEAMX",null,"BEAMXUSDT",null],["crypto","FTM","FTM","FTM","FTM",null,"FTMUSDT",null],["crypto","BTTC","BTTC","BTTC","BTTC",null,"BTTCUSDT",null],["crypto","OMNI","OMNI","OMNI","OMNI",null,"OMNIUSDT",null],["crypto","LOKA","LOKA","LOKA","LOKA",null,"LOKAUSDT",null],["crypto","BLZ","BLZ","BLZ","BLZ",null,"BLZUSDT",null],["crypto","HIFI","HIFI","HIFI","HIFI",null,"HIFIUSDT",null],["crypto","LIT-USD","LIT","LIT","LIT",null,"LITUSDT",null],["crypto","BNX","BNX","BNX","BNX",null,"BNXUSDT",null],["crypto","DAR","DAR","DAR","DAR",null,"DARUSDT",null],["crypto","BAKE","BAKE","BAKE","BAKE",null,"BAKEUSDT",null],["crypto","ERN","ERN","ERN","ERN",null,"ERNUSDT",null],["crypto","ELF","ELF","ELF","ELF",null,"ELFUSDT",null],["crypto","BSW","BSW","BSW","BSW",null,"BSWUSDT",null],["crypto","PDA","PDA","PDA","PDA",null,"PDAUSDT",null],["crypto","GFT","GFT","GFT","GFT",null,"GFTUSDT",null],["crypto","REN","REN","REN","REN",null,"RENUSDT",null],["crypto","PYR","PYR","Vulcan Forged","Vulcan Forged",null,"PYRUSDT",null],["crypto","STPT","STPT","STPT","STPT",null,"STPTUSDT",null],["crypto","MBOX","MBOX","MBOX","MBOX",null,"MBOXUSDT",null],["crypto","AIGENSYN","AIGENSYN","AIGENSYN","AIGENSYN",null,"AIGENSYNUSDT",null],["crypto","ALPHA","ALPHA","ALPHA","ALPHA",null,"ALPHAUSDT",null],["crypto","FIRO","FIRO","Firo","Firo",null,"FIROUSDT",null],["crypto","LTO","LTO","LTO","LTO",null,"LTOUSDT",null],["crypto","ATA","ATA","ATA","ATA",null,"ATAUSDT",null],["crypto","LEVER","LEVER","LEVER","LEVER",null,"LEVERUSDT",null],["crypto","VIB","VIB","VIB","VIB",null,"VIBUSDT",null],["crypto","IRIS","IRIS","IRIS","IRIS",null,"IRISUSDT",null],["crypto","SXP","SXP","Solar","Solar",null,"SXPUSDT",null],["crypto","ACA","ACA","ACA","ACA",null,"ACAUSDT",null],["crypto","AMB","AMB","AMB","AMB",null,"AMBUSDT",null],["crypto","UTK","UTK","UTK","UTK",null,"UTKUSDT",null],["crypto","DEGO","DEGO","DEGO","DEGO",null,"DEGOUSDT",null],["crypto","CLV","CLV","CLV","CLV",null,"CLVUSDT",null],["crypto","D-USD","D","D","D",null,"DUSDT",null],["crypto","SNT","SNT","SNT","SNT",null,"SNTUSDT",null],["crypto","WING","WING","WING","WING",null,"WINGUSDT",null],["crypto","HIGH","HIGH","HIGH","HIGH",null,"HIGHUSDT",null],["crypto","COMBO","COMBO","COMBO","COMBO",null,"COMBOUSDT",null],["crypto","TRU","TRU","TRU","TRU",null,"TRUUSDT",null],["crypto","PHB","PHB","Phoenix","Phoenix",null,"PHBUSDT",null],["crypto","SLF","SLF","SLF","SLF",null,"SLFUSDT",null],["crypto","VIC","VIC","VIC","VIC",null,"VICUSDT",null],["crypto","BETA","BETA","Beta Finance","Beta Finance",null,"BETAUSDT",null],["crypto","DENT","DENT","Dent","Dent",null,"DENTUSDT",null],["crypto","STMX","STMX","STMX","STMX",null,"STMXUSDT",null],["crypto","HOOK","HOOK","HOOK","HOOK",null,"HOOKUSDT",null],["crypto","SCRT","SCRT","SCRT","SCRT",null,"SCRTUSDT",null],["crypto","CREAM","CREAM","CREAM","CREAM",null,"CREAMUSDT",null],["crypto","ALPACA","ALPACA","ALPACA","ALPACA",null,"ALPACAUSDT",null],["crypto","CTXC","CTXC","CTXC","CTXC",null,"CTXCUSDT",null],["crypto","FLM","FLM","FLM","FLM",null,"FLMUSDT",null],["crypto","VANRY","VANRY","VANRY","VANRY",null,"VANRYUSDT",null],["crypto","A2Z","A2Z","A2Z","A2Z",null,"A2ZUSDT",null],["crypto","VITE","VITE","VITE","VITE",null,"VITEUSDT",null],["crypto","OXT","OXT","Orchid Protocol","Orchid Protocol",null,"OXTUSDT",null],["crypto","BURGER","BURGER","BURGER","BURGER",null,"BURGERUSDT",null],["crypto","KMD","KMD","KMD","KMD",null,"KMDUSDT",null],["crypto","RONIN","RONIN","RONIN","RONIN",null,"RONINUSDT",null],["crypto","NTRN","NTRN","NTRN","NTRN",null,"NTRNUSDT",null],["crypto","BB","BB","BB","BB",null,"BBUSDT",null],["crypto","AKRO","AKRO","AKRO","AKRO",null,"AKROUSDT",null],["crypto","FIS-USD","FIS","FIS","FIS",null,"FISUSDT",null],["crypto","OAX","OAX","OAX","OAX",null,"OAXUSDT",null],["crypto","FIO","FIO","FIO","FIO",null,"FIOUSDT",null],["crypto","VIDT","VIDT","VIDT","VIDT",null,"VIDTUSDT",null],["crypto","BADGER","BADGER","BADGER","BADGER",null,"BADGERUSDT",null],["crypto","NKN","NKN","NKN","NKN",null,"NKNUSDT",null],["crypto","FORTH","FORTH","FORTH","FORTH",null,"FORTHUSDT",null],["crypto","LINA","LINA","LINA","LINA",null,"LINAUSDT",null],["crypto","NFP","NFP","NFP","NFP",null,"NFPUSDT",null],["crypto","CHESS","CHESS","CHESS","CHESS",null,"CHESSUSDT",null],["crypto","VOXEL","VOXEL","VOXEL","VOXEL",null,"VOXELUSDT",null],["crypto","WAN","WAN","WAN","WAN",null,"WANUSDT",null],["crypto","NULS","NULS","NULS","NULS",null,"NULSUSDT",null],["crypto","STORJ","STORJ","STORJ","STORJ",null,"STORJUSDT",null],["crypto","GNS","GNS","GNS","GNS",null,"GNSUSDT",null],["crypto","COS","COS","Contentos","Contentos",null,"COSUSDT",null],["crypto","FUN","FUN","FUN","FUN",null,"FUNUSDT",null],["crypto","TROY","TROY","TROY","TROY",null,"TROYUSDT",null],["crypto","MDT-USD","MDT","Measurable Data","Measurable Data",null,"MDTUSDT",null],["crypto","PIVX","PIVX","PIVX","PIVX",null,"PIVXUSDT",null],["crypto","HARD","HARD","HARD","HARD",null,"HARDUSDT",null],["crypto","FTT","FTT","FTT","FTT",null,"FTTUSDT",null],["crypto","IDEX","IDEX","IDEX","IDEX",null,"IDEXUSDT",null],["crypto","EPIC","EPIC","EPIC","EPIC",null,"EPICUSDT",null],["crypto","KEY","KEY","KEY","KEY",null,"KEYUSDT",null],["crypto","RDNT","RDNT","RDNT","RDNT",null,"RDNTUSDT",null],["crypto","DATA","DATA","DATA","DATA",null,"DATAUSDT",null],["crypto","GHST","GHST","Aavegotchi","Aavegotchi",null,"GHSTUSDT",null]];
@@ -2837,36 +2933,41 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       g.fillStyle = grad; g.fillRect(0, 0, W, H);
       e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
       var rand = seeded(seed);
-      var lit = ["#ffe9b0", "#fff6dd", "#ffd97a", "#cfe4ff", neon, "#ffffff"];
+      var lit = [neon, neon, "#ffffff", neon, "#cfe4ff", neon];
       var cols = [6, 5, 7, 4, 9][variant] || 6, rows = [12, 14, 10, 8, 16][variant] || 12;
       var cw = W / cols, ch = H / rows;
       var litP = [0.3, 0.26, 0.2, 0.24, 0.16][variant] || 0.28;
       for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
         var x = c * cw + (variant === 1 ? 3.5 : 2), y = r * ch + 2.5;
         var w = cw - (variant === 1 ? 7 : 4), h = ch - 5;
-        if (variant === 2 && r % 4 === 3) { // 水平光帶樓層
-          g.fillStyle = neon; g.globalAlpha = 0.5; g.fillRect(0, r * ch + ch / 2 - 1, W, 2); g.globalAlpha = 1;
-          e.fillStyle = neon; e.globalAlpha = 0.65; e.fillRect(0, r * ch + ch / 2 - 1, W, 2); e.globalAlpha = 1;
+        if (variant === 2 && r % 4 === 3) { // 水平霓虹光帶樓層
+          g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(0, r * ch + ch / 2 - 2, W, 4); g.globalAlpha = 1;
+          e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(0, r * ch + ch / 2 - 2, W, 4); e.globalAlpha = 1;
           continue;
         }
         if (rand() < litP) {
           var col = lit[Math.floor(rand() * lit.length)];
-          g.fillStyle = col; g.globalAlpha = 0.26 + rand() * 0.3; g.fillRect(x, y, w, h); g.globalAlpha = 1;
-          e.fillStyle = col; e.globalAlpha = 0.24 + rand() * 0.3; e.fillRect(x, y, w, h); e.globalAlpha = 1;
+          g.fillStyle = col; g.globalAlpha = 0.55 + rand() * 0.4; g.fillRect(x, y, w, h); g.globalAlpha = 1;
+          e.fillStyle = col; e.globalAlpha = 0.6 + rand() * 0.4; e.fillRect(x, y, w, h); e.globalAlpha = 1;
         } else {
           g.fillStyle = "rgba(140,160,255,0.10)"; g.fillRect(x, y, w, h);
         }
       }
       g.fillStyle = "rgba(0,0,0,0.35)";
       for (var r2 = 0; r2 <= rows; r2++) g.fillRect(0, r2 * ch - 0.5, W, 1);
-      if (variant === 4) { // 稀疏小窗 + 一條側邊光柱
-        g.fillStyle = neon; g.globalAlpha = 0.4; g.fillRect(W - 5, 0, 3, H); g.globalAlpha = 1;
-        e.fillStyle = neon; e.globalAlpha = 0.45; e.fillRect(W - 5, 0, 3, H); e.globalAlpha = 1;
+      if (variant === 4) { // 稀疏小窗 + 一條側邊霓虹柱
+        g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(W - 7, 0, 5, H); g.globalAlpha = 1;
+        e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(W - 7, 0, 5, H); e.globalAlpha = 1;
       }
       if (variant === 1) { // 直向霓虹柱
-        g.fillStyle = neon; g.globalAlpha = 0.75; g.fillRect(W / 2 - 1, 0, 2, H); g.globalAlpha = 1;
-        e.fillStyle = neon; e.globalAlpha = 0.9; e.fillRect(W / 2 - 1, 0, 2, H); e.globalAlpha = 1;
+        g.fillStyle = neon; g.globalAlpha = 1; g.fillRect(W / 2 - 2, 0, 4, H); g.globalAlpha = 1;
+        e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(W / 2 - 2, 0, 4, H); e.globalAlpha = 1;
       }
+      /* 每面立面都有霓虹描邊：頂線 + 左角直線，藍紫青粉一眼看得出 */
+      g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(0, 0, W, 3); g.globalAlpha = 1;
+      e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(0, 0, W, 3); e.globalAlpha = 1;
+      g.fillStyle = neon; g.globalAlpha = 0.85; g.fillRect(0, 0, 3, H); g.globalAlpha = 1;
+      e.fillStyle = neon; e.globalAlpha = 0.95; e.fillRect(0, 0, 3, H); e.globalAlpha = 1;
       return { map: map, glow: glow };
     }
     function signTexture(text, neon) {
@@ -3186,9 +3287,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return mat;
     }
     var facadeMats = {};
-    Object.keys(DISTRICTS).forEach(function (cat, i) {
-      facadeMats[cat] = [0, 1, 2, 3, 4].map(function (v) {
-        return facadeMaterial(facadeCanvases(DISTRICTS[cat].tint, DISTRICTS[cat].neon,
+    NEON_PALETTE.forEach(function (neonHex, i) {
+      facadeMats[i] = [0, 1, 2, 3, 4].map(function (v) {
+        return facadeMaterial(facadeCanvases(null, neonHex,
           1234 + i * 777 + v * 131, v));
       });
     });
@@ -3215,10 +3316,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     var partDefs = {};   // key -> {geo, mat}
     var partSpecs = [];  // {key, building, ...} 之後配 id
     function defPart(key, geo, mat) { partDefs[key] = { geo: geo, mat: mat }; }
-    Object.keys(DISTRICTS).forEach(function (cat) {
+    NEON_PALETTE.forEach(function (neonHex, ni) {
       [0, 1, 2, 3, 4].forEach(function (v) {
         ["box", "cyl", "cyl6", "taper4"].forEach(function (shape) {
-          defPart("body:" + cat + ":" + v + ":" + shape, GEOS[shape], facadeMats[cat][v]);
+          defPart("body:" + ni + ":" + v + ":" + shape, GEOS[shape], facadeMats[ni][v]);
         });
       });
     });
@@ -3361,7 +3462,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var gridRow = Math.round((lot.z - d.cz) / (d.lot || LOT) + (d.rows - 1) / 2);
       var variant = Math.abs(gridCol * 2 + gridRow) % 5; // 立面相鄰不同
       var hScale = 0.84 + rand() * 0.34;
-      var neon = new THREE.Color(d.neon);
+      /* 霓虹線／燈：每棟輪換藍紫青粉，相鄰不同色，整區四色交錯 */
+      var neonIdx = ((gridCol + gridRow * 2) % 4 + 4) % 4;
+      var neonHex = NEON_PALETTE[neonIdx];
+      var neon = new THREE.Color(neonHex);
       var b = {
         item: it, x: lot.x, z: lot.z, w: w, depth: depth, landmark: landmark,
         curH: 8, tgtH: 30,
@@ -3372,7 +3476,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           var tint = new THREE.Color().setHSL(0.52 + rand() * 0.4, 0.32, 0.62 + rand() * 0.3);
           return tint.lerp(new THREE.Color(1, 1, 1), 0.45 + rand() * 0.4);
         })(),
-        neonColor: neon.clone().multiplyScalar(1.15 + rand() * 0.5),
+        neonHex: neonHex, neonIdx: neonIdx,
+        neonColor: neon.clone().multiplyScalar(1.5 + rand() * 0.35),
         roofColor: new THREE.Color().setHSL(0.52 + rand() * 0.4, 0.3 + rand() * 0.3, 0.1 + rand() * 0.14)
       };
       buildings[it.key] = b;
@@ -3385,7 +3490,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         return spec;
       }
       function body(shape, opts) {
-        var spec = part("body:" + it.cat + ":" + variant + ":" + shape, opts);
+        var spec = part("body:" + neonIdx + ":" + variant + ":" + shape, opts);
         spec.color = b.bodyColor;
         b.bodySpecs.push(spec);
         return spec;
@@ -3405,7 +3510,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 11.7 * bs, sz: 11.7 * bs,
                        color: new THREE.Color(0x171130) });
       var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 11.8 * bs, sz: 11.8 * bs });
-      trim.color = neon.clone().multiplyScalar(1.25);
+      trim.color = neon.clone().multiplyScalar(1.65);
 
       var styles = STYLES[it.cat];
       var lmStyle = LANDMARK_STYLE[it.key];
@@ -3754,7 +3859,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           roughness: 0.85, metalness: 0.2 }));
       pad.rotation.x = -Math.PI / 2; pad.position.set(d.cx, 0.06, d.cz);
       scene.add(pad);
-      var neon = new THREE.Color(d.neon).multiplyScalar(1.05);
+      var neon = new THREE.Color(d.neon).multiplyScalar(1.55);
       flatBox(w, 0.55, d.cx, d.cz - dep / 2, neon, 0.9);
       flatBox(w, 0.55, d.cx, d.cz + dep / 2, neon, 0.9);
       flatBox(0.55, dep, d.cx - w / 2, d.cz, neon, 0.9);
@@ -3905,10 +4010,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           new THREE.Color("#22d3ee").multiplyScalar(1.5));
       }
     });
-    lampSpots.forEach(function (s) {
+    lampSpots.forEach(function (s, i) {
       staticPart("lampPole", s[0], 3.1, s[1], 0.34, 6.2, 0.34, new THREE.Color(0x4a4176));
       staticPart("lampBulb", s[0], 6.5, s[1], 0.95, 0.95, 0.95,
-        new THREE.Color("#ffe2a8").multiplyScalar(1.9));
+        new THREE.Color(NEON_PALETTE[i % 4]).multiplyScalar(1.8));
     });
     benchSpots.forEach(function (s) {
       staticPart("bench", s[0], 0.1, s[1], 1, 1, 1, new THREE.Color(0x4a3a66), s[2]);
@@ -7550,22 +7655,24 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       closePark();
       closeBoardPanel();
       closeList();
+      if (selectedKey !== key) { chartRange = null; chartYScale = 1; }
       selectedKey = key;
       chartHover = -1;
       var it = byKey[key], b = buildings[key];
       if (b) {
         selRing.visible = true;
         selRing.position.set(b.x, 0.5, b.z);
-        selRing.material.color.set(DISTRICTS[it.cat].neon).multiplyScalar(1.8);
+        selRing.material.color.set(b.neonHex || DISTRICTS[it.cat].neon).multiplyScalar(1.8);
         var old = selSign.material.map;
-        selSign.material.map = signTexture(it.sym, DISTRICTS[it.cat].neon);
+        selSign.material.map = signTexture(it.sym, b.neonHex || DISTRICTS[it.cat].neon);
         selSign.material.needsUpdate = true;
         if (old) old.dispose();
         selSign.position.set(b.x, b.curH + 8.5, b.z);
         selSign.visible = false; // 選中大樓由 HTML 代號牌標示
       }
-      renderSheet(it);
       document.getElementById("sheet").classList.add("open");
+      ensureSheetGeo();
+      renderSheet(it);
       startDetailPolling(it);
       if (fly) focusItem(it);
       labelsDirty = true;
@@ -7579,6 +7686,160 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       labelsDirty = true;
     }
     document.getElementById("shClose").addEventListener("click", deselect);
+    /* ---- K 線視窗：拖標題移動、拖邊／右下角縮放、⛶ 最大化 ---- */
+    var sheetGeo = null, sheetPrevGeo = null, sheetMax = false;
+    var sheetRedrawQueued = false;
+    function sheetViewport() {
+      return { w: document.documentElement.clientWidth || window.innerWidth,
+               h: document.documentElement.clientHeight || window.innerHeight };
+    }
+    function queueSheetRedraw() {
+      if (sheetRedrawQueued) return;
+      sheetRedrawQueued = true;
+      requestAnimationFrame(function () {
+        sheetRedrawQueued = false;
+        if (!document.getElementById("sheet").classList.contains("open")) return;
+        if (typeof chartView !== "undefined" && chartView) drawChart();
+        else if (selectedKey && byKey[selectedKey]) drawChartLoading(byKey[selectedKey]);
+      });
+    }
+    function applySheetGeo(g) {
+      var vp = sheetViewport();
+      var minW = Math.min(320, vp.w - 8), minH = Math.min(460, vp.h - 8);
+      g.width = Math.max(minW, Math.min(vp.w - 4, g.width));
+      g.height = Math.max(minH, Math.min(vp.h - 4, g.height));
+      g.left = Math.max(-g.width + 90, Math.min(vp.w - 90, g.left));
+      g.top = Math.max(0, Math.min(vp.h - 52, g.top));
+      sheetGeo = { left: g.left, top: g.top, width: g.width, height: g.height };
+      var el = document.getElementById("sheet");
+      el.style.left = g.left + "px";
+      el.style.top = g.top + "px";
+      el.style.width = g.width + "px";
+      el.style.height = g.height + "px";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.margin = "0";
+      queueSheetRedraw();
+    }
+    function ensureSheetGeo() {
+      if (sheetMax) { applySheetGeo(maxSheetGeo()); return; }
+      if (sheetGeo) { applySheetGeo(sheetGeo); return; }
+      var r = document.getElementById("sheet").getBoundingClientRect();
+      applySheetGeo({ left: r.left, top: r.top, width: r.width, height: r.height });
+    }
+    function maxSheetGeo() {
+      var vp = sheetViewport();
+      return { left: 5, top: 5, width: vp.w - 10, height: vp.h - 10 };
+    }
+    function updateSheetMaxBtn() {
+      var btn = document.getElementById("shMax");
+      if (!btn) return;
+      btn.textContent = sheetMax ? "🗗" : "⛶";
+      btn.setAttribute("aria-label", t(sheetMax ? "sheetRestore" : "sheetMax"));
+      btn.title = t(sheetMax ? "sheetRestore" : "sheetMax");
+    }
+    function toggleSheetMax() {
+      if (sheetMax) {
+        sheetMax = false;
+        applySheetGeo(sheetPrevGeo || sheetGeo);
+      } else {
+        ensureSheetGeo();
+        sheetPrevGeo = { left: sheetGeo.left, top: sheetGeo.top,
+                         width: sheetGeo.width, height: sheetGeo.height };
+        sheetMax = true;
+        applySheetGeo(maxSheetGeo());
+      }
+      updateSheetMaxBtn();
+    }
+    function clampSheetToViewport() {
+      if (!document.getElementById("sheet").classList.contains("open")) return;
+      if (sheetMax) applySheetGeo(maxSheetGeo());
+      else if (sheetGeo) applySheetGeo(sheetGeo);
+    }
+    document.getElementById("shMax").addEventListener("click", toggleSheetMax);
+    (function bindSheetWindow() {
+      var el = document.getElementById("sheet");
+      function startGesture(e, mode, dir) {
+        if (e.button !== undefined && e.button > 0) return;
+        if (mode === "drag" && e.target.closest && e.target.closest("button")) return;
+        ensureSheetGeo();
+        if (mode === "drag" && sheetMax) {
+          /* 最大化時拖標題：先還原成原本大小，抓著游標位置繼續拖 */
+          var vp = sheetViewport();
+          var prev = sheetPrevGeo || { width: Math.min(920, vp.w - 16),
+                                       height: Math.min(700, vp.h - 76) };
+          sheetMax = false;
+          updateSheetMaxBtn();
+          applySheetGeo({
+            left: e.clientX - prev.width * (e.clientX / vp.w),
+            top: 6, width: prev.width, height: prev.height
+          });
+        }
+        if (mode === "resize" && sheetMax) return;
+        e.preventDefault();
+        var handle = e.currentTarget;
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        var start = { x: e.clientX, y: e.clientY,
+                      geo: { left: sheetGeo.left, top: sheetGeo.top,
+                             width: sheetGeo.width, height: sheetGeo.height } };
+        el.classList.add("dragging");
+        function move(ev) {
+          var dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+          var g = { left: start.geo.left, top: start.geo.top,
+                    width: start.geo.width, height: start.geo.height };
+          if (mode === "drag") {
+            g.left += dx; g.top += dy;
+          } else {
+            if (dir.indexOf("e") >= 0) g.width += dx;
+            if (dir.indexOf("s") >= 0) g.height += dy;
+            if (dir.indexOf("w") >= 0) { g.width -= dx; g.left += dx; }
+            if (dir.indexOf("n") >= 0) { g.height -= dy; g.top += dy; }
+            /* 撞到最小尺寸時，左／上緣跟著停住不漂移 */
+            var vp2 = sheetViewport();
+            var minW = Math.min(320, vp2.w - 8), minH = Math.min(460, vp2.h - 8);
+            if (g.width < minW) {
+              if (dir.indexOf("w") >= 0) g.left -= (minW - g.width);
+              g.width = minW;
+            }
+            if (g.height < minH) {
+              if (dir.indexOf("n") >= 0) g.top -= (minH - g.height);
+              g.height = minH;
+            }
+          }
+          applySheetGeo(g);
+        }
+        function up() {
+          el.classList.remove("dragging");
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", up);
+          handle.removeEventListener("pointercancel", up);
+          queueSheetRedraw();
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", up);
+        handle.addEventListener("pointercancel", up);
+      }
+      document.getElementById("shDragBar").addEventListener("pointerdown", function (e) {
+        startGesture(e, "drag", "");
+      });
+      document.getElementById("shHead").addEventListener("pointerdown", function (e) {
+        startGesture(e, "drag", "");
+      });
+      document.getElementById("shHead").addEventListener("dblclick", function (e) {
+        if (e.target.closest && e.target.closest("button")) return;
+        toggleSheetMax();
+      });
+      el.querySelectorAll(".sh-resize").forEach(function (h) {
+        h.addEventListener("pointerdown", function (e) {
+          startGesture(e, "resize", h.getAttribute("data-dir"));
+        });
+      });
+      el.addEventListener("contextmenu", function (e) {
+        if (e.target.closest && e.target.closest("#shDragBar, #shHead, .sh-resize"))
+          e.preventDefault();
+      });
+    })();
+
 
     function renderSheet(it) {
       if (!it) return;
@@ -7877,11 +8138,97 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     var chartCache = {};   // key:period -> {at, view}
     var chartPending = {}; // key:period -> Promise
     var chartFailAt = {};  // key:period -> 下次可重試時間
-    var chartView = null;  // 目前畫面上的 {key, period, bars, source, snapshot, geom}
-    var chartHover = -1;
+    var chartView = null;  // 目前畫面上的 {key, period, bars, allBars, source, snapshot, geom}
+    var chartHover = -1, chartHoverY = -1;
+    var chartRange = null; // {key, from, to, n} 可見 K 線範圍（縮放／平移）
+    var chartYScale = 1;   // 價格軸縮放倍率（拖右側價格軸）
     var MA_DEFS = [
       { n: 5, color: "#f472b6" }, { n: 10, color: "#5cc8ff" }, { n: 20, color: "#c084fc" }
     ];
+    var EMA_DEFS = [
+      { n: 12, color: "#fbbf24" }, { n: 26, color: "#34d399" }
+    ];
+    var indOn = { MA: true, EMA: false, BOLL: false, RSI: false, MACD: false };
+    /* 指標計算：MA5/10/20、EMA12/26、BOLL(20,2)、RSI(14 Wilder)、MACD(12,26,9)
+       用完整序列算（顯示範圍外也算），縮放平移不影響數值。 */
+    function computeIndicators(bars) {
+      var n = bars.length, i, b;
+      var sums = { 5: 0, 10: 0, 20: 0 }, sum20 = 0, sumSq20 = 0;
+      var ema = { 12: null, 26: null }, emaSeed = { 12: 0, 26: 0 };
+      var difSeed = 0, difCount = 0, dea = null;
+      var avgGain = 0, avgLoss = 0;
+      for (i = 0; i < n; i++) {
+        b = bars[i];
+        MA_DEFS.forEach(function (ma) {
+          sums[ma.n] += b.c;
+          if (i >= ma.n) sums[ma.n] -= bars[i - ma.n].c;
+          b["ma" + ma.n] = i >= ma.n - 1 ? sums[ma.n] / ma.n : null;
+        });
+        sum20 += b.c; sumSq20 += b.c * b.c;
+        if (i >= 20) { sum20 -= bars[i - 20].c; sumSq20 -= bars[i - 20].c * bars[i - 20].c; }
+        if (i >= 19) {
+          var mean = sum20 / 20;
+          var sd = Math.sqrt(Math.max(0, sumSq20 / 20 - mean * mean));
+          b.bollMid = mean; b.bollUp = mean + 2 * sd; b.bollDn = mean - 2 * sd;
+        } else { b.bollMid = b.bollUp = b.bollDn = null; }
+        EMA_DEFS.forEach(function (ed) {
+          if (i < ed.n - 1) { emaSeed[ed.n] += b.c; b["ema" + ed.n] = null; }
+          else if (i === ed.n - 1) {
+            emaSeed[ed.n] += b.c;
+            ema[ed.n] = emaSeed[ed.n] / ed.n;
+            b["ema" + ed.n] = ema[ed.n];
+          } else {
+            ema[ed.n] += (b.c - ema[ed.n]) * (2 / (ed.n + 1));
+            b["ema" + ed.n] = ema[ed.n];
+          }
+        });
+        if (b.ema12 != null && b.ema26 != null) {
+          b.dif = b.ema12 - b.ema26;
+          if (dea == null) {
+            difSeed += b.dif; difCount++;
+            if (difCount >= 9) { dea = difSeed / 9; b.dea = dea; }
+            else b.dea = null;
+          } else {
+            dea += (b.dif - dea) * (2 / 10);
+            b.dea = dea;
+          }
+          b.hist = b.dea == null ? null : b.dif - b.dea;
+        } else { b.dif = b.dea = b.hist = null; }
+        if (i === 0) { b.rsi = null; }
+        else {
+          var chg = b.c - bars[i - 1].c;
+          var gain = chg > 0 ? chg : 0, loss = chg < 0 ? -chg : 0;
+          if (i <= 14) {
+            avgGain += gain / 14; avgLoss += loss / 14;
+            b.rsi = i === 14
+              ? (avgLoss === 0 ? (avgGain === 0 ? 50 : 100)
+                 : 100 - 100 / (1 + avgGain / avgLoss))
+              : null;
+          } else {
+            avgGain = (avgGain * 13 + gain) / 14;
+            avgLoss = (avgLoss * 13 + loss) / 14;
+            b.rsi = avgLoss === 0 ? (avgGain === 0 ? 50 : 100)
+              : 100 - 100 / (1 + avgGain / avgLoss);
+          }
+        }
+      }
+      return bars;
+    }
+    function updateIndLegend() {
+      var el = document.getElementById("maLegend");
+      if (!el) return;
+      var parts = [];
+      if (indOn.MA) MA_DEFS.forEach(function (ma) {
+        parts.push('<span style="color:' + ma.color + '">MA' + ma.n + "</span>");
+      });
+      if (indOn.EMA) EMA_DEFS.forEach(function (ed) {
+        parts.push('<span style="color:' + ed.color + '">EMA' + ed.n + "</span>");
+      });
+      if (indOn.BOLL) parts.push('<span style="color:#cbd5e1">BOLL(20,2)</span>');
+      if (indOn.RSI) parts.push('<span style="color:#e879f9">RSI14</span>');
+      if (indOn.MACD) parts.push('<span style="color:#5cc8ff">MACD(12,26,9)</span>');
+      el.innerHTML = parts.join("");
+    }
 
     function cleanBars(raw) {
       var bars = [];
@@ -7925,25 +8272,19 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       });
       return out;
     }
-    // 均線用完整序列算，再切顯示根數，避免開頭均線失真
+    // 指標用完整序列算，再切顯示根數，避免開頭失真
     function prepareView(it, period, rawBars, source) {
       var bars = cleanBars(rawBars);
       if (bars.length < 2) throw new Error("bars too few");
-      MA_DEFS.forEach(function (ma) {
-        var sum = 0;
-        bars.forEach(function (b, i) {
-          sum += b.c;
-          if (i >= ma.n) sum -= bars[i - ma.n].c;
-          b["ma" + ma.n] = i >= ma.n - 1 ? sum / ma.n : null;
-        });
-      });
+      computeIndicators(bars);
       var shown = bars.slice(-PERIODS[period].count);
-      return { key: it.key, period: period, bars: shown, source: source, snapshot: false };
+      return { key: it.key, period: period, bars: shown, allBars: bars,
+               source: source, snapshot: false };
     }
     function fetchBinanceBars(it, period) {
       var interval = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m",
                        "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w" }[period];
-      var limit = PERIODS[period].count + 30;
+      var limit = PERIODS[period].count + 90;
       var url = "https://data-api.binance.vision/api/v3/klines?symbol=" +
         encodeURIComponent(it.binance) + "&interval=" + interval + "&limit=" + limit;
       return fetchJSON(url, 12000).then(function (arr) {
@@ -7987,7 +8328,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     function fetchCNBCBars(it, period) {
       if (period === "1d" || period === "1w") {
-        return fetchCNBCRaw(it, "1M").then(function (daily) {
+        // 週K 抓兩年日線聚合（約 104 根週K，指標才有足夠暖身期）
+        return fetchCNBCRaw(it, period === "1w" ? "1Y" : "1M").then(function (daily) {
           return prepareView(it, period,
             period === "1w" ? aggregateWeekly(daily) : daily, "CNBC");
         });
@@ -8101,12 +8443,24 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       document.querySelectorAll("[data-type]").forEach(function (b) {
         b.setAttribute("aria-pressed", b.getAttribute("data-type") === chartType ? "true" : "false");
       });
+      document.querySelectorAll("[data-ind]").forEach(function (b) {
+        b.setAttribute("aria-pressed", indOn[b.getAttribute("data-ind")] ? "true" : "false");
+      });
+      updateIndLegend();
     }
     document.querySelectorAll("[data-period]").forEach(function (b) {
       b.addEventListener("click", function () {
         chartPeriod = b.getAttribute("data-period");
-        chartHover = -1;
+        chartHover = -1; chartRange = null; chartYScale = 1;
         if (selectedKey) ensureChart(byKey[selectedKey]);
+      });
+    });
+    document.querySelectorAll("[data-ind]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-ind");
+        indOn[k] = !indOn[k];
+        syncChartControls();
+        if (chartView) drawChart();
       });
     });
     document.querySelectorAll("[data-type]").forEach(function (b) {
@@ -8180,11 +8534,30 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           " <span style=\"color:" + pctColor(tot) + ";font-weight:800\">" + fmtPct(tot) + "</span>";
         return;
       }
-      var maHtml = MA_DEFS.map(function (ma) {
+      var maHtml = "";
+      if (indOn.MA) maHtml += MA_DEFS.map(function (ma) {
         var v = b["ma" + ma.n];
         return v == null ? "" : " <span style=\"color:" + ma.color + "\">MA" + ma.n +
           " " + fmtPrice(v) + "</span>";
       }).join("");
+      if (indOn.EMA) maHtml += EMA_DEFS.map(function (ed) {
+        var v = b["ema" + ed.n];
+        return v == null ? "" : " <span style=\"color:" + ed.color + "\">EMA" + ed.n +
+          " " + fmtPrice(v) + "</span>";
+      }).join("");
+      if (indOn.BOLL && b.bollMid != null) {
+        maHtml += " <span style=\"color:#cbd5e1\">BOLL ↑" + fmtPrice(b.bollUp) +
+          " →" + fmtPrice(b.bollMid) + " ↓" + fmtPrice(b.bollDn) + "</span>";
+      }
+      if (indOn.RSI && b.rsi != null) {
+        maHtml += " <span style=\"color:#e879f9\">RSI " + b.rsi.toFixed(1) + "</span>";
+      }
+      if (indOn.MACD && b.dif != null) {
+        maHtml += " <span style=\"color:#5cc8ff\">MACD " + fmtPrice(b.dif) + "</span>" +
+          (b.dea != null ? " <span style=\"color:#f472b6\">DEA " + fmtPrice(b.dea) + "</span>" : "") +
+          (b.hist != null ? " <span style=\"color:" + pctColor(b.hist) + "\">HIST " +
+            fmtPrice(b.hist) + "</span>" : "");
+      }
       el.innerHTML = "<b>" + fmtBarTime(b.t, view.period, true) + "</b> " +
         t("ohlc", { o: fmtPrice(b.o), h: fmtPrice(b.h), l: fmtPrice(b.l), c: fmtPrice(b.c) }) +
         " <span style=\"color:" + pctColor(chg) + ";font-weight:800\">" + fmtPct(chg) + "</span>" +
@@ -8203,18 +8576,42 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                      "1d": 26 * 3600000, "1w": 6.5 * 86400000 }[view.period];
       if (Date.now() - b.t > maxAge) return;
       if (b.c === it.price) return;
-      var delta = it.price - b.c;
       b.c = it.price;
       if (it.price > b.h) b.h = it.price;
       if (it.price < b.l) b.l = it.price;
-      MA_DEFS.forEach(function (ma) {
-        if (b["ma" + ma.n] != null) b["ma" + ma.n] += delta / ma.n;
-      });
+      computeIndicators(view.allBars || view.bars);
+    }
+    /* ---- TradingView 式圖表：縮放／平移／十字線／價格軸縮放／指標副圖 ---- */
+    function clampChartRange() {
+      if (!chartRange) return;
+      var n = chartRange.n;
+      var span = chartRange.to - chartRange.from;
+      span = Math.max(Math.min(8, n), Math.min(Math.max(n, 8), span));
+      if (chartRange.from < -span * 0.15) chartRange.from = -span * 0.15;
+      if (chartRange.from + span > n + span * 0.15) chartRange.from = n + span * 0.15 - span;
+      chartRange.to = chartRange.from + span;
+    }
+    function zoomChartBy(factor, anchorIdx) {
+      if (!chartView || !chartRange) return;
+      var span = chartRange.to - chartRange.from;
+      var anchor = anchorIdx == null
+        ? (chartHover >= 0 ? chartHover : (chartRange.from + chartRange.to) / 2)
+        : anchorIdx;
+      var newSpan = span * factor;
+      chartRange.from = anchor - (anchor - chartRange.from) * (newSpan / span);
+      chartRange.to = chartRange.from + newSpan;
+      clampChartRange();
+      drawChart();
+    }
+    function resetChartView() {
+      chartRange = null; chartYScale = 1;
+      if (chartView) drawChart();
     }
     function drawChart() {
       var view = chartView;
       var note = document.getElementById("shSparkNote");
       var c = chartCanvasCtx(), g = c.g, W = c.w, H = c.h;
+      if (W < 40 || H < 40) return;
       if (!view || !view.bars.length || (view.sec && view.bars.length < 2)) {
         g.fillStyle = "#8f88c4";
         g.font = "700 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
@@ -8225,9 +8622,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           g.fillText(view.waiting ? t("secWaitingCanvas")
             : t("secAccumulatingCanvas", { n: view.bars.length }), W / 2, H / 2);
           document.getElementById("ohlcReadout").textContent = secMsg;
-          note.textContent = view.waiting ? t("secWaiting")
+          note.textContent = (view.waiting ? t("secWaiting")
             : t("secNote", { n: view.bars.length, source: sourceLabel(view.source),
-                time: fmtBarTime(view.bars[view.bars.length - 1].t, "sec", true) });
+                time: fmtBarTime(view.bars[view.bars.length - 1].t, "sec", true) }))
+            + t("chartZoomHint");
           return;
         }
         g.fillText(t("noChartCanvas"), W / 2, H / 2);
@@ -8235,33 +8633,82 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         note.textContent = t("noChartNote");
         return;
       }
+      if (!view.allBars) view.allBars = view.bars;
+      if (view.bars[0].rsi === undefined) computeIndicators(view.allBars);
       applyLiveTick(view);
       var bars = view.bars, n = bars.length;
       var isLine = chartType === "line" || view.snapshot || view.sec;
       var hasVol = bars.some(function (b) { return b.v > 0; });
-      var padL = 6, padR = 62, padT = 12, axisH = 20;
-      var volH = hasVol ? 42 : 0, volGap = hasVol ? 8 : 0;
-      var plotW = W - padL - padR;
-      var priceH = H - padT - axisH - volH - volGap;
-      var min = Infinity, max = -Infinity, maxVol = 0;
-      bars.forEach(function (b) {
+
+      /* 可見範圍：切換標的／週期重置；新 K 進來且貼著右緣時跟著右移 */
+      var rangeKey = view.key + ":" + view.period;
+      if (!chartRange || chartRange.key !== rangeKey) {
+        var defSpan = Math.min(n, 180);
+        chartRange = { key: rangeKey, from: n - defSpan, to: n, n: n };
+        chartYScale = 1;
+      } else if (chartRange.n !== n) {
+        var delta = n - chartRange.n;
+        if (chartRange.to >= chartRange.n - 0.6) {
+          chartRange.from += delta; chartRange.to += delta;
+        }
+        chartRange.n = n;
+        clampChartRange();
+      }
+      var from = chartRange.from, to = chartRange.to, spanBars = to - from;
+      var i0 = Math.max(0, Math.floor(from)), i1 = Math.min(n - 1, Math.ceil(to));
+
+      var padL = 6, padR = 64, padT = 10, axisH = 20, gap = 6;
+      var plotW = Math.max(40, W - padL - padR);
+      var subCount = (indOn.RSI ? 1 : 0) + (indOn.MACD ? 1 : 0);
+      var volH = hasVol ? Math.max(24, Math.min(subCount ? 32 : 46, H * 0.09)) : 0;
+      var subH = subCount ? Math.max(48, Math.min(104, H * 0.17)) : 0;
+      var priceH = H - padT - axisH - (volH ? volH + gap : 0) - subCount * (subH + gap);
+      if (priceH < 110 && subCount) {
+        subH = Math.max(38, subH - (110 - priceH) / subCount);
+        priceH = H - padT - axisH - (volH ? volH + gap : 0) - subCount * (subH + gap);
+      }
+      if (priceH < 80 && volH) {
+        volH = 0;
+        priceH = H - padT - axisH - subCount * (subH + gap);
+      }
+      priceH = Math.max(60, priceH);
+      var volTop = padT + priceH + gap;
+      var rsiTop = volTop + (volH ? volH + gap : 0);
+      var macdTop = rsiTop + (indOn.RSI ? subH + gap : 0);
+      var panesBottom = padT + priceH + (volH ? gap + volH : 0) +
+        subCount * (gap + subH);
+
+      var slot = plotW / spanBars;
+      function X(i) { return padL + (i - from + 0.5) * slot; }
+
+      /* 價格範圍只看可見 K + 開啟的疊加指標（TradingView 自動縮放） */
+      var min = Infinity, max = -Infinity, maxVol = 0, i, b;
+      for (i = i0; i <= i1; i++) {
+        b = bars[i];
         min = Math.min(min, isLine ? b.c : b.l);
         max = Math.max(max, isLine ? b.c : b.h);
-        MA_DEFS.forEach(function (ma) {
-          var v = b["ma" + ma.n];
-          if (v != null) { min = Math.min(min, v); max = Math.max(max, v); }
+        if (indOn.MA) MA_DEFS.forEach(function (ma) {
+          var v = b["ma" + ma.n]; if (v != null) { min = Math.min(min, v); max = Math.max(max, v); }
         });
+        if (indOn.EMA) EMA_DEFS.forEach(function (ed) {
+          var v = b["ema" + ed.n]; if (v != null) { min = Math.min(min, v); max = Math.max(max, v); }
+        });
+        if (indOn.BOLL && b.bollUp != null) {
+          min = Math.min(min, b.bollDn); max = Math.max(max, b.bollUp);
+        }
         maxVol = Math.max(maxVol, b.v);
-      });
+      }
       var span = (max - min) || Math.abs(max) * 0.01 || 1;
       min -= span * 0.07; max += span * 0.07; span = max - min;
-      var slot = plotW / n;
-      function X(i) { return padL + slot * (i + 0.5); }
+      var mid = (min + max) / 2, half = (span / 2) / chartYScale;
+      min = mid - half; max = mid + half; span = max - min;
       function Y(v) { return padT + priceH * (1 - (v - min) / span); }
-      view.geom = { padL: padL, plotW: plotW, slot: slot, n: n };
+      view.geom = { padL: padL, plotW: plotW, slot: slot, from: from, to: to, n: n,
+                    padT: padT, priceH: priceH, min: min, span: span };
       var font = "10.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+      var hover = chartHover >= 0 && chartHover < n ? chartHover : n - 1;
 
-      // 格線 + 右側價格軸
+      /* 格線 + 右側價格軸 */
       g.font = font; g.textBaseline = "middle";
       for (var gi = 0; gi <= 4; gi++) {
         var gv = min + span * gi / 4, gy = Y(gv);
@@ -8270,95 +8717,296 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         g.fillStyle = "#a49ce0"; g.textAlign = "left";
         g.fillText(fmtPrice(gv), padL + plotW + 6, gy);
       }
-      // 時間軸
+      /* 時間軸 */
       g.fillStyle = "#8f88c4"; g.textAlign = "center"; g.textBaseline = "top";
-      var tickCount = Math.min(4, n);
+      var tickCount = Math.min(5, Math.max(2, i1 - i0 + 1));
       for (var ti = 0; ti < tickCount; ti++) {
-        var idx = Math.round(ti * (n - 1) / Math.max(1, tickCount - 1));
-        var tx = Math.max(padL + 22, Math.min(padL + plotW - 22, X(idx)));
-        g.fillText(view.snapshot ? (ti === 0 ? t("snapshotStart") : ti === tickCount - 1 ? t("snapshotEnd") : "")
-          : fmtBarTime(bars[idx].t, view.period, false), tx, H - axisH + 5);
+        var tidx = Math.round(from + spanBars * ti / (tickCount - 1));
+        tidx = Math.max(0, Math.min(n - 1, tidx));
+        var tx = Math.max(padL + 24, Math.min(padL + plotW - 24, X(tidx)));
+        g.fillText(view.snapshot
+          ? (ti === 0 ? t("snapshotStart") : ti === tickCount - 1 ? t("snapshotEnd") : "")
+          : fmtBarTime(bars[tidx].t, view.period, false), tx, H - axisH + 5);
       }
-      // 成交量
-      if (hasVol && maxVol > 0) {
-        var volTop = padT + priceH + volGap;
+
+      function clipPane(top, h) {
+        g.save(); g.beginPath(); g.rect(padL, top, plotW, h); g.clip();
+      }
+      function series(getVal, color, width, dash, yFn, top, h) {
+        clipPane(top, h);
+        g.beginPath();
+        var started = false;
+        for (var j = i0; j <= i1; j++) {
+          var v = getVal(bars[j]);
+          if (v == null || !isFinite(v)) { started = false; continue; }
+          if (!started) { g.moveTo(X(j), yFn(v)); started = true; }
+          else g.lineTo(X(j), yFn(v));
+        }
+        g.strokeStyle = color; g.lineWidth = width; g.lineJoin = "round";
+        if (dash) g.setLineDash(dash);
+        g.stroke(); g.setLineDash([]);
+        g.restore();
+      }
+
+      /* 主圖 */
+      clipPane(padT, priceH);
+      if (indOn.BOLL) {
+        g.beginPath();
+        var bStarted = false;
+        for (i = i0; i <= i1; i++) {
+          if (bars[i].bollUp == null) continue;
+          if (!bStarted) { g.moveTo(X(i), Y(bars[i].bollUp)); bStarted = true; }
+          else g.lineTo(X(i), Y(bars[i].bollUp));
+        }
+        for (i = i1; i >= i0; i--) {
+          if (bars[i].bollDn == null) continue;
+          g.lineTo(X(i), Y(bars[i].bollDn));
+        }
+        g.closePath();
+        g.fillStyle = "rgba(148,163,184,.13)"; g.fill();
+      }
+      if (isLine) {
+        var firstC = bars[i0].c, lastC = bars[i1].c;
+        var lineCol = lastC >= firstC ? upColor() : downColor();
+        g.beginPath();
+        for (i = i0; i <= i1; i++) {
+          if (i === i0) g.moveTo(X(i), Y(bars[i].c)); else g.lineTo(X(i), Y(bars[i].c));
+        }
+        g.strokeStyle = lineCol; g.lineWidth = 2; g.lineJoin = "round";
+        g.shadowColor = lineCol; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+        g.lineTo(X(i1), padT + priceH); g.lineTo(X(i0), padT + priceH); g.closePath();
+        var grad = g.createLinearGradient(0, padT, 0, padT + priceH);
+        grad.addColorStop(0, lineCol + "45"); grad.addColorStop(1, lineCol + "05");
+        g.fillStyle = grad; g.fill();
+      } else {
+        var bodyW = Math.max(1, Math.min(16, slot * 0.68));
+        for (i = i0; i <= i1; i++) {
+          b = bars[i];
+          var col = b.c >= b.o ? upColor() : downColor();
+          g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(X(i), Y(b.h)); g.lineTo(X(i), Y(b.l)); g.stroke();
+          var yO = Y(b.o), yC = Y(b.c);
+          g.fillRect(X(i) - bodyW / 2, Math.min(yO, yC), bodyW,
+            Math.max(1, Math.abs(yC - yO)));
+        }
+      }
+      g.restore();
+      if (indOn.BOLL) {
+        series(function (bb) { return bb.bollUp; }, "#94a3b8", 1.1, null, Y, padT, priceH);
+        series(function (bb) { return bb.bollDn; }, "#94a3b8", 1.1, null, Y, padT, priceH);
+        series(function (bb) { return bb.bollMid; }, "#cbd5e1", 1.1, [5, 4], Y, padT, priceH);
+      }
+      if (indOn.MA) MA_DEFS.forEach(function (ma) {
+        series(function (bb) { return bb["ma" + ma.n]; }, ma.color, 1.3, null, Y, padT, priceH);
+      });
+      if (indOn.EMA) EMA_DEFS.forEach(function (ed) {
+        series(function (bb) { return bb["ema" + ed.n]; }, ed.color, 1.4, null, Y, padT, priceH);
+      });
+
+      /* 成交量副圖 */
+      if (volH && maxVol > 0) {
         g.fillStyle = "#8f88c4"; g.textAlign = "left"; g.textBaseline = "top";
-        g.fillText(t("volLabel"), padL + 2, volTop);
-        bars.forEach(function (b, i) {
-          if (!b.v) return;
+        g.font = font;
+        g.fillText(t("volLabel") + (bars[hover].v ? " " + fmtVol(bars[hover].v) : ""),
+          padL + 2, volTop);
+        clipPane(volTop, volH);
+        for (i = i0; i <= i1; i++) {
+          b = bars[i];
+          if (!b.v) continue;
           var vh = Math.max(1, volH * b.v / maxVol);
           g.globalAlpha = 0.5;
           g.fillStyle = b.c >= b.o ? upColor() : downColor();
           g.fillRect(X(i) - Math.max(0.5, slot * 0.34), volTop + volH - vh,
             Math.max(1, slot * 0.68), vh);
           g.globalAlpha = 1;
-        });
+        }
+        g.restore();
       }
-      // 主圖：K 線或走勢線
-      if (isLine) {
-        var first = bars[0].c, last = bars[n - 1].c;
-        var lineCol = last >= first ? upColor() : downColor();
-        g.beginPath();
-        bars.forEach(function (b, i) { i ? g.lineTo(X(i), Y(b.c)) : g.moveTo(X(i), Y(b.c)); });
-        g.strokeStyle = lineCol; g.lineWidth = 2; g.lineJoin = "round";
-        g.shadowColor = lineCol; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
-        g.lineTo(X(n - 1), padT + priceH); g.lineTo(X(0), padT + priceH); g.closePath();
-        var grad = g.createLinearGradient(0, padT, 0, padT + priceH);
-        grad.addColorStop(0, lineCol + "45"); grad.addColorStop(1, lineCol + "05");
-        g.fillStyle = grad; g.fill();
-      } else {
-        var bodyW = Math.max(1, Math.min(14, slot * 0.68));
-        bars.forEach(function (b, i) {
-          var col = b.c >= b.o ? upColor() : downColor();
-          g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
-          g.beginPath(); g.moveTo(X(i), Y(b.h)); g.lineTo(X(i), Y(b.l)); g.stroke();
-          var yO = Y(b.o), yC = Y(b.c);
-          g.fillRect(X(i) - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1, Math.abs(yC - yO)));
+
+      /* RSI 副圖 */
+      if (indOn.RSI) {
+        var rY = function (v) { return rsiTop + subH * (1 - v / 100); };
+        g.fillStyle = "rgba(232,121,249,.07)";
+        g.fillRect(padL, rY(70), plotW, rY(30) - rY(70));
+        g.font = font; g.textBaseline = "middle"; g.textAlign = "left";
+        [70, 30].forEach(function (lv) {
+          g.strokeStyle = "rgba(232,121,249,.4)"; g.setLineDash([4, 4]); g.lineWidth = 1;
+          g.beginPath(); g.moveTo(padL, rY(lv)); g.lineTo(padL + plotW, rY(lv)); g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = "#c084fc";
+          g.fillText(String(lv), padL + plotW + 6, rY(lv));
         });
+        g.strokeStyle = "rgba(150,130,255,.18)";
+        g.beginPath(); g.moveTo(padL, rY(50)); g.lineTo(padL + plotW, rY(50)); g.stroke();
+        series(function (bb) { return bb.rsi; }, "#e879f9", 1.6, null, rY, rsiTop, subH);
+        g.fillStyle = "#e879f9"; g.textAlign = "left"; g.textBaseline = "top";
+        g.font = "700 " + font;
+        g.fillText("RSI 14" + (bars[hover].rsi != null
+          ? " · " + bars[hover].rsi.toFixed(1) : ""), padL + 2, rsiTop + 1);
+        g.font = font;
       }
-      // 均線
-      if (!view.snapshot) MA_DEFS.forEach(function (ma) {
-        g.beginPath();
-        var started = false;
-        bars.forEach(function (b, i) {
-          var v = b["ma" + ma.n];
-          if (v == null) return;
-          if (!started) { g.moveTo(X(i), Y(v)); started = true; }
-          else g.lineTo(X(i), Y(v));
-        });
-        g.strokeStyle = ma.color; g.lineWidth = 1.3; g.globalAlpha = 0.9;
-        g.stroke(); g.globalAlpha = 1;
-      });
-      // 最後一根收盤虛線 + 價格標籤
+
+      /* MACD 副圖 */
+      if (indOn.MACD) {
+        var mMax = 0;
+        for (i = i0; i <= i1; i++) {
+          b = bars[i];
+          [b.dif, b.dea, b.hist].forEach(function (v) {
+            if (v != null) mMax = Math.max(mMax, Math.abs(v));
+          });
+        }
+        mMax = mMax || 1;
+        var mY = function (v) { return macdTop + subH / 2 - (v / mMax) * (subH / 2 - 3); };
+        g.strokeStyle = "rgba(150,130,255,.3)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(padL, mY(0)); g.lineTo(padL + plotW, mY(0)); g.stroke();
+        g.font = font; g.textBaseline = "middle"; g.textAlign = "left";
+        g.fillStyle = "#8f88c4";
+        g.fillText(fmtPrice(mMax), padL + plotW + 6, macdTop + 7);
+        g.fillText(fmtPrice(-mMax), padL + plotW + 6, macdTop + subH - 7);
+        clipPane(macdTop, subH);
+        for (i = i0; i <= i1; i++) {
+          b = bars[i];
+          if (b.hist == null) continue;
+          g.globalAlpha = 0.75;
+          g.fillStyle = b.hist >= 0 ? upColor() : downColor();
+          var hy = mY(b.hist), zy = mY(0);
+          g.fillRect(X(i) - Math.max(0.5, slot * 0.34), Math.min(hy, zy),
+            Math.max(1, slot * 0.68), Math.max(1, Math.abs(zy - hy)));
+          g.globalAlpha = 1;
+        }
+        g.restore();
+        series(function (bb) { return bb.dif; }, "#5cc8ff", 1.5, null, mY, macdTop, subH);
+        series(function (bb) { return bb.dea; }, "#f472b6", 1.5, null, mY, macdTop, subH);
+        g.textAlign = "left"; g.textBaseline = "top"; g.font = "700 " + font;
+        var hb2 = bars[hover];
+        g.fillStyle = "#5cc8ff";
+        g.fillText("MACD 12 26 9" + (hb2.dif != null ? " · DIF " + fmtPrice(hb2.dif) : ""),
+          padL + 2, macdTop + 1);
+        if (hb2.dea != null) {
+          g.fillStyle = "#f472b6";
+          g.fillText("DEA " + fmtPrice(hb2.dea) +
+            (hb2.hist != null ? " · HIST " + fmtPrice(hb2.hist) : ""),
+            padL + 150, macdTop + 1);
+        }
+        g.font = font;
+      }
+
+      /* 最後一根收盤虛線 + 價格標籤 */
       var lastBar = bars[n - 1];
       if (!view.snapshot) {
         var ly = Y(lastBar.c);
-        var lcol = lastBar.c >= lastBar.o ? upColor() : downColor();
-        g.setLineDash([4, 4]); g.strokeStyle = lcol; g.globalAlpha = 0.65; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(padL, ly); g.lineTo(padL + plotW, ly); g.stroke();
-        g.setLineDash([]); g.globalAlpha = 1;
-        g.fillStyle = lcol;
-        var chipY = Math.max(padT, Math.min(padT + priceH - 16, ly - 8));
-        g.fillRect(padL + plotW + 2, chipY, padR - 4, 16);
-        g.fillStyle = "#fff"; g.font = "700 " + font;
-        g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillText(fmtPrice(lastBar.c), padL + plotW + padR / 2, chipY + 8.5);
-        g.font = font;
+        if (ly >= padT && ly <= padT + priceH) {
+          var lcol = lastBar.c >= lastBar.o ? upColor() : downColor();
+          g.setLineDash([4, 4]); g.strokeStyle = lcol; g.globalAlpha = 0.65; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(padL, ly); g.lineTo(padL + plotW, ly); g.stroke();
+          g.setLineDash([]); g.globalAlpha = 1;
+          g.fillStyle = lcol;
+          var chipY = Math.max(padT, Math.min(padT + priceH - 16, ly - 8));
+          g.fillRect(padL + plotW + 2, chipY, padR - 4, 16);
+          g.fillStyle = "#fff"; g.font = "700 " + font;
+          g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(fmtPrice(lastBar.c), padL + plotW + padR / 2, chipY + 8.5);
+          g.font = font;
+        }
       }
-      // 十字線查價
-      var hover = chartHover >= 0 && chartHover < n ? chartHover : n - 1;
+
+      /* 十字線 + 軸標籤 */
       if (chartHover >= 0) {
         var hb = bars[hover];
         g.setLineDash([3, 3]); g.strokeStyle = "rgba(232,230,255,.55)"; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(X(hover), padT); g.lineTo(X(hover), padT + priceH + volGap + volH); g.stroke();
-        g.beginPath(); g.moveTo(padL, Y(hb.c)); g.lineTo(padL + plotW, Y(hb.c)); g.stroke();
+        g.beginPath(); g.moveTo(X(hover), padT); g.lineTo(X(hover), panesBottom); g.stroke();
+        var cy = chartHoverY >= padT && chartHoverY <= padT + priceH
+          ? chartHoverY : Y(hb.c);
+        g.beginPath(); g.moveTo(padL, cy); g.lineTo(padL + plotW, cy); g.stroke();
         g.setLineDash([]);
         g.beginPath(); g.arc(X(hover), Y(hb.c), 4, 0, Math.PI * 2);
         g.fillStyle = "#fff"; g.fill();
         g.lineWidth = 2; g.strokeStyle = hb.c >= hb.o ? upColor() : downColor(); g.stroke();
+        var cursorPrice = min + span * (1 - (cy - padT) / priceH);
+        g.fillStyle = "#3b2d7a";
+        var py = Math.max(padT, Math.min(padT + priceH - 16, cy - 8));
+        g.fillRect(padL + plotW + 2, py, padR - 4, 16);
+        g.fillStyle = "#fff"; g.font = "700 " + font;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(fmtPrice(cursorPrice), padL + plotW + padR / 2, py + 8.5);
+        var timeTxt = view.snapshot ? t("snapshotPeriod")
+          : fmtBarTime(hb.t, view.period, view.period === "sec");
+        g.font = "700 " + font;
+        var tw = g.measureText(timeTxt).width + 12;
+        var tx2 = Math.max(padL, Math.min(padL + plotW - tw, X(hover) - tw / 2));
+        g.fillStyle = "#3b2d7a";
+        g.fillRect(tx2, H - axisH + 1, tw, 17);
+        g.fillStyle = "#fff"; g.textBaseline = "middle";
+        g.fillText(timeTxt, tx2 + tw / 2, H - axisH + 9.5);
+        g.font = font;
       }
+
+      /* 左上圖例（TradingView 式 OHLC + 指標值） */
+      (function legend() {
+        var it = byKey[view.key];
+        var hb3 = bars[hover];
+        var prev = hover > 0 ? bars[hover - 1].c : hb3.o;
+        var chg = prev ? (hb3.c / prev - 1) * 100 : 0;
+        var lines = [[
+          { t: (it ? it.sym : view.key) + " · " + periodLabel(view.period) + "  ",
+            color: "#ffffff", bold: true },
+          { t: fmtPct(chg), color: pctColor(chg), bold: true }
+        ]];
+        if (!view.snapshot && !view.sec) {
+          lines.push([
+            { t: "O ", color: "#8f88c4" }, { t: fmtPrice(hb3.o) + "  ", color: "#ece9ff" },
+            { t: "H ", color: "#8f88c4" }, { t: fmtPrice(hb3.h) + "  ", color: "#ece9ff" },
+            { t: "L ", color: "#8f88c4" }, { t: fmtPrice(hb3.l) + "  ", color: "#ece9ff" },
+            { t: "C ", color: "#8f88c4" }, { t: fmtPrice(hb3.c), color: "#ffffff", bold: true }
+          ]);
+        }
+        var indSegs = [];
+        if (indOn.MA) MA_DEFS.forEach(function (ma) {
+          if (hb3["ma" + ma.n] != null)
+            indSegs.push({ t: "MA" + ma.n + " " + fmtPrice(hb3["ma" + ma.n]) + "  ",
+                           color: ma.color });
+        });
+        if (indOn.EMA) EMA_DEFS.forEach(function (ed) {
+          if (hb3["ema" + ed.n] != null)
+            indSegs.push({ t: "EMA" + ed.n + " " + fmtPrice(hb3["ema" + ed.n]) + "  ",
+                           color: ed.color });
+        });
+        if (indOn.BOLL && hb3.bollMid != null)
+          indSegs.push({ t: "BOLL " + fmtPrice(hb3.bollUp) + "/" +
+                         fmtPrice(hb3.bollMid) + "/" + fmtPrice(hb3.bollDn) + "  ",
+                         color: "#cbd5e1" });
+        if (indSegs.length) lines.push(indSegs);
+        var fs = plotW < 330 ? 10 : 11;
+        var lh = fs + 4.5;
+        var maxW = 0;
+        lines.forEach(function (line) {
+          var w = 0;
+          line.forEach(function (seg) {
+            g.font = (seg.bold ? "800 " : "700 ") + fs + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
+            w += g.measureText(seg.t).width;
+          });
+          maxW = Math.max(maxW, w);
+        });
+        var bw = Math.min(plotW - 8, maxW + 16), bh = lines.length * lh + 9;
+        g.fillStyle = "rgba(5,2,18,.58)";
+        if (g.roundRect) {
+          g.beginPath(); g.roundRect(padL + 5, padT + 5, bw, bh, 8); g.fill();
+        } else g.fillRect(padL + 5, padT + 5, bw, bh);
+        g.textAlign = "left"; g.textBaseline = "middle";
+        lines.forEach(function (line, li) {
+          var x = padL + 13, y = padT + 5 + lh * li + lh / 2 + 3;
+          line.forEach(function (seg) {
+            g.font = (seg.bold ? "800 " : "700 ") + fs + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
+            g.fillStyle = seg.color;
+            g.fillText(seg.t, x, y);
+            x += g.measureText(seg.t).width;
+          });
+        });
+        g.font = font;
+      })();
+
       updateReadout(view, hover);
-      note.textContent = view.sec
+      note.textContent = (view.sec
         ? t("secNote", { n: n, source: sourceLabel(view.source),
             time: fmtBarTime(lastBar.t, "sec", true) })
         : view.snapshot
@@ -8368,30 +9016,158 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
             time: fmtBarTime(lastBar.t, view.period, true),
             vol: hasVol ? t("chartNoteVol") : t("chartNoteNoVol"),
             tick: (byKey[view.key] && byKey[view.key].live) ? t("chartNoteTick") : ""
-          });
+          })) + t("chartZoomHint");
     }
     (function bindChartPointer() {
       var cv = document.getElementById("kchart");
-      function pick(e) {
-        if (!chartView || !chartView.geom) return;
+      var pointers = {};
+      var drag = null, pinch = null;
+      function pos(e) {
         var rect = cv.getBoundingClientRect();
-        var x = e.clientX - rect.left;
-        var idx = Math.floor((x - chartView.geom.padL) / chartView.geom.slot);
-        idx = Math.max(0, Math.min(chartView.geom.n - 1, idx));
-        if (idx !== chartHover) { chartHover = idx; drawChart(); }
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
-      cv.addEventListener("pointerdown", pick);
+      function pick(p) {
+        if (!chartView || !chartView.geom) return;
+        var gm = chartView.geom;
+        var idx = Math.floor(gm.from + (p.x - gm.padL) / gm.slot);
+        idx = Math.max(0, Math.min(gm.n - 1, idx));
+        chartHoverY = p.y;
+        if (idx !== chartHover) chartHover = idx;
+        drawChart();
+      }
+      function anchorAt(p) {
+        var gm = chartView.geom;
+        return gm.from + (p.x - gm.padL) / gm.slot;
+      }
+      cv.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button > 0) return;
+        cv.setPointerCapture(e.pointerId);
+        var p = pos(e);
+        pointers[e.pointerId] = p;
+        var ids = Object.keys(pointers);
+        if (ids.length === 2 && chartRange) {
+          var a = pointers[ids[0]], b2 = pointers[ids[1]];
+          pinch = {
+            dist: Math.hypot(a.x - b2.x, a.y - b2.y) || 1,
+            mid: { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 },
+            from: chartRange.from, to: chartRange.to
+          };
+          pinch.anchor = anchorAt(pinch.mid);
+          drag = null;
+          return;
+        }
+        if (!chartView || !chartView.geom) return;
+        var gm = chartView.geom;
+        drag = {
+          mode: p.x > gm.padL + gm.plotW ? "axis" : "pan",
+          startX: p.x, startY: p.y,
+          from: chartRange ? chartRange.from : 0,
+          to: chartRange ? chartRange.to : gm.n,
+          yScale: chartYScale, moved: false
+        };
+        pick(p);
+      });
       cv.addEventListener("pointermove", function (e) {
-        if (e.pointerType === "mouse" || e.buttons) pick(e);
+        var p = pos(e);
+        if (pointers[e.pointerId]) pointers[e.pointerId] = p;
+        if (pinch && Object.keys(pointers).length >= 2) {
+          var ids = Object.keys(pointers);
+          var a = pointers[ids[0]], b2 = pointers[ids[1]];
+          var dist = Math.hypot(a.x - b2.x, a.y - b2.y) || 1;
+          var span0 = pinch.to - pinch.from;
+          var newSpan = span0 * pinch.dist / dist;
+          chartRange.from = pinch.anchor - (pinch.anchor - pinch.from) * (newSpan / span0);
+          chartRange.to = chartRange.from + newSpan;
+          clampChartRange();
+          pick({ x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 });
+          return;
+        }
+        if (drag && e.buttons) {
+          var gm = chartView && chartView.geom;
+          if (!gm) return;
+          if (Math.abs(p.x - drag.startX) + Math.abs(p.y - drag.startY) > 3) drag.moved = true;
+          if (drag.mode === "axis") {
+            chartYScale = Math.max(0.2, Math.min(5,
+              drag.yScale * Math.exp(-(p.y - drag.startY) / 160)));
+            drawChart();
+          } else if (drag.moved && chartRange) {
+            var shift = (p.x - drag.startX) / gm.slot;
+            chartRange.from = drag.from - shift;
+            chartRange.to = drag.to - shift;
+            clampChartRange();
+            pick(p);
+          } else pick(p);
+          return;
+        }
+        if (e.pointerType === "mouse") pick(p);
       });
-      cv.addEventListener("pointerleave", function () {
-        if (chartHover !== -1) { chartHover = -1; if (chartView) drawChart(); }
+      function endPointer(e) {
+        delete pointers[e.pointerId];
+        if (pinch && Object.keys(pointers).length < 2) {
+          pinch = null;
+          var ids = Object.keys(pointers);
+          if (ids.length === 1 && chartRange && chartView && chartView.geom) {
+            var p = pointers[ids[0]];
+            drag = { mode: "pan", startX: p.x, startY: p.y,
+                     from: chartRange.from, to: chartRange.to,
+                     yScale: chartYScale, moved: true };
+          }
+        }
+        if (!Object.keys(pointers).length) drag = null;
+      }
+      cv.addEventListener("pointerup", endPointer);
+      cv.addEventListener("pointercancel", endPointer);
+      cv.addEventListener("pointerleave", function (e) {
+        if (e.pointerType === "mouse" && !e.buttons &&
+            chartHover !== -1) {
+          chartHover = -1; chartHoverY = -1;
+          if (chartView) drawChart();
+        }
       });
+      cv.addEventListener("wheel", function (e) {
+        if (!chartView || !chartView.geom || !chartRange) return;
+        e.preventDefault();
+        var p = pos(e);
+        var dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        zoomChartBy(Math.exp(dy * 0.0016), anchorAt(p));
+        pick(p);
+      }, { passive: false });
+      cv.addEventListener("dblclick", function (e) {
+        var p = pos(e);
+        var gm = chartView && chartView.geom;
+        if (gm && p.x > gm.padL + gm.plotW) {
+          chartYScale = 1;
+          if (chartView) drawChart();
+        } else resetChartView();
+      });
+      cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      cv.addEventListener("keydown", function (e) {
+        if (!chartView || !chartRange) return;
+        var span = chartRange.to - chartRange.from;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          var shift = span * 0.12 * (e.key === "ArrowLeft" ? -1 : 1);
+          chartRange.from += shift; chartRange.to += shift;
+          clampChartRange(); drawChart(); e.preventDefault();
+        } else if (e.key === "+" || e.key === "=") {
+          zoomChartBy(0.72); e.preventDefault();
+        } else if (e.key === "-" || e.key === "_") {
+          zoomChartBy(1.4); e.preventDefault();
+        } else if (e.key === "0" || e.key === "Home") {
+          resetChartView(); e.preventDefault();
+        }
+      });
+      document.getElementById("chartZoomIn").addEventListener("click", function () {
+        zoomChartBy(0.62);
+      });
+      document.getElementById("chartZoomOut").addEventListener("click", function () {
+        zoomChartBy(1.6);
+      });
+      document.getElementById("chartReset").addEventListener("click", resetChartView);
       window.addEventListener("resize", function () {
+        if (typeof clampSheetToViewport === "function") clampSheetToViewport();
         if (chartView && document.getElementById("sheet").classList.contains("open")) drawChart();
       });
     })();
-
 
     /* ---------- HUD 控制 ---------- */
     document.querySelectorAll(".tab").forEach(function (tab) {
@@ -8432,7 +9208,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       cloudColor: new THREE.Color(0x8d84c9),
       fogNear: 520, fogFar: 1750, bloom: 0.42, hemi: 0.75, ambient: 0.6,
       moon: 1.0, stars: 0.9, cloud: 0.1, lampCone: 0.07, aurora: 0,
-      exposure: 1.3, windowGlow: 0.36, balloon: 0, puddle: 0.06,
+      exposure: 1.3, windowGlow: 0.62, balloon: 0, puddle: 0.06,
       festoon: 0.7, dustOpacity: 0.22,
       precipMode: null, precipRate: 0, lightning: 0
     };
@@ -8507,7 +9283,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         lampCone: 0.018 + (1 - dayF) * 0.04 + (isRain ? 0.02 : 0) + fearF * 0.045,
         aurora: (1 - dayF) * Math.max(0, s - 52) / 48 * 0.55 * Math.max(0, 1 - cloud / 150),
         exposure: 1.3 - fearF * 0.26 + greedF * 0.22,
-        windowGlow: 0.36 - fearF * 0.17 + greedF * 0.36,
+        windowGlow: 0.62 - fearF * 0.3 + greedF * 0.38,
         balloon: greedF,
         fireworkRate: s >= 76 ? 0.9 : s >= 68 ? 0.42 : 0,
         puddle: isRain ? 0.52 : isSnow ? 0.28 : 0.06 + fearF * 0.32,
