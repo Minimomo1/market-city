@@ -1881,14 +1881,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function neonColorFor(pct, out) {
       out = out || new THREE.Color();
       if (pct == null || !isFinite(pct) || Math.abs(pct) <= 0.0001)
-        return out.set("#8b7cf6").multiplyScalar(0.72);
+        return out.set("#8b7cf6").multiplyScalar(0.6);
       var t = neonIntensity(pct);
       out.set(pct > 0 ? upColor() : downColor());
       var pale = (1 - t) * 0.38; // 小幅：往白混淡；大幅：純飽和深色
       out.r += (1 - out.r) * pale;
       out.g += (1 - out.g) * pale;
       out.b += (1 - out.b) * pale;
-      out.multiplyScalar(0.98 + t * 1.95); // 亮度/螢光：0.98 → 2.93，過 Bloom 門檻發光
+      out.multiplyScalar(0.82 + t * 1.05); // 亮度/螢光：0.82 → 1.87，大幅仍發光但不刺眼
       return out;
     }
     function fmtPrice(p) {
@@ -3034,7 +3034,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     renderer.setPixelRatio(1); // HTML 代號牌保持銳利，3D 以效能優先
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.3;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
@@ -3183,7 +3183,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth / 3, window.innerHeight / 3), 0.55, 0.55, 0.72);
+        new THREE.Vector2(window.innerWidth / 3, window.innerHeight / 3), 0.34, 0.42, 0.85);
       composer.addPass(bloomPass);
       composer.addPass(new THREE.OutputPass());
     } catch (e) { composer = null; bloomPass = null; }
@@ -3299,7 +3299,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var glowTex = new THREE.CanvasTexture(fc.glow);
       glowTex.wrapS = glowTex.wrapT = THREE.RepeatWrapping;
       var mat = new THREE.MeshStandardMaterial({
-        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.36,
+        map: mapTex, emissiveMap: glowTex, emissive: 0xffffff, emissiveIntensity: 0.28,
         roughness: 0.32, metalness: 0.55
       });
       mat.onBeforeCompile = function (shader) {
@@ -3560,7 +3560,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                        color: new THREE.Color(0x171130) });
       var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 11.8 * bs, sz: 11.8 * bs });
       trim.color = neon.clone().multiplyScalar(1.65);
-      trim.neonScale = 1.12;
+      trim.neonScale = 0.98;
 
       var styles = STYLES[it.cat];
       var lmStyle = LANDMARK_STYLE[it.key];
@@ -3822,7 +3822,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         else { sp.x = -w / 2 - 0.16; sp.sx = 0.18; sp.sz = signW2; }
         var signSpec = part("neonBox", sp);
         signSpec.isSign = true;
-        signSpec.neonScale = landmark ? 1.3 : 1.08;
+        signSpec.neonScale = landmark ? 1.05 : 0.92;
         b.neonSpecs.push(signSpec); // 立面招牌也是霓虹燈，跟漲跌走
         b.signSpec = signSpec;
       }
@@ -6847,7 +6847,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
            每次切紅漲綠跌⇄綠漲紅跌都重算，不再留固定藍紫青粉。 */
         neonColorFor(it.pct, _neonCol);
         if (dim) _neonCol.copy(_dimNeon);
-        _specCol.copy(_neonCol).multiplyScalar(dim ? 1 : 1.18);
+        _specCol.copy(_neonCol).multiplyScalar(dim ? 1 : 1.0);
         b.crownSpecs.forEach(function (spec) { setPartColor(spec, _specCol); });
         b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _specCol); });
         b.neonSpecs.forEach(function (spec) {
@@ -6861,7 +6861,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           setPartColor(spec, _specCol);
         });
         b.bodySpecs.forEach(function (spec) {
-          setFacadeNeon(spec, _neonCol, dim ? 1 : 0.92);
+          setFacadeNeon(spec, _neonCol, dim ? 1 : 0.8);
         });
         if (b.dimmed !== dim) {
           b.dimmed = dim;
@@ -7785,7 +7785,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (b) {
         selRing.visible = true;
         selRing.position.set(b.x, 0.5, b.z);
-        selRing.material.color.copy(neonColorFor(it.pct, _neonCol)).multiplyScalar(1.1);
+        selRing.material.color.copy(neonColorFor(it.pct, _neonCol)).multiplyScalar(0.95);
         var old = selSign.material.map;
         selSign.material.map = signTexture(it.sym, pctColor(it.pct));
         selSign.material.needsUpdate = true;
@@ -9332,9 +9332,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     var atmoScene = {
       top: new THREE.Color(0x07031a), horizon: new THREE.Color(0x2a1052),
       cloudColor: new THREE.Color(0x8d84c9),
-      fogNear: 520, fogFar: 1750, bloom: 0.42, hemi: 0.75, ambient: 0.6,
+      fogNear: 520, fogFar: 1750, bloom: 0.3, hemi: 0.75, ambient: 0.6,
       moon: 1.0, stars: 0.9, cloud: 0.1, lampCone: 0.07, aurora: 0,
-      exposure: 1.3, windowGlow: 0.62, balloon: 0, puddle: 0.06,
+      exposure: 1.15, windowGlow: 0.48, balloon: 0, puddle: 0.06,
       festoon: 0.7, dustOpacity: 0.22,
       precipMode: null, precipRate: 0, lightning: 0
     };
@@ -9400,7 +9400,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return {
         top: top, horizon: horizon, cloudColor: cloudColor,
         fogNear: fogNear, fogFar: fogFar,
-        bloom: 0.44 + Math.max(0, s - 45) / 55 * 0.24 - dayF * 0.08,
+        bloom: 0.3 + Math.max(0, s - 45) / 55 * 0.16 - dayF * 0.06,
         hemi: (0.52 + dayF * 0.55) * (1 - fearF * 0.34 + greedF * 0.3),
         ambient: (0.42 + dayF * 0.34) * (1 - fearF * 0.3 + greedF * 0.28),
         moon: 0.22 + atmo.moonIllum * 1.0 * (1 - dayF * 0.72) * (1 - cloud / 160),
@@ -9408,8 +9408,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         cloud: 0.02 + cloud / 100 * 0.22 + fearF * 0.2 - greedF * 0.03,
         lampCone: 0.018 + (1 - dayF) * 0.04 + (isRain ? 0.02 : 0) + fearF * 0.045,
         aurora: (1 - dayF) * Math.max(0, s - 52) / 48 * 0.55 * Math.max(0, 1 - cloud / 150),
-        exposure: 1.3 - fearF * 0.26 + greedF * 0.22,
-        windowGlow: 0.62 - fearF * 0.3 + greedF * 0.38,
+        exposure: 1.15 - fearF * 0.22 + greedF * 0.16,
+        windowGlow: 0.48 - fearF * 0.24 + greedF * 0.28,
         balloon: greedF,
         fireworkRate: s >= 76 ? 0.9 : s >= 68 ? 0.42 : 0,
         puddle: isRain ? 0.52 : isSnow ? 0.28 : 0.06 + fearF * 0.32,
