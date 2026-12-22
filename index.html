@@ -936,7 +936,11 @@
         #sentVal { font-size: 12px; flex: none; overflow: visible; }
         #sentGauge { display: none; }
         html[lang="en"] #districtTabs .tab[data-cat="favs"] { flex: 1.35 1 0; font-size: 10px; }
-        html[lang="en"] #convBtn { display: none; }
+        html[lang="en"] #convBtn {
+          display: inline-flex; align-items: center; flex: none;
+          padding: 1px 7px; font-size: 10px; font-weight: 900; color: #fff;
+          border-color: rgba(255,209,102,.8); box-shadow: 0 0 10px -3px rgba(255,209,102,.9);
+        }
         html[lang="en"] #districtTabs .tab { font-size: 9.5px; }
         html[lang="en"] #districtTabs .tab[data-cat="favs"] { font-size: 10px; }
         #movers { max-width: calc(100% - 98px); }
@@ -1452,7 +1456,7 @@
         tab_metals: "🥇Metals & Commodities", tab_crypto: "🪙Crypto",
         tabShort_all: "🏙️All", tabShort_favs: "⭐Favs", tabShort_stocks: "📈Stock", tabShort_indices: "📊Index",
         tabShort_forex: "💱Forex", tabShort_metals: "🥇Metal", tabShort_crypto: "🪙Coin",
-        convShortTw: "Red up", convShortUs: "Green up",
+        convShortTw: "Red▲ Green▼", convShortUs: "Green▲ Red▼",
         langGroup: "Language", convAria: "Toggle up/down colors", convTw: "Red up, green down", convUs: "Green up, red down",
         refresh: "↻ Refresh", refreshing: "↻ Refreshing…", refreshAria: "Refresh quotes now",
         loadingStatus: "Loading snapshot, connecting to free quote sources…",
@@ -1689,6 +1693,7 @@
       convBtn.textContent = (typeof convention !== "undefined" && convention === "us")
         ? t(isNarrow() ? "convShortUs" : "convUs") : t(isNarrow() ? "convShortTw" : "convTw");
       convBtn.setAttribute("aria-label", t("convAria"));
+      convBtn.title = t("convAria");
       var refreshBtn = document.getElementById("refreshBtn");
       refreshBtn.textContent = isNarrow() ? "↻" : t("refresh");
       refreshBtn.setAttribute("aria-label", t("refreshAria"));
@@ -5046,7 +5051,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       parkCarouselSpeed = 0.16 + Math.min(0.85, avgTop * 0.11);
       parkDropTargetY = wild
         ? Math.max(12, Math.min(64, 14 + Math.abs(wild.pct) * 3.4)) : 26;
-      dropTower.beaconMat.color.set(wild && wild.pct < 0 ? 0x38bdf8 : 0xff3355);
+      dropTower.beaconMat.color.set(wild && wild.pct < 0 ? downColor() : upColor());
       /* SPX 報價明顯變動才重建軌道（最多 20 秒一次） */
       var spx = byKey.SPX;
       if (spx && spx.price != null && coaster.lastPrice != null &&
@@ -6764,7 +6769,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         b.tgtH = buildingTargetHeight(it, b);
         if (favFocus && !isFav(it.key)) _col.set(0x23233d);
         else if (favFocus) _col.set(0xffd166).multiplyScalar(1.15);
-        else _col.set(it.pct > 0.0001 ? "#ff5ea3" : it.pct < -0.0001 ? "#22d3ee" : "#a78bfa").multiplyScalar(1.55); // 冠冕霓虹漲粉跌青，紅綠只留漲跌數字
+        else _col.set(it.pct > 0.0001 ? upColor() : it.pct < -0.0001 ? downColor() : "#a78bfa").multiplyScalar(1.55); // 冠冕/信標跟紅綠漲跌切換：紅漲綠跌或綠漲紅跌，平盤紫
         b.crownSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         var dim = it.price == null || (favFocus && !isFav(it.key));
