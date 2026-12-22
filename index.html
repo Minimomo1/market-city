@@ -1275,7 +1275,7 @@
         langGroup: "語言", convAria: "切換漲跌顏色", convTw: "紅漲綠跌", convUs: "綠漲紅跌",
         refresh: "↻ 更新", refreshing: "↻ 更新中…", refreshAria: "立即更新行情",
         loadingStatus: "載入快照中，正在連接免費行情來源…",
-        hint: "拖曳旋轉 · 點大樓看 K 線 · 城外北側 📊指標大看板點了放大觀看 · 樓高 = 市值＋漲跌",
+        hint: "拖曳旋轉 · 點大樓看 K 線 · 霓虹越深越亮 = 漲跌幅越大",
         viewCtl: "檢視", labelKey: "代號：重點", labelMore: "代號：更多",
         labelDensity: "標籤：{level}", labelDensityAria: "切換城市標籤密度（少／中／多／關）",
         label_few: "少", label_mid: "中", label_many: "多", label_off: "關",
@@ -1460,7 +1460,7 @@
         langGroup: "Language", convAria: "Toggle up/down colors", convTw: "Red up, green down", convUs: "Green up, red down",
         refresh: "↻ Refresh", refreshing: "↻ Refreshing…", refreshAria: "Refresh quotes now",
         loadingStatus: "Loading snapshot, connecting to free quote sources…",
-        hint: "Drag to rotate · Tap a building for its chart · Tap the 📊 indicator board outside the north gate to view it enlarged · Height = market cap + % change",
+        hint: "Drag to rotate · Tap a building · Deeper/brighter neon = bigger move",
         viewCtl: "View", labelKey: "Symbols: Key", labelMore: "Symbols: More",
         labelDensity: "Labels: {level}", labelDensityAria: "Cycle city label density (few / mid / many / off)",
         label_few: "Few", label_mid: "Mid", label_many: "Many", label_off: "Off",
@@ -1798,7 +1798,9 @@
           if (entry.label === label) return;
           entry.label = label;
           var old = entry.sprite.material.map;
-          entry.sprite.material.map = signTexture(label, entry.neon);
+          entry.sprite.material.map = signTexture(label,
+            entry.avgPct != null && typeof pctColor === "function" ? pctColor(entry.avgPct) : entry.neon);
+          entry.signBucket = ""; // 下次 applyData 依平均漲跌重畫
           entry.sprite.material.needsUpdate = true;
           if (old) old.dispose();
         });
@@ -1828,7 +1830,7 @@
        分區分批載入即時報價，失敗自動換備援，全失敗退回快照並標明時間。
        目錄與快照於 2026-12-19 建置時逐檔向來源實查驗證。 */
     var SNAPSHOT_TIME = "2026-12-19 19:13";
-    /* 霓虹線／燈專用四色：藍、紫、青、粉（建築本體配色不動） */
+    /* 街區識別色（表格/標籤用）；城市霓虹燈本身跟漲跌紅綠走，見 neonColorFor */
     var NEON_PALETTE = ["#2e7bff", "#a855f7", "#00e5ff", "#ff2e88"];
     var DISTRICTS = {
       indices: { cx: -182, cz: -66, cols: 8,  rows: 5,  tint: "#0a1626", neon: "#2e7bff", label: "指數", labelEn: "Indices" },
@@ -1869,6 +1871,26 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     function upColor() { return convention === "tw" ? "#ff3355" : "#00e676"; }
     function downColor() { return convention === "tw" ? "#00e676" : "#ff3355"; }
     function pctColor(pct) { return pct > 0.0001 ? upColor() : pct < -0.0001 ? downColor() : "#c9c4f2"; }
+    /* 城市霓虹 = 漲跌顏色：方向決定紅/綠（跟紅漲綠跌⇄綠漲紅跌切換），
+       漲跌幅越大顏色越深（越飽和）也越亮，螢光發光越強；約 ±8% 到最深最亮。
+       小漲小跌是淡螢光色，一眼仍分得出紅綠；平盤是暗紫。 */
+    function neonIntensity(pct) {
+      var a = Math.abs(pct || 0);
+      return Math.min(1, Math.log(1 + a) / Math.log(9));
+    }
+    function neonColorFor(pct, out) {
+      out = out || new THREE.Color();
+      if (pct == null || !isFinite(pct) || Math.abs(pct) <= 0.0001)
+        return out.set("#8b7cf6").multiplyScalar(0.72);
+      var t = neonIntensity(pct);
+      out.set(pct > 0 ? upColor() : downColor());
+      var pale = (1 - t) * 0.38; // 小幅：往白混淡；大幅：純飽和深色
+      out.r += (1 - out.r) * pale;
+      out.g += (1 - out.g) * pale;
+      out.b += (1 - out.b) * pale;
+      out.multiplyScalar(0.98 + t * 1.95); // 亮度/螢光：0.98 → 2.93，過 Bloom 門檻發光
+      return out;
+    }
     function fmtPrice(p) {
       if (p == null || !isFinite(p)) return "—";
       var abs = Math.abs(p);
@@ -2938,7 +2960,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       g.fillStyle = grad; g.fillRect(0, 0, W, H);
       e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
       var rand = seeded(seed);
-      var lit = [neon, neon, "#ffffff", neon, "#cfe4ff", neon];
+      /* 窗光/霓虹描邊只畫亮度遮罩（glow 白、map 深色），實際紅綠漲跌色
+         由每棟的 aNeon 實例屬性在 shader 裡染色，建築本體配色不動。 */
+      var lit = [1, 1, 0.55, 1, 0.7, 1]; // 1=霓虹窗，<1=較暗的白窗
       var cols = [6, 5, 7, 4, 9][variant] || 6, rows = [12, 14, 10, 8, 16][variant] || 12;
       var cw = W / cols, ch = H / rows;
       var litP = [0.3, 0.26, 0.2, 0.24, 0.16][variant] || 0.28;
@@ -2946,14 +2970,16 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var x = c * cw + (variant === 1 ? 3.5 : 2), y = r * ch + 2.5;
         var w = cw - (variant === 1 ? 7 : 4), h = ch - 5;
         if (variant === 2 && r % 4 === 3) { // 水平霓虹光帶樓層
-          g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(0, r * ch + ch / 2 - 2, W, 4); g.globalAlpha = 1;
-          e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(0, r * ch + ch / 2 - 2, W, 4); e.globalAlpha = 1;
+          g.fillStyle = "#1d1a33"; g.globalAlpha = 0.95; g.fillRect(0, r * ch + ch / 2 - 2, W, 4); g.globalAlpha = 1;
+          e.fillStyle = "#ffffff"; e.globalAlpha = 1; e.fillRect(0, r * ch + ch / 2 - 2, W, 4); e.globalAlpha = 1;
           continue;
         }
         if (rand() < litP) {
-          var col = lit[Math.floor(rand() * lit.length)];
-          g.fillStyle = col; g.globalAlpha = 0.55 + rand() * 0.4; g.fillRect(x, y, w, h); g.globalAlpha = 1;
-          e.fillStyle = col; e.globalAlpha = 0.6 + rand() * 0.4; e.fillRect(x, y, w, h); e.globalAlpha = 1;
+          var litK = lit[Math.floor(rand() * lit.length)];
+          g.fillStyle = litK < 1 ? "#3a3658" : "#1d1a33";
+          g.globalAlpha = 0.55 + rand() * 0.4; g.fillRect(x, y, w, h); g.globalAlpha = 1;
+          e.fillStyle = "#ffffff";
+          e.globalAlpha = (0.6 + rand() * 0.4) * litK; e.fillRect(x, y, w, h); e.globalAlpha = 1;
         } else {
           g.fillStyle = "rgba(140,160,255,0.10)"; g.fillRect(x, y, w, h);
         }
@@ -2961,18 +2987,18 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       g.fillStyle = "rgba(0,0,0,0.35)";
       for (var r2 = 0; r2 <= rows; r2++) g.fillRect(0, r2 * ch - 0.5, W, 1);
       if (variant === 4) { // 稀疏小窗 + 一條側邊霓虹柱
-        g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(W - 7, 0, 5, H); g.globalAlpha = 1;
-        e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(W - 7, 0, 5, H); e.globalAlpha = 1;
+        g.fillStyle = "#1d1a33"; g.globalAlpha = 0.95; g.fillRect(W - 7, 0, 5, H); g.globalAlpha = 1;
+        e.fillStyle = "#ffffff"; e.globalAlpha = 1; e.fillRect(W - 7, 0, 5, H); e.globalAlpha = 1;
       }
       if (variant === 1) { // 直向霓虹柱
-        g.fillStyle = neon; g.globalAlpha = 1; g.fillRect(W / 2 - 2, 0, 4, H); g.globalAlpha = 1;
-        e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(W / 2 - 2, 0, 4, H); e.globalAlpha = 1;
+        g.fillStyle = "#1d1a33"; g.globalAlpha = 1; g.fillRect(W / 2 - 2, 0, 4, H); g.globalAlpha = 1;
+        e.fillStyle = "#ffffff"; e.globalAlpha = 1; e.fillRect(W / 2 - 2, 0, 4, H); e.globalAlpha = 1;
       }
-      /* 每面立面都有霓虹描邊：頂線 + 左角直線，藍紫青粉一眼看得出 */
-      g.fillStyle = neon; g.globalAlpha = 0.95; g.fillRect(0, 0, W, 3); g.globalAlpha = 1;
-      e.fillStyle = neon; e.globalAlpha = 1; e.fillRect(0, 0, W, 3); e.globalAlpha = 1;
-      g.fillStyle = neon; g.globalAlpha = 0.85; g.fillRect(0, 0, 3, H); g.globalAlpha = 1;
-      e.fillStyle = neon; e.globalAlpha = 0.95; e.fillRect(0, 0, 3, H); e.globalAlpha = 1;
+      /* 每面立面都有霓虹描邊：頂線 + 左角直線，顏色跟該棟漲跌走 */
+      g.fillStyle = "#1d1a33"; g.globalAlpha = 0.95; g.fillRect(0, 0, W, 3); g.globalAlpha = 1;
+      e.fillStyle = "#ffffff"; e.globalAlpha = 1; e.fillRect(0, 0, W, 3); e.globalAlpha = 1;
+      g.fillStyle = "#1d1a33"; g.globalAlpha = 0.85; g.fillRect(0, 0, 3, H); g.globalAlpha = 1;
+      e.fillStyle = "#ffffff"; e.globalAlpha = 0.95; e.fillRect(0, 0, 3, H); e.globalAlpha = 1;
       return { map: map, glow: glow };
     }
     function signTexture(text, neon) {
@@ -3149,14 +3175,15 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     scene.add(ambientLight);
     // 街區色光改由材質/霓虹本身呈現，不加點光源（手機與軟體渲染效能）
 
-    // Bloom 讓霓虹真的發光；失敗就退回一般渲染
+    // Bloom 螢光光暈：漲跌幅越大霓虹越亮，過門檻就發光；軟體渲染關閉，
+    // 慢裝置由 FPS 看門狗自動關，失敗退回一般渲染（顏色深淺仍在）
     var composer = null, bloomPass = null;
     try {
-      throw new Error("bloom off for clarity/perf");
+      if (lowPowerGL) throw new Error("bloom off on software GL");
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth / 3, window.innerHeight / 3), 0.26, 0.5, 0.85);
+        new THREE.Vector2(window.innerWidth / 3, window.innerHeight / 3), 0.55, 0.55, 0.72);
       composer.addPass(bloomPass);
       composer.addPass(new THREE.OutputPass());
     } catch (e) { composer = null; bloomPass = null; }
@@ -3276,9 +3303,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         roughness: 0.32, metalness: 0.55
       });
       mat.onBeforeCompile = function (shader) {
-        shader.vertexShader = shader.vertexShader.replace(
+        shader.vertexShader = "attribute vec3 aNeon;\nvarying vec3 vNeon;\n" +
+          shader.vertexShader.replace(
           "#include <uv_vertex>",
-          "#include <uv_vertex>\n" +
+          "#include <uv_vertex>\n  vNeon = aNeon;\n" +
           "#ifdef USE_INSTANCING\n" +
           "  float _sx = length(instanceMatrix[0].xyz);\n" +
           "  float _sy = length(instanceMatrix[1].xyz);\n" +
@@ -3287,8 +3315,12 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           "  #ifdef USE_MAP\n    vMapUv = vMapUv * _uvScale;\n  #endif\n" +
           "  #ifdef USE_EMISSIVEMAP\n    vEmissiveMapUv = vEmissiveMapUv * _uvScale;\n  #endif\n" +
           "#endif\n");
+        shader.fragmentShader = "varying vec3 vNeon;\n" +
+          shader.fragmentShader.replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vNeon;\n");
       };
-      mat.customProgramCacheKey = function () { return "facadeUV"; };
+      mat.customProgramCacheKey = function () { return "facadeNeonUV"; };
       return mat;
     }
     var facadeMats = {};
@@ -3380,11 +3412,23 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       Object.keys(dirtyMeshes).forEach(function (k) {
         dirtyMeshes[k].instanceMatrix.needsUpdate = true;
         if (dirtyMeshes[k].instanceColor) dirtyMeshes[k].instanceColor.needsUpdate = true;
+        var aNeon = dirtyMeshes[k].geometry.attributes.aNeon;
+        if (aNeon) aNeon.needsUpdate = true;
       });
       dirtyMeshes = {};
     }
     function setPartColor(spec, color) {
       spec.mesh.setColorAt(spec.id, color);
+      dirtyMeshes[spec.key] = spec.mesh;
+    }
+    /* 立面窗光/描邊的漲跌霓虹色（aNeon 實例屬性，shader 染 emissive） */
+    function setFacadeNeon(spec, color, scale) {
+      var attr = spec.mesh.geometry.attributes.aNeon;
+      if (!attr) return;
+      var k = scale == null ? 1 : scale;
+      attr.array[spec.id * 3] = color.r * k;
+      attr.array[spec.id * 3 + 1] = color.g * k;
+      attr.array[spec.id * 3 + 2] = color.b * k;
       dirtyMeshes[spec.key] = spec.mesh;
     }
 
@@ -3467,7 +3511,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       var gridRow = Math.round((lot.z - d.cz) / (d.lot || LOT) + (d.rows - 1) / 2);
       var variant = Math.abs(gridCol * 2 + gridRow) % 5; // 立面相鄰不同
       var hScale = 0.84 + rand() * 0.34;
-      /* 霓虹線／燈：每棟輪換藍紫青粉，相鄰不同色，整區四色交錯 */
+      /* 霓虹線／燈初始色（applyData 立刻依漲跌改色）；立面 variant 仍相鄰不同 */
       var neonIdx = ((gridCol + gridRow * 2) % 4 + 4) % 4;
       var neonHex = NEON_PALETTE[neonIdx];
       var neon = new THREE.Color(neonHex);
@@ -3516,6 +3560,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                        color: new THREE.Color(0x171130) });
       var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 11.8 * bs, sz: 11.8 * bs });
       trim.color = neon.clone().multiplyScalar(1.65);
+      trim.neonScale = 1.12;
 
       var styles = STYLES[it.cat];
       var lmStyle = LANDMARK_STYLE[it.key];
@@ -3525,7 +3570,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       b.tgtH = buildingTargetHeight(it, b);
       b.curH = b.tgtH * 0.75;
       /* 建築語言配色：白石材古典 / 紫磚工業 / 玻璃藍 / 黑金 / 青藍 / 銀白未來 / 東方紫粉
-         （城市霓虹藍紫青粉，紅綠只留漲跌數字） */
+         （建築本體配色不動；霓虹燈跟漲跌紅綠、深淺亮度跟漲跌幅） */
       var FAMILY = {
         temple:[0xf2eaf8,0x3a6ea8], classical:[0xe9e2f4,0x6a4a8a], colonnade:[0xf5f0fa,0x3a6ea8],
         rotunda:[0xe8e4da,0x5a5aa8], dome:[0xdfe8f5,0x2e7ab8],
@@ -3614,6 +3659,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
                                      color: new THREE.Color(0xcfd8f2) });
         var dome = part("dome", { yMode: "body", y0: 0.64, hFrac: 0.36, sx: w * 1.16, sz: w * 1.16,
                                   color: neon.clone().lerp(new THREE.Color(0xffffff), 0.45) });
+        dome.neonWhite = 0.35; dome.neonScale = 0.6; b.neonSpecs.push(dome);
         var bc2 = part("beacon", { yMode: "roof", y0: 0.4, sy: 0.95, sx: 0.95, sz: 0.95 });
         b.beaconSpecs.push(bc2);
         crownW = w * 0.6;
@@ -3671,6 +3717,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         body("cyl", { sx: w * 0.82, sz: w * 0.82, hFrac: 0.8 });
         var sph = part("sphere", { yMode: "body", y0: 0.78, hFrac: 0.24, sx: w * 1.14, sz: w * 1.14,
                                    color: neon.clone().lerp(new THREE.Color(0xffffff), 0.4) });
+        sph.neonWhite = 0.35; sph.neonScale = 0.6; b.neonSpecs.push(sph);
         neonPart("ring", { yMode: "body", y0: 0.89, sy: 2, sx: w * 1.16, sz: w * 1.16 });
         crownW = w * 0.55;
       } else if (style === "pagoda") { // 東方寶塔：逐層飛簷
@@ -3712,6 +3759,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var lampRoom = part("sphere", { yMode: "body", y0: 0.9, hFrac: 0.13,
           sx: w * 0.62, sz: w * 0.62,
           color: neon.clone().lerp(new THREE.Color(0xffffff), 0.55) });
+        lampRoom.neonWhite = 0.3; lampRoom.neonScale = 0.85; b.neonSpecs.push(lampRoom);
         roofPart("cone", { yMode: "body", y0: 1.0, hFrac: 0.09, sx: w * 0.7, sz: w * 0.7 });
         var bcL = part("beacon", { yMode: "roof", y0: 2.2, sy: 1.0, sx: 1.0, sz: 1.0 });
         b.beaconSpecs.push(bcL);
@@ -3744,8 +3792,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         body("cyl", { sx: w * 1.14, sz: w * 1.14, hFrac: 0.78 });
         part("colRing", { hFrac: 0.78, sx: w * 1.22, sz: w * 1.22,
                           color: new THREE.Color(0xd8e2f5) });
-        part("dome", { yMode: "body", y0: 0.62, hFrac: 0.38, sx: w * 1.18, sz: w * 1.18,
+        var rotDome = part("dome", { yMode: "body", y0: 0.62, hFrac: 0.38, sx: w * 1.18, sz: w * 1.18,
                        color: neon.clone().lerp(new THREE.Color(0xffffff), 0.5) });
+        rotDome.neonWhite = 0.35; rotDome.neonScale = 0.6; b.neonSpecs.push(rotDome);
         neonPart("ring", { yMode: "body", y0: 0.78, sy: 1.8, sx: w * 1.24, sz: w * 1.24 });
         crownW = w * 0.5;
       } else if (style === "tank") { // 儲槽群：寬基座 + 雙槽
@@ -3773,6 +3822,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         else { sp.x = -w / 2 - 0.16; sp.sx = 0.18; sp.sz = signW2; }
         var signSpec = part("neonBox", sp);
         signSpec.isSign = true;
+        signSpec.neonScale = landmark ? 1.3 : 1.08;
+        b.neonSpecs.push(signSpec); // 立面招牌也是霓虹燈，跟漲跌走
         b.signSpec = signSpec;
       }
       // 屋頂道具（隨機一種，增加多樣性）
@@ -3822,6 +3873,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
 
     /* 靜態街道家具規格（樹、路燈、長椅）也走同一套實例化 */
     var staticSpecs = [];
+    var lampBulbSpecs = []; // 路燈/樹燈跟全城平均漲跌走（applyData 改色）
     function staticPart(key, x, y, z, sx, sy, sz, color, ry) {
       var spec = { key: key, building: null, x: x, z: z, yMode: "static", y0: y,
                    sx: sx, sy: sy, sz: sz, hFrac: null, ry: ry || 0, rx: 0, rz: 0, color: color };
@@ -3865,26 +3917,30 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       pad.rotation.x = -Math.PI / 2; pad.position.set(d.cx, 0.06, d.cz);
       scene.add(pad);
       var neon = new THREE.Color(d.neon).multiplyScalar(1.55);
-      flatBox(w, 0.55, d.cx, d.cz - dep / 2, neon, 0.9);
-      flatBox(w, 0.55, d.cx, d.cz + dep / 2, neon, 0.9);
-      flatBox(0.55, dep, d.cx - w / 2, d.cz, neon, 0.9);
-      flatBox(0.55, dep, d.cx + w / 2, d.cz, neon, 0.9);
+      var borders = [
+        flatBox(w, 0.55, d.cx, d.cz - dep / 2, neon, 0.9),
+        flatBox(w, 0.55, d.cx, d.cz + dep / 2, neon, 0.9),
+        flatBox(0.55, dep, d.cx - w / 2, d.cz, neon, 0.9),
+        flatBox(0.55, dep, d.cx + w / 2, d.cz, neon, 0.9)
+      ]; // 街區霓虹邊框跟該區平均漲跌走（applyData 改色）
       var signW = cat === "stocks" ? 30 : 22;
       var sign = new THREE.Sprite(new THREE.SpriteMaterial({
         map: signTexture(districtLabel(cat), d.neon), transparent: true, depthWrite: false }));
       sign.scale.set(signW, signW / 4, 1);
       sign.position.set(d.cx, 6, d.cz + dep / 2 + 6);
       scene.add(sign);
-      districtSigns[cat] = { sprite: sign, neon: d.neon, label: districtLabel(cat) };
+      districtSigns[cat] = { sprite: sign, neon: d.neon, label: districtLabel(cat),
+                             borders: borders, avgPct: 0, signBucket: "" };
     });
-    // 大道車道霓虹線（環股票市中心）
+    // 大道車道霓虹線（環股票市中心）：跟全城平均漲跌走（applyData 改色）
+    var avenueNeonMats = [];
     [-120.5, 120.5].forEach(function (x) {
-      flatBox(0.5, 232, x - 3.2, 6, new THREE.Color("#38bdf8").multiplyScalar(1.2), 0.5);
-      flatBox(0.5, 232, x + 3.2, 6, new THREE.Color("#ff2e88").multiplyScalar(1.2), 0.5);
+      avenueNeonMats.push(flatBox(0.5, 232, x - 3.2, 6, new THREE.Color("#38bdf8").multiplyScalar(1.2), 0.5).material);
+      avenueNeonMats.push(flatBox(0.5, 232, x + 3.2, 6, new THREE.Color("#ff2e88").multiplyScalar(1.2), 0.5).material);
     });
     [-104, 116].forEach(function (z) {
-      flatBox(252, 0.5, 0, z - 3.2, new THREE.Color("#a855f7").multiplyScalar(1.2), 0.45);
-      flatBox(252, 0.5, 0, z + 3.2, new THREE.Color("#e879f9").multiplyScalar(1.2), 0.45);
+      avenueNeonMats.push(flatBox(252, 0.5, 0, z - 3.2, new THREE.Color("#a855f7").multiplyScalar(1.2), 0.45).material);
+      avenueNeonMats.push(flatBox(252, 0.5, 0, z + 3.2, new THREE.Color("#e879f9").multiplyScalar(1.2), 0.45).material);
     });
     // 運河（西側大道旁）+ 三座橋
     var canal = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 238), MATS.water);
@@ -4011,14 +4067,14 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           new THREE.Color().setHSL(0.52 + rand() * 0.1, 0.6, 0.16 + rand() * 0.08));
       }
       if (rand() < 0.5) {
-        staticPart("lampBulb", x, 6.1 * sc, z, 0.42, 0.42, 0.42,
-          new THREE.Color("#22d3ee").multiplyScalar(1.5));
+        lampBulbSpecs.push(staticPart("lampBulb", x, 6.1 * sc, z, 0.42, 0.42, 0.42,
+          new THREE.Color("#22d3ee").multiplyScalar(1.5)));
       }
     });
     lampSpots.forEach(function (s, i) {
       staticPart("lampPole", s[0], 3.1, s[1], 0.34, 6.2, 0.34, new THREE.Color(0x4a4176));
-      staticPart("lampBulb", s[0], 6.5, s[1], 0.95, 0.95, 0.95,
-        new THREE.Color(NEON_PALETTE[i % 4]).multiplyScalar(1.8));
+      lampBulbSpecs.push(staticPart("lampBulb", s[0], 6.5, s[1], 0.95, 0.95, 0.95,
+        new THREE.Color(NEON_PALETTE[i % 4]).multiplyScalar(1.8)));
     });
     benchSpots.forEach(function (s) {
       staticPart("bench", s[0], 0.1, s[1], 1, 1, 1, new THREE.Color(0x4a3a66), s[2]);
@@ -4031,7 +4087,18 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       partSpecs.forEach(function (spec) { counts[spec.key] = (counts[spec.key] || 0) + 1; });
       Object.keys(counts).forEach(function (key) {
         var def = partDefs[key];
-        var mesh = new THREE.InstancedMesh(def.geo, def.mat, counts[key]);
+        var geo = def.geo;
+        if (key.indexOf("body:") === 0) {
+          geo = def.geo.clone(); // aNeon 是 per-instance，不能掛在共用幾何上
+          var neonArr = new Float32Array(counts[key] * 3);
+          for (var ni2 = 0; ni2 < counts[key]; ni2++) {
+            neonArr[ni2 * 3] = 0.42; neonArr[ni2 * 3 + 1] = 0.36; neonArr[ni2 * 3 + 2] = 0.75;
+          }
+          var neonAttr = new THREE.InstancedBufferAttribute(neonArr, 3);
+          neonAttr.setUsage(THREE.DynamicDrawUsage);
+          geo.setAttribute("aNeon", neonAttr);
+        }
+        var mesh = new THREE.InstancedMesh(geo, def.mat, counts[key]);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
         scene.add(mesh);
@@ -6759,27 +6826,47 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     setTimeout(ensureBoardHistory, 1200);
 
     /* ---------- 資料 → 城市 ---------- */
-    var _col = new THREE.Color();
+    var _col = new THREE.Color(), _neonCol = new THREE.Color(),
+        _specCol = new THREE.Color(), _dimNeon = new THREE.Color(0x2a2a4a);
     var busyDistrict = "stocks"; // 🎪 市集燈串掛在成交最熱鬧的街區
     function applyData() {
       var favFocus = activeCat === "favs";
+      var citySum = 0, cityN = 0, districtSum = {}, districtN = {};
       items.forEach(function (it) {
         var b = buildings[it.key];
         if (!b) return;
         b.tgtH = buildingTargetHeight(it, b);
-        if (favFocus && !isFav(it.key)) _col.set(0x23233d);
-        else if (favFocus) _col.set(0xffd166).multiplyScalar(1.15);
-        else _col.set(it.pct > 0.0001 ? upColor() : it.pct < -0.0001 ? downColor() : "#a78bfa").multiplyScalar(1.55); // 冠冕/信標跟紅綠漲跌切換：紅漲綠跌或綠漲紅跌，平盤紫
-        b.crownSpecs.forEach(function (spec) { setPartColor(spec, _col); });
-        b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         var dim = it.price == null || (favFocus && !isFav(it.key));
+        if (it.price != null && isFinite(it.pct)) {
+          citySum += it.pct; cityN++;
+          districtSum[it.cat] = (districtSum[it.cat] || 0) + it.pct;
+          districtN[it.cat] = (districtN[it.cat] || 0) + 1;
+        }
+        /* 整棟霓虹燈跟漲跌走：霓虹線/招牌/冠冕/信標/穹頂/立面窗光描邊全改，
+           方向紅綠跟切換按鈕，深淺亮度跟漲跌幅（neonColorFor）。每次刷新、
+           每次切紅漲綠跌⇄綠漲紅跌都重算，不再留固定藍紫青粉。 */
+        neonColorFor(it.pct, _neonCol);
+        if (dim) _neonCol.copy(_dimNeon);
+        _specCol.copy(_neonCol).multiplyScalar(dim ? 1 : 1.18);
+        b.crownSpecs.forEach(function (spec) { setPartColor(spec, _specCol); });
+        b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _specCol); });
+        b.neonSpecs.forEach(function (spec) {
+          _specCol.copy(_neonCol);
+          if (spec.neonWhite && !dim) {
+            _specCol.r += (1 - _specCol.r) * spec.neonWhite;
+            _specCol.g += (1 - _specCol.g) * spec.neonWhite;
+            _specCol.b += (1 - _specCol.b) * spec.neonWhite;
+          }
+          _specCol.multiplyScalar(spec.neonScale || 1);
+          setPartColor(spec, _specCol);
+        });
+        b.bodySpecs.forEach(function (spec) {
+          setFacadeNeon(spec, _neonCol, dim ? 1 : 0.92);
+        });
         if (b.dimmed !== dim) {
           b.dimmed = dim;
           b.bodySpecs.forEach(function (spec) {
             setPartColor(spec, dim ? _col.set(0x2c2c44) : b.bodyColor);
-          });
-          b.neonSpecs.forEach(function (spec) {
-            setPartColor(spec, dim ? _col.set(0x333355) : b.neonColor);
           });
         }
         var showRubble = it.pct <= -0.8;
@@ -6794,6 +6881,37 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
               dirtyMeshes[spec.key] = spec.mesh;
             }
           });
+        }
+      });
+      /* 街區霓虹邊框/招牌跟該區平均漲跌；路燈/大道霓虹線跟全城平均。
+         平均漲跌幅小，放大 3 倍算深淺才看得出差別。 */
+      var cityAvg = cityN ? citySum / cityN : 0;
+      neonColorFor(cityAvg * 3, _neonCol);
+      lampBulbSpecs.forEach(function (spec) {
+        _specCol.copy(_neonCol).multiplyScalar(0.8);
+        setPartColor(spec, _specCol);
+      });
+      avenueNeonMats.forEach(function (m) {
+        m.color.copy(_neonCol).multiplyScalar(0.55);
+      });
+      Object.keys(DISTRICTS).forEach(function (cat) {
+        var entry = districtSigns[cat];
+        if (!entry) return;
+        var avg = districtN[cat] ? districtSum[cat] / districtN[cat] : 0;
+        entry.avgPct = avg;
+        neonColorFor(avg * 3, _neonCol);
+        entry.borders.forEach(function (m) {
+          m.material.color.copy(_neonCol).multiplyScalar(0.9);
+        });
+        var bucket = convention + ":" + Math.round(Math.max(-8, Math.min(8, avg * 3)) * 2) +
+          ":" + districtLabel(cat);
+        if (entry.signBucket !== bucket) {
+          entry.signBucket = bucket;
+          entry.label = districtLabel(cat);
+          var oldSign = entry.sprite.material.map;
+          entry.sprite.material.map = signTexture(entry.label, pctColor(avg));
+          entry.sprite.material.needsUpdate = true;
+          if (oldSign) oldSign.dispose();
         }
       });
       Object.keys(DISTRICTS).forEach(function (cat) {
@@ -7004,7 +7122,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var pctText = it2.price == null ? "···" : fmtPct(it2.pct);
         if (slot.pctEl.textContent !== pctText) slot.pctEl.textContent = pctText;
         slot.pctEl.style.color = pctColor(it2.pct);
-        var neon = DISTRICTS[it2.cat].neon;
+        var neon = it2.price == null ? "#55557a" : pctColor(it2.pct);
         slot.el.style.borderColor = isSel ? "#ffffff"
           : c2.fav ? "rgba(255,209,102,.98)"
           : c2.b.landmark ? "rgba(255,214,120,.95)" : neon;
@@ -7667,9 +7785,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (b) {
         selRing.visible = true;
         selRing.position.set(b.x, 0.5, b.z);
-        selRing.material.color.set(b.neonHex || DISTRICTS[it.cat].neon).multiplyScalar(1.8);
+        selRing.material.color.copy(neonColorFor(it.pct, _neonCol)).multiplyScalar(1.1);
         var old = selSign.material.map;
-        selSign.material.map = signTexture(it.sym, b.neonHex || DISTRICTS[it.cat].neon);
+        selSign.material.map = signTexture(it.sym, pctColor(it.pct));
         selSign.material.needsUpdate = true;
         if (old) old.dispose();
         selSign.position.set(b.x, b.curH + 8.5, b.z);
@@ -8088,6 +8206,9 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
     }
     window.__city = {
       applyData: applyData,
+      neonColorFor: neonColorFor,
+      neonIntensity: neonIntensity,
+      convention: function () { return convention; },
       atmoChanged: function () { drawMoonTexture(); }
     };
     /* ================= 真 K 線 =================
@@ -9279,7 +9400,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       return {
         top: top, horizon: horizon, cloudColor: cloudColor,
         fogNear: fogNear, fogFar: fogFar,
-        bloom: 0.26 + Math.max(0, s - 45) / 55 * 0.13 - dayF * 0.05,
+        bloom: 0.44 + Math.max(0, s - 45) / 55 * 0.24 - dayF * 0.08,
         hemi: (0.52 + dayF * 0.55) * (1 - fearF * 0.34 + greedF * 0.3),
         ambient: (0.42 + dayF * 0.34) * (1 - fearF * 0.3 + greedF * 0.28),
         moon: 0.22 + atmo.moonIllum * 1.0 * (1 - dayF * 0.72) * (1 - cloud / 160),
