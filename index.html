@@ -732,6 +732,11 @@
         overflow: hidden; text-overflow: ellipsis;
       }
       .bz-chartChips button:first-child { flex-grow: 1.7; }
+      .bz-rangeChips button:first-child { flex-grow: 1; }
+      .bz-rangeChips button[aria-pressed="true"] {
+        background: rgba(14,116,144,.9); border-color: #67e8f9;
+        box-shadow: 0 0 12px rgba(103,232,249,.5);
+      }
       .bz-chartChips button[aria-pressed="true"] {
         background: rgba(124,58,237,.85); border-color: #c084fc; color: #fff;
         box-shadow: 0 0 12px rgba(192,132,252,.5);
@@ -1305,9 +1310,11 @@
         boardUpDown: "漲 {up} · 跌 {down}", boardBest: "最強",
         boardRsiNote: "RSI(14)：快照收盤序列＋最新價",
         boardHistTitle: "歷史走勢", boardHistFng: "恐懼貪婪 · 近30天",
-        boardHist30d: "近30天", boardHist1m: "近1月",
+        boardHist30d: "近30天", boardHist90d: "近90天", boardHist180d: "近180天",
+        boardHist1y: "近1年", boardHist1m: "近1月",
+        boardHistActual: "實際 {d} 天",
         boardHistLoading: "歷史資料載入中…", boardHistNone: "歷史來源暫時連不上，先顯示其他指標",
-        boardHistSnapshot: "快照收盤序列", boardHistLive: "近1月收盤",
+        boardHistSnapshot: "快照收盤序列", boardHistLive: "日收盤走勢",
         boardHistChange: "區間 {pct}",
         parkBtn: "🎢遊樂園", parkBtnAria: "前往行情遊樂園", parkTitle: "🎢 行情遊樂園",
         parkClose: "關閉遊樂園說明",
@@ -1485,9 +1492,11 @@
         boardUpDown: "{up} up · {down} down", boardBest: "Best",
         boardRsiNote: "RSI(14): snapshot closes + latest price",
         boardHistTitle: "History", boardHistFng: "Fear & Greed · 30 days",
-        boardHist30d: "30 days", boardHist1m: "1 month",
+        boardHist30d: "30D", boardHist90d: "90D", boardHist180d: "180D",
+        boardHist1y: "1Y", boardHist1m: "1 month",
+        boardHistActual: "actual {d}d",
         boardHistLoading: "Loading history…", boardHistNone: "History source unreachable for now — try another indicator",
-        boardHistSnapshot: "Snapshot close series", boardHistLive: "1-month closes",
+        boardHistSnapshot: "Snapshot close series", boardHistLive: "Daily closes",
         boardHistChange: "Range {pct}",
         parkBtn: "🎢Park", parkBtnAria: "Go to Market Park", parkTitle: "🎢 Market Park",
         parkClose: "Close park info",
@@ -2732,8 +2741,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (window.__city && window.__city.atmoChanged) window.__city.atmoChanged();
     }
     function fetchSentiment() {
-      /* 近 30 天恐懼貪婪歷史：大看板走勢小圖與點開走勢圖用 */
-      return fetchJSON("https://api.alternative.me/fng/?limit=30", 9000).then(function (d) {
+      /* 近 365 天恐懼貪婪歷史：大看板小圖切近30天，點開走勢圖可切 30/90/180天/1年 */
+      return fetchJSON("https://api.alternative.me/fng/?limit=365", 9000).then(function (d) {
         var rows = (d && d.data) || [];
         if (!rows.length) throw new Error("fng empty");
         atmo.fngHistory = rows.map(function (r) {
@@ -3363,7 +3372,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           var tint = new THREE.Color().setHSL(0.52 + rand() * 0.4, 0.32, 0.62 + rand() * 0.3);
           return tint.lerp(new THREE.Color(1, 1, 1), 0.45 + rand() * 0.4);
         })(),
-        neonColor: neon.clone().multiplyScalar(0.3 + rand() * 0.26),
+        neonColor: neon.clone().multiplyScalar(1.15 + rand() * 0.5),
         roofColor: new THREE.Color().setHSL(0.52 + rand() * 0.4, 0.3 + rand() * 0.3, 0.1 + rand() * 0.14)
       };
       buildings[it.key] = b;
@@ -3396,7 +3405,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       part("podium", { yMode: "base", y0: 0, sy: 1.0, sx: 11.7 * bs, sz: 11.7 * bs,
                        color: new THREE.Color(0x171130) });
       var trim = neonPart("trim", { yMode: "base", y0: 0.92, sy: 1.1, sx: 11.8 * bs, sz: 11.8 * bs });
-      trim.color = neon.clone().multiplyScalar(0.4);
+      trim.color = neon.clone().multiplyScalar(1.25);
 
       var styles = STYLES[it.cat];
       var lmStyle = LANDMARK_STYLE[it.key];
@@ -3647,7 +3656,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var side = Math.floor(rand() * 4);
         var signW2 = (landmark ? 6.2 : 3.4 + rand() * 2.0) * bs;
         var sp = { yMode: "body", y0: 0.55 + rand() * 0.34, sy: landmark ? 1.5 : 1.05,
-                   color: signCol.multiplyScalar(landmark ? 1.25 : 0.8) };
+                   color: signCol.multiplyScalar(landmark ? 1.7 : 1.35) };
         if (side === 0) { sp.z = depth / 2 + 0.16; sp.sx = signW2; sp.sz = 0.18; }
         else if (side === 1) { sp.z = -depth / 2 - 0.16; sp.sx = signW2; sp.sz = 0.18; }
         else if (side === 2) { sp.x = w / 2 + 0.16; sp.sx = 0.18; sp.sz = signW2; }
@@ -5493,13 +5502,36 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       g.fillText(label, x + w / 2, y + 1);
     }
 
-    /* ---- 歷史走勢資料：恐懼貪婪近30天（Alternative.me）＋
-       VIX/SPX/BTC/黃金近1月收盤（既有 K 線來源），失敗退快照收盤序列 ---- */
+    /* ---- 歷史走勢資料：恐懼貪婪近365天（Alternative.me）＋
+       VIX/SPX/BTC/黃金近1年日收盤（既有 K 線來源），失敗退快照收盤序列；
+       顯示期間 30/90/180天/1年 只切片，不重抓 ---- */
     /* 歷史快照備援（2026-12-22 抓取）：恐懼貪婪 Alternative.me 近30天、VIX CBOE 收盤；即時來源連上後自動取代 */
     var BOARD_HIST_SNAPSHOT = { FNG: [[1795392000000, 11], [1795478400000, 11], [1795564800000, 13], [1795651200000, 11], [1795737600000, 12], [1795824000000, 10], [1795910400000, 11], [1795996800000, 19], [1796083200000, 12], [1796169600000, 12], [1796256000000, 13], [1796342400000, 6], [1796428800000, 9], [1796515200000, 8], [1796601600000, 6], [1796688000000, 7], [1796774400000, 5], [1796860800000, 5], [1796947200000, 5], [1797033600000, 7], [1797120000000, 7], [1797206400000, 6], [1797292800000, 5], [1797379200000, 6], [1797465600000, 8], [1797552000000, 10], [1797638400000, 12], [1797724800000, 13], [1797811200000, 14], [1797897600000, 12]],
       VIX: [[1795132800000, 35.89], [1795392000000, 26.62], [1795478400000, 26.36], [1795564800000, 28.29], [1795651200000, 26.8], [1795737600000, 23.76], [1795996800000, 21.85], [1796083200000, 19.08], [1796169600000, 18.21], [1796256000000, 18.46], [1796342400000, 21.67], [1796601600000, 23.26], [1796688000000, 21.83], [1796774400000, 20.73], [1796860800000, 26.23], [1796947200000, 23.25], [1797206400000, 24.61], [1797292800000, 25.4], [1797379200000, 23.77], [1797465600000, 20.38], [1797552000000, 17.39], [1797811200000, 17.0]] };
     var BOARD_CHART_KEYS = ["FNG", "VIX", "SPX", "BTC", "XAUUSD"];
-    var boardHistCache = {}; // key -> {state, points:[{t,v}]}
+    var BOARD_HIST_RANGES = [30, 90, 180, 365];
+    var boardHistRange = 90; // 點開走勢圖預設近90天，可切 30/90/180天/1年
+    var boardHistCache = {}; // key -> {state, points:[{t,v}]}（一次抓滿一年，切片顯示）
+    function boardRangeLabel(days) {
+      return t(days >= 365 ? "boardHist1y" : days >= 180 ? "boardHist180d"
+        : days >= 90 ? "boardHist90d" : "boardHist30d");
+    }
+    function boardSlicePoints(points, days) {
+      if (!points || points.length < 2) return points || [];
+      var last = points[points.length - 1];
+      if (!last.t) return points.slice();
+      var cutoff = last.t - days * 86400000;
+      var out = points.filter(function (pt) { return pt.t && pt.t >= cutoff; });
+      return out.length >= 2 ? out : points.slice(-2);
+    }
+    /* 來源資料不足所選期間（離線快照備援）時，標籤誠實顯示實際天數 */
+    function boardRangeText(days, points) {
+      if (points && points.length >= 2 && points[0].t && points[points.length - 1].t) {
+        var span = (points[points.length - 1].t - points[0].t) / 86400000;
+        if (span < days - 7) return t("boardHistActual", { d: Math.max(1, Math.round(span)) });
+      }
+      return boardRangeLabel(days);
+    }
     function ensureBoardHistory() {
       ["VIX", "SPX", "BTC", "XAUUSD"].forEach(function (k) {
         var entry = boardHistCache[k];
@@ -5507,7 +5539,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         var it = byKey[k];
         if (!it || typeof fetchTfBars !== "function") return;
         boardHistCache[k] = { state: "loading", points: null };
-        fetchTfBars(it, "daily").then(function (bars) {
+        fetchTfBars(it, "daily", 370).then(function (bars) {
           var pts = (bars || []).map(function (b) { return { t: b.t, v: b.c }; })
             .filter(function (pt) { return isFinite(pt.v) && pt.v > 0; });
           if (pts.length < 2) throw new Error("board hist empty");
@@ -5525,14 +5557,17 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       if (h) return h[h.length - 1].v;
       return BOARD_HIST_SNAPSHOT.FNG[BOARD_HIST_SNAPSHOT.FNG.length - 1][1];
     }
-    function boardSeries(key) {
+    function boardSeries(key, days) {
+      days = days || boardHistRange;
       if (key === "FNG") {
+        var fngPts = boardSlicePoints(
+          (atmo.fngHistory || []).length >= 2 ? atmo.fngHistory
+            : BOARD_HIST_SNAPSHOT.FNG.map(function (pt) { return { t: pt[0], v: pt[1] }; }), days);
         return {
-          key: key, label: t("boardHistFng"), color: "#f472b6",
-          points: ((atmo.fngHistory || []).length >= 2 ? atmo.fngHistory
-            : BOARD_HIST_SNAPSHOT.FNG.map(function (pt) { return { t: pt[0], v: pt[1] }; })).slice(),
+          key: key, label: t("boardFng") + " · " + boardRangeText(days, fngPts), color: "#f472b6",
+          points: fngPts,
           thresholds: [25, 75],
-          source: "Alternative.me · " + t("boardHist30d") +
+          source: "Alternative.me · " + boardRangeText(days, fngPts) +
             ((atmo.fngHistory || []).length >= 2 ? "" : " · " + t("boardHistSnapshot") + " 2026-12-22"),
           fmt: function (v) { return String(Math.round(v)); }
         };
@@ -5551,12 +5586,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         source = t("boardHistSnapshot");
       }
       if (points && it && it.price != null) points.push({ t: Date.now(), v: it.price });
+      points = boardSlicePoints(points || [], days);
       return {
         key: key,
-        label: (it ? it.sym + " " + itemName(it) : key) + " · " + t("boardHist1m"),
+        label: (it ? it.sym + " " + itemName(it) : key) + " · " + boardRangeText(days, points),
         color: key === "VIX" ? "#38bdf8" : key === "BTC" ? "#e879f9"
           : key === "XAUUSD" ? "#f472b6" : "#22d3ee",
-        points: points || [],
+        points: points,
         thresholds: key === "VIX" ? [boardSettings.vixAlert] : [],
         source: source,
         fmt: function (v) { return fmtPrice(v); }
@@ -5687,7 +5723,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         /* 恐懼貪婪近30天走勢小圖（25/75 門檻虛線） */
         g.textAlign = "left"; g.font = "800 27px " + BF; g.fillStyle = "#8fc7ee";
         g.fillText(t("boardHistFng"), 72, top + 408);
-        bSpark(g, boardSeries("FNG").points, 72, top + 422, 468, 56, "#f472b6", [25, 75]);
+        bSpark(g, boardSeries("FNG", 30).points, 72, top + 422, 468, 56, "#f472b6", [25, 75]);
         /* 中：關鍵統計 */
         bPanel(g, 600, top, 540, bottom - top);
         var vix = byKey.VIX;
@@ -5727,7 +5763,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         /* VIX 近1月走勢小圖（警示門檻虛線） */
         g.textAlign = "left"; g.font = "800 27px " + BF; g.fillStyle = "#8fc7ee";
         g.fillText("VIX · " + t("boardHist1m"), 636, top + 204);
-        bSpark(g, boardSeries("VIX").points, 636, top + 218, 468, 84, "#38bdf8",
+        bSpark(g, boardSeries("VIX", 30).points, 636, top + 218, 468, 84, "#38bdf8",
           [boardSettings.vixAlert]);
         /* 右：主要品種＋RSI */
         bPanel(g, 1164, top, 848, bottom - top);
@@ -6281,7 +6317,12 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         return '<button type="button" data-bz-chart="' + k + '" aria-pressed="' +
           (k === boardChartKey ? "true" : "false") + '">' + bzEsc(label) + "</button>";
       }).join("");
+      var rangeChips = BOARD_HIST_RANGES.map(function (d) {
+        return '<button type="button" data-bz-range="' + d + '" aria-pressed="' +
+          (d === boardHistRange ? "true" : "false") + '">' + bzEsc(boardRangeLabel(d)) + "</button>";
+      }).join("");
       return '<div class="bz-chartChips" role="group" aria-label="' + bzEsc(t("boardHistTitle")) + '">' + chips + "</div>" +
+        '<div class="bz-chartChips bz-rangeChips" role="group" aria-label="' + bzEsc(t("boardHistTitle")) + '">' + rangeChips + "</div>" +
         '<div class="bz-chartHead"><span class="bz-chartLabel">' + bzEsc(series.label) + "</span>" +
         (last != null ? '<span class="bz-chartLast" style="color:' + series.color + '">' +
           bzEsc(series.fmt(last)) + "</span>" : "") +
@@ -6356,7 +6397,8 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       function dateLabel(pt) {
         if (!pt.t) return "";
         var d = new Date(pt.t);
-        return (d.getMonth() + 1) + "/" + d.getDate();
+        var md = (d.getMonth() + 1) + "/" + d.getDate();
+        return boardHistRange > 90 ? d.getFullYear() + "/" + md : md;
       }
       g.fillStyle = "#8fa3c8"; g.font = "700 12px " + BF;
       g.textAlign = "left"; g.fillText(dateLabel(pts[0]), L, H - 14);
@@ -6514,6 +6556,13 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
           renderBoardZoom();
         });
       });
+      body.querySelectorAll("[data-bz-range]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          boardHistRange = Number(el.getAttribute("data-bz-range")) || 90;
+          ensureBoardHistory();
+          renderBoardZoom();
+        });
+      });
       body.scrollTop = scroll;
     }
     function openBoardZoom() {
@@ -6610,7 +6659,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
         b.tgtH = buildingTargetHeight(it, b);
         if (favFocus && !isFav(it.key)) _col.set(0x23233d);
         else if (favFocus) _col.set(0xffd166).multiplyScalar(1.15);
-        else _col.set(it.pct > 0.0001 ? "#ff5ea3" : it.pct < -0.0001 ? "#22d3ee" : "#a78bfa").multiplyScalar(0.72); // 冠冕霓虹漲粉跌青，紅綠只留漲跌數字
+        else _col.set(it.pct > 0.0001 ? "#ff5ea3" : it.pct < -0.0001 ? "#22d3ee" : "#a78bfa").multiplyScalar(1.55); // 冠冕霓虹漲粉跌青，紅綠只留漲跌數字
         b.crownSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         b.beaconSpecs.forEach(function (spec) { setPartColor(spec, _col); });
         var dim = it.price == null || (favFocus && !isFav(it.key));
@@ -6921,10 +6970,10 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
       });
       return out;
     }
-    function fetchTfBars(it, group) {
+    function fetchTfBars(it, group, days) {
       if (it.cat === "crypto" && it.binance) {
         var interval = group === "intra" ? "5m" : "1d";
-        var limit = group === "intra" ? 220 : 45;
+        var limit = group === "intra" ? 220 : (days || 45);
         return fetchJSON("https://data-api.binance.vision/api/v3/klines?symbol=" +
           encodeURIComponent(it.binance) + "&interval=" + interval + "&limit=" + limit, 12000)
           .then(function (arr) {
@@ -6945,7 +6994,7 @@ var SNAPSHOT = {"NVDA":{"p":141.22,"pct":2.5,"hi":141.72,"lo":134.57,"h":[124.35
             }).filter(function (b) { return isFinite(b.t) && b.c > 0; });
           });
       }
-      var range = group === "intra" ? "1D" : "1M";
+      var range = group === "intra" ? "1D" : (days > 45 ? "1Y" : "1M");
       return fetchJSON("https://ts-api.cnbc.com/harmony/app/charts/" + range +
         ".json?symbol=" + encodeURIComponent(it.cnbc), 15000)
         .then(function (d) {
